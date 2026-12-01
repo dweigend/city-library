@@ -39,10 +39,10 @@
   },
   "scripts": {
     "typecheck": "bun run check:ui:svelte",
-    "test": "bun test tests models",
+    "test": "bun tests/run-tests.ts",
     "build": "bun build index.ts --target browser --format esm --outdir dist && bun library/development/typescript.ts declarations",
     "consumer": "bun tests/package-consumer.ts",
-    "check": "bun run typecheck && bun run test && bun run check:migration && bun run contracts && bun run build && bun run consumer",
+    "check": "bun run typecheck && bun run test && bun run contracts && bun run build && bun run consumer",
     "check:ui:svelte": "bun run --cwd ui/model-lab check",
     "typecheck:quad-layouts": "bun run typecheck",
     "typecheck:city": "bun run typecheck",
@@ -57,7 +57,7 @@
     "contracts:city": "bun tests/public-contracts.ts --city",
     "contracts:city:targets": "bun tests/public-contracts.ts --city --targets",
     "contracts:targets": "bun tests/public-contracts.ts --targets",
-    "check:migration": "bun tests/check-examples-migration.ts"
+    "test:reference": "bun test ./tests/reference/*.reference.ts && bun tests/reference/tijuana-replay.ts"
   },
   "workspaces": [
     "ui/model-lab"

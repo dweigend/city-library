@@ -1,4 +1,5 @@
 import { frameworkOwner, frameworkRecord } from "../../agent/lifecycle.ts";
+import { validateOptions } from "../../agent/state.ts";
 import type { World } from "../world.ts";
 import type { ActivationContext, ActivationOptions, ActivationSource, SelectionOptions, WorldMember } from "./types.ts";
 export type { ActivationContext, ActivationOptions, ActivationSource, SelectionOptions, WorldMember } from "./types.ts";
@@ -36,11 +37,13 @@ function sourceMembers<T extends WorldMember>(
   if (Array.isArray(source)) return [...new Set(source)];
   const record = frameworkRecord(source);
   if (record && memberKinds.includes(record.kind)) return [source as T];
-  const selector = source as { kind?: unknown; group?: unknown };
-  if (source === null || typeof source !== "object" || !selectorKinds.includes(String(selector.kind)))
+  if (source === null || typeof source !== "object")
+    throw new TypeError("Expected a World member, array or kind selector.");
+  const { kind, group } = source as { kind?: unknown; group?: unknown };
+  if (typeof kind !== "string" || !selectorKinds.includes(kind))
     throw new TypeError("Expected a World member, array or kind selector.");
   let members: WorldMember[];
-  switch (selector.kind) {
+  switch (kind) {
     case "agents":
       members = [...world.agents];
       break;
@@ -51,9 +54,9 @@ function sourceMembers<T extends WorldMember>(
       // "edges": the selector check above admits no other kind.
       members = world.graphs.flatMap((graph) => [...graph.edges]);
   }
-  if (selector.group !== undefined) {
-    if (typeof selector.group !== "string" || !groups) throw new TypeError("Group selectors require explicit group mappings.");
-    members = members.filter((member) => groups.get(member) === selector.group);
+  if (group !== undefined) {
+    if (typeof group !== "string" || !groups) throw new TypeError("Group selectors require explicit group mappings.");
+    members = members.filter((member) => groups.get(member) === group);
   }
   return members as T[];
 }
@@ -125,8 +128,9 @@ export function activate<T extends WorldMember, R>(
   world: World,
   source: ActivationSource<T>,
   callback: (context: ActivationContext<T>) => R,
-  options: ActivationOptions<T> = {},
+  input: ActivationOptions<T> = {},
 ): R | undefined | readonly (R | undefined)[] {
+  const options = validateOptions(input, ["order", "priority", "caller", "ids", "groups", "groupOrder"]) as ActivationOptions<T>;
   requireCallback(callback);
   const caller = callerIdentity(world, options.caller);
   const members = ordered(world, sourceMembers(world, source, options.groups), options);
@@ -137,8 +141,9 @@ export function select<T extends WorldMember>(
   world: World,
   source: ActivationSource<T>,
   predicate: (context: ActivationContext<T>) => boolean,
-  options: SelectionOptions = {},
+  input: SelectionOptions = {},
 ): readonly T[] {
+  const options = validateOptions(input, ["caller", "groups"]) as SelectionOptions;
   requireCallback(predicate);
   const caller = callerIdentity(world, options.caller);
   const selected: T[] = [];

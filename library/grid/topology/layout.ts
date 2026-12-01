@@ -1,6 +1,6 @@
 import { validateOptions } from "../../agent/state.ts";
 import { finite, position, type Position } from "../../geometry/space.ts";
-import { classify, hasSegmentContact, isEqualPoint, isOnSegment, point, type Point } from "../../geometry/planar/predicates.ts";
+import { classify, classifyMidpoint, hasSegmentContact, isEqualPoint, isOnSegment, point, type Point } from "../../geometry/planar/predicates.ts";
 import { array, field, polygon, record } from "../../geometry/planar/validation.ts";
 import type { PlanarPolygon, PlanarXY } from "../../geometry/planar/types.ts";
 
@@ -43,6 +43,13 @@ const key = (p: Point): string => `${p.x},${p.y}`;
 function edgeKey(a: Point, b: Point): string { const first = key(a), second = key(b); return first < second ? `${first}/${second}` : `${second}/${first}`; }
 function isSameEdge(a: Point, b: Point, c: Point, d: Point): boolean { return (isEqualPoint(a, c) && isEqualPoint(b, d)) || (isEqualPoint(a, d) && isEqualPoint(b, c)); }
 function isInsideSegment(a: Point, b: Point, p: Point): boolean { return !isEqualPoint(a, p) && !isEqualPoint(b, p) && isOnSegment(a, b, p); }
+/** Once nonconforming contacts are excluded, each open edge stays in one region. */
+function hasInteriorEdge(first: readonly Point[], second: readonly Point[]): boolean {
+  for (let index = 0; index < first.length - 1; index++) {
+    if (classifyMidpoint(second, first[index]!, first[index + 1]!) === 1) return true;
+  }
+  return false;
+}
 function validatePair(first: readonly Point[], second: readonly Point[]): void {
   for (let i = 0; i < first.length - 1; i++) for (let j = 0; j < second.length - 1; j++) {
     const a = first[i]!, b = first[i + 1]!, c = second[j]!, d = second[j + 1]!;
@@ -53,6 +60,7 @@ function validatePair(first: readonly Point[], second: readonly Point[]): void {
       throw new RangeError("Polygon interiors overlap at crossing edges.");
   }
   if (first.some(p => classify(second, p) === 1) || second.some(p => classify(first, p) === 1)) throw new RangeError("Polygon interiors overlap.");
+  if (hasInteriorEdge(first, second) || hasInteriorEdge(second, first)) throw new RangeError("Polygon interiors overlap.");
   // Shared edges can still enclose identical interiors with no strictly interior vertex.
   const allFirstBoundary = first.every(p => classify(second, p) === 0);
   const allSecondBoundary = second.every(p => classify(first, p) === 0);

@@ -14,6 +14,7 @@ import type {
 import { replicate } from "./design.ts";
 import {
   cloneData,
+  mapDenseArray,
   requireCallback,
   requireInteger,
   requireStudyName,
@@ -30,8 +31,12 @@ const runOptionKeys = [
 ];
 
 function errorDetails(error: unknown): { name: string; message: string } {
-  if (error instanceof Error) return { name: error.name, message: error.message };
-  return { name: "Error", message: String(error) };
+  try {
+    if (error instanceof Error) return { name: String(error.name), message: String(error.message) };
+    return { name: "Error", message: String(error) };
+  } catch {
+    return { name: "Error", message: "Unprintable thrown value." };
+  }
 }
 
 function skippedOutcome<Parameters, Measurements>(
@@ -50,17 +55,18 @@ function skippedOutcome<Parameters, Measurements>(
  * Errors from `before`/`after` are reported as `studyError` instead of thrown.
  */
 export function run<Parameters, Model extends StudyModel, Measurements>(
-  options: StudyOptions<Parameters, Model, Measurements>,
+  input: StudyOptions<Parameters, Model, Measurements>,
 ): StudyResult<Parameters, Measurements> {
-  validateOptions(options, runOptionKeys);
+  const supplied = validateOptions(input, runOptionKeys) as StudyOptions<Parameters, Model, Measurements>;
+  const host = supplied.host === undefined
+    ? undefined
+    : Object.freeze(validateOptions(supplied.host, ["advance"])) as NonNullable<typeof supplied.host>;
+  if (host !== undefined) requireCallback(host.advance, "host.advance");
+  const options = Object.freeze({ ...supplied, host });
   requireCallback(options.create, "create");
   requireCallback(options.measure, "measure");
   for (const key of ["sampleWhen", "stopWhen", "before", "after"] as const) {
     if (options[key] !== undefined) requireCallback(options[key], key);
-  }
-  if (options.host !== undefined) {
-    validateOptions(options.host, ["advance"]);
-    requireCallback(options.host.advance, "host.advance");
   }
   const stepCount = requireInteger(options.stepCount, "Steps", studyLimits.stepCount);
   const sampleIntervalSteps = requireInteger(options.sampleIntervalSteps ?? 1, "Sampling interval", Number.MAX_SAFE_INTEGER, 1);
@@ -95,7 +101,7 @@ export function run<Parameters, Model extends StudyModel, Measurements>(
       outcomes.push(skippedOutcome(identity, "fail-fast"));
       continue;
     }
-    const outcome = execute(identity, options, sampleIntervalSteps);
+    const outcome = execute(identity, options, stepCount, sampleIntervalSteps);
     outcomes.push(outcome);
     failFast = outcome.status === "failed" && options.onError !== "continue";
   }
@@ -120,7 +126,10 @@ function copyPlan<Parameters>(
 ): readonly PlannedRun<Parameters>[] {
   if (options.plan === undefined) {
     if (!Array.isArray(options.parameters)) throw new TypeError("Study parameters must be an array.");
-    const scenarios = options.parameters.map((parameters, index) => ({ id: `scenario-${index}`, index, parameters }));
+    if (options.parameters.length > studyLimits.scenarioCount) throw new RangeError("Study planning budget exceeded.");
+    const scenarios = mapDenseArray<Parameters, { id: string; index: number; parameters: Parameters }>(
+      options.parameters, "Study parameters", (parameters, index) => ({ id: `scenario-${index}`, index, parameters }),
+    );
     // StudyPlan pairs parameters with seeds; replicate validates the runtime value.
     return replicate(scenarios, options.seeds!);
   }
@@ -133,7 +142,7 @@ function copyPlan<Parameters>(
   const positions = new Set<string>();
   const scenarios = new Map<string, { index: number; seeds: Set<number> }>();
   const scenarioIds = new Map<number, string>();
-  return Object.freeze(options.plan.map(run => {
+  return Object.freeze(mapDenseArray(options.plan, "Study plan", run => {
     validateOptions(run, ["id", "scenarioId", "scenarioIndex", "replicationIndex", "seed", "parameters"]);
     requireStudyName(run.id);
     requireStudyName(run.scenarioId);
@@ -203,11 +212,11 @@ function requireBooleanResult(value: unknown): boolean {
 function execute<Parameters, Model extends StudyModel, Measurements>(
   identity: PlannedRun<Parameters>,
   options: StudyOptions<Parameters, Model, Measurements>,
+  stepCount: number,
   sampleIntervalSteps: number,
 ): StudyOutcome<Parameters, Measurements> {
   let phase: StudyPhase = "create";
   let model: Model | undefined;
-  let created = false;
   let completedStepCount = 0;
   const samples: StudySample<Measurements>[] = [];
   let terminal: StudyTerminal = { status: "completed", reason: "horizon" };
@@ -238,15 +247,13 @@ function execute<Parameters, Model extends StudyModel, Measurements>(
 
   try {
     model = requireSynchronous(options.create(cloneData(identity.parameters), identity.seed, cloneData(identity)));
-    created = true;
     if (model === null || typeof model !== "object") throw new TypeError("create must return a StudyModel.");
     worldClock(model.world);
     requireCallback(model.step, "Model step");
-    if (model.dispose !== undefined) requireCallback(model.dispose, "Model dispose");
 
     if (options.sampleInitial !== false) sampleIfSelected();
     if (isStopConditionMet()) terminal = { status: "stopped", reason: "stop-condition" };
-    while (completedStepCount < options.stepCount && terminal.status === "completed") {
+    while (completedStepCount < stepCount && terminal.status === "completed") {
       phase = "step";
       runWorld(model.world, advanceModel);
       completedStepCount += 1;
@@ -263,16 +270,17 @@ function execute<Parameters, Model extends StudyModel, Measurements>(
       ? { status: "stopped", reason: "adapter-stopped" }
       : { status: "failed", reason: "error", error: { phase, ...errorDetails(error) } };
   } finally {
-    if (created && model?.dispose !== undefined) {
-      try {
-        requireCallback(model.dispose, "Model dispose");
-        requireSynchronous(model.dispose());
-      } catch (error) {
-        const cleanupError: StudyError = { phase: "dispose", ...errorDetails(error) };
-        terminal = terminal.status === "failed"
-          ? { ...terminal, cleanupError }
-          : { status: "failed", reason: "error", error: cleanupError };
+    try {
+      const dispose = model?.dispose;
+      if (dispose !== undefined) {
+        requireCallback(dispose, "Model dispose");
+        requireSynchronous(Reflect.apply(dispose, model, []));
       }
+    } catch (error) {
+      const cleanupError: StudyError = { phase: "dispose", ...errorDetails(error) };
+      terminal = terminal.status === "failed"
+        ? { ...terminal, cleanupError }
+        : { status: "failed", reason: "error", error: cleanupError };
     }
   }
   return Object.freeze({ ...terminal, run: identity, completedStepCount, samples: Object.freeze(samples) });

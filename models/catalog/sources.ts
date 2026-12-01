@@ -45,7 +45,7 @@ export function widgetCounts(xml: string): Record<string, number> {
   const counts: Record<string, number> = {};
   const markup = xml.replace(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->/g, "");
   let depth = 0;
-  for (const match of markup.matchAll(/<\/?([a-zA-Z][\w-]*)\b[^>]*>/g)) {
+  for (const match of markup.matchAll(/<\/?([a-zA-Z][\w-]*)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/g)) {
     if (match[0].startsWith("</")) depth -= 1;
     else {
       if (depth === 0) counts[match[1]!] = (counts[match[1]!] ?? 0) + 1;

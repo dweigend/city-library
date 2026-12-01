@@ -58,12 +58,13 @@ function isArrayIndexKey(key: string, length: number): boolean {
 /**
  * Deep-copies supported model values: finite primitives, plain records,
  * arrays, Map, Set, Date, RegExp, ArrayBuffer, DataView and typed arrays.
- * Living framework objects are kept by identity; shared and cyclic
- * references stay shared in the copy.
+ * Framework objects are kept by identity; shared and cyclic references stay
+ * shared in the copy. Previously accepted payloads can retain references
+ * whose framework objects have since been deleted.
  * @throws TypeError for unsupported values, extra properties or deleted framework references.
  * @throws RangeError for nonfinite numbers, invalid Dates or invalid RegExp lastIndex.
  */
-export function cloneSupported(root: unknown): unknown {
+export function cloneSupported(root: unknown, options: { preserveDeletedReferences?: boolean } = {}): unknown {
   const seen = new Map<object, unknown>();
   function clone(value: unknown): unknown {
     if (typeof value === "number" && !Number.isFinite(value)) throw new RangeError("Model numbers must be finite.");
@@ -71,7 +72,7 @@ export function cloneSupported(root: unknown): unknown {
     if (typeof value !== "object" || value === null) return value;
     const framework = frameworkRecord(value);
     if (framework) {
-      if (!framework.alive) throw new TypeError("Deleted framework reference.");
+      if (!framework.alive && !options.preserveDeletedReferences) throw new TypeError("Deleted framework reference.");
       return value;
     }
     if (seen.has(value)) return seen.get(value);

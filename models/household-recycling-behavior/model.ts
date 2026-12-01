@@ -10,7 +10,7 @@ export interface RecyclingParameters {
 export const inputs: Inputs<RecyclingParameters> = {
   householdCount: { kind: "number", default: 12, min: 3, max: 40, integer: true },
   influence: { kind: "number", default: 0.5, min: 0, max: 1, step: 0.1 },
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
 };
 export function create(options: Partial<RecyclingParameters> = {}) {
   let settings = parseParameters(inputs, options);

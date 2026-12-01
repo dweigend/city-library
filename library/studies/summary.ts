@@ -1,4 +1,5 @@
 import type { ReplicationSummary, StudyOutcome, StudyResult, StudyStatus } from "./types.ts";
+import { centeredSpread, compensatedSum } from "../stats/moments.ts";
 import { cloneData, requireCallback, requireSynchronous } from "./validation.ts";
 
 /**
@@ -61,14 +62,13 @@ function selectValue<Parameters, Measurements>(
   return selected;
 }
 
-/** Each term is divided before summing so large finite values do not overflow the total. */
 function replicationMean(observed: readonly number[]): number | null {
   if (!observed.length) return null;
-  return observed.reduce((total, value) => total + value / observed.length, 0);
+  const sum = compensatedSum(observed);
+  return Number.isFinite(sum) ? sum / observed.length : compensatedSum(observed, observed.length);
 }
 
 function computeSampleStandardDeviation(observed: readonly number[], mean: number | null): number | null {
   if (observed.length < 2 || mean === null) return null;
-  const variance = observed.reduce((total, value) => total + (value - mean) ** 2 / (observed.length - 1), 0);
-  return Math.sqrt(variance);
+  return centeredSpread(observed, mean, observed.length - 1).standardDeviation;
 }

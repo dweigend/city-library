@@ -8,7 +8,7 @@ export interface TumorParameters {
   leaveTrail: boolean;
 }
 export const inputs: Inputs<TumorParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   leaveTrail: { kind: "boolean", default: true },
 };
 type Cell = Agent<{

@@ -14,7 +14,7 @@ export interface SandpileParameters {
 export const inputs: Inputs<SandpileParameters> = {
   width: { kind: "number", default: 101, min: 3, max: 201, integer: true },
   height: { kind: "number", default: 101, min: 3, max: 201, integer: true },
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   initial: {
     kind: "choice",
     default: "random",

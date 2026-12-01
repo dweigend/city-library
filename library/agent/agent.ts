@@ -1,6 +1,7 @@
 import type { World } from "../world/world.ts";
 import { issueId, registerFramework, requireLivingAgent } from "./lifecycle.ts";
 import { cloneState, validateOptions } from "./state.ts";
+import type { OrientationFrame } from "./orientation.ts";
 import {
   createSpatial,
   type SpatialMethods,
@@ -55,10 +56,14 @@ function create<S extends object>(
     "orientation",
   ]) as SpatialOptions;
   const modelState = cloneState(arguments.length === 0 ? ({} as S) : (state as S));
+  return createAgent(modelState, spatialOptions);
+}
+
+function createAgent<S extends object>(modelState: S, options: SpatialOptions, frame?: OrientationFrame): Agent<S> {
   const agent = Object.create(Object.getPrototypeOf(modelState)) as Agent<S>;
   Object.defineProperties(agent, Object.getOwnPropertyDescriptors(modelState));
   const record = registerFramework(agent, "agent");
-  const spatial = createSpatial(agent, spatialOptions);
+  const spatial = createSpatial(agent, options, frame);
   // Framework members are read-only descriptors. The map also tells `copy`
   // which own keys are not model state; spatial methods join it before use.
   const properties: PropertyDescriptorMap = {
@@ -87,10 +92,7 @@ function create<S extends object>(
             Object.getOwnPropertyDescriptor(agent, key)!,
           );
         }
-        return create(copiedState, {
-          position: spatial.position(),
-          orientation: spatial.orientation(),
-        });
+        return createAgent(cloneState(copiedState), { position: spatial.position() }, spatial.copyOrientation());
       },
     },
     delete: {

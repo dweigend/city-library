@@ -12,7 +12,7 @@ export interface Parameters {
   initialBelief: number;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   tradePrecision: { kind: "number", default: 0, min: 0, max: 3, integer: true },
   honestTraderCount: {
     kind: "number",
@@ -158,16 +158,8 @@ export function create(options: Partial<Parameters> = {}) {
   }[] = [];
   const gain = (strategy: "honest" | "cunning") => {
     const ts = traders().filter((t) => t.strategy === strategy);
-    return ts.length
-      ? ts.reduce(
-          (n, t) =>
-            n +
-            (t.initialUtility === 0
-              ? NaN
-              : 100 * (t.utility / t.initialUtility - 1)),
-          0,
-        ) / ts.length
-      : null;
+    if (!ts.length || ts.some((t) => t.initialUtility === 0)) return null;
+    return ts.reduce((n, t) => n + 100 * (t.utility / t.initialUtility - 1), 0) / ts.length;
   };
   function averageUtility(strategy?: "honest" | "cunning") {
     const selected = traders().filter(
@@ -216,6 +208,7 @@ export function create(options: Partial<Parameters> = {}) {
     const o = orders.find(
       (o) => o.owner === traders()[index] && o.buySide === buySide,
     )!;
+    if (!o.removed && !o.pending) remove(o);
     Object.assign(o, {
       removed: false,
       pending: true,
@@ -365,6 +358,8 @@ export function create(options: Partial<Parameters> = {}) {
     submitOrder,
     matchmakeAll,
     read() {
+      const averageHonestUtility = averageUtility("honest");
+      const averageCunningUtility = averageUtility("cunning");
       return Object.freeze({
         tick: world.tick.value,
         width: 41,
@@ -388,10 +383,10 @@ export function create(options: Partial<Parameters> = {}) {
         recentChange,
         priceToDate,
         averageUtility: averageUtility(),
-        averageHonestUtility: averageUtility("honest"),
-        averageCunningUtility: averageUtility("cunning"),
-        cunningHonestPercent: averageUtility("honest")
-          ? (100 * (averageUtility("cunning") ?? 0)) / averageUtility("honest")!
+        averageHonestUtility,
+        averageCunningUtility,
+        cunningHonestPercent: averageHonestUtility && averageCunningUtility !== null
+          ? (100 * averageCunningUtility) / averageHonestUtility
           : null,
         totalUtility: traders().reduce((n, t) => n + t.utility, 0),
         traders: Object.freeze(

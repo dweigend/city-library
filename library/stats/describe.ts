@@ -1,4 +1,5 @@
 import { validateOptions } from "../agent/state.ts";
+import { centeredSpread, compensatedSum } from "./moments.ts";
 
 /**
  * Detached, frozen descriptive statistics.
@@ -33,12 +34,12 @@ export function describe(
     throw new TypeError("Describe accepts values and options.");
   }
   const useSampleVariance = readSampleOption(options);
-  const { ownedValues, sum, min, max } = collectValues(values);
+  const { ownedValues, min, max } = collectValues(values);
   const valueCount = ownedValues.length;
   if (valueCount === 0) {
     return Object.freeze({
       valueCount,
-      sum,
+      sum: 0,
       min,
       max,
       mean: undefined,
@@ -48,6 +49,9 @@ export function describe(
     });
   }
 
+  const rawSum = compensatedSum(ownedValues);
+  const sum = Number.isFinite(rawSum) ? rawSum : compensatedSum(ownedValues, valueCount) * valueCount;
+  if (!Number.isFinite(sum)) throw new RangeError("Describe sum overflow.");
   const mean = sum / valueCount;
   // Spread precedes sorting: it sums in input order and reports its overflow first.
   const { variance, standardDeviation } = measureSpread(ownedValues, mean, useSampleVariance);
@@ -66,7 +70,7 @@ function readSampleOption(options: unknown): boolean {
   return record.sample ?? false;
 }
 
-/** Validates and copies each value while accumulating sum and extremes in input order. */
+/** Validates and copies each value while tracking extremes. */
 function collectValues(values: Iterable<number>) {
   if (
     values === null ||
@@ -76,19 +80,16 @@ function collectValues(values: Iterable<number>) {
     throw new TypeError("Describe values require an iterable of numbers.");
   }
   const ownedValues: number[] = [];
-  let sum = 0;
   let min: number | undefined;
   let max: number | undefined;
   for (const value of values) {
     if (typeof value !== "number") throw new TypeError("Describe values must be numbers.");
     if (!Number.isFinite(value)) throw new RangeError("Describe values must be finite.");
     ownedValues.push(value);
-    sum += value;
-    if (!Number.isFinite(sum)) throw new RangeError("Describe sum overflow.");
     if (min === undefined || value < min) min = value;
     if (max === undefined || value > max) max = value;
   }
-  return { ownedValues, sum, min, max };
+  return { ownedValues, min, max };
 }
 
 /** A single value has no sample spread, so its sample denominator is zero. */
@@ -101,21 +102,9 @@ function measureSpread(
   if (denominator === 0) {
     return { variance: undefined, standardDeviation: undefined };
   }
-  const variance = sumSquaredDeviations(ownedValues, mean) / denominator;
-  return { variance, standardDeviation: Math.sqrt(variance) };
-}
-
-/** Centering avoids subtracting two large raw moments. */
-function sumSquaredDeviations(ownedValues: readonly number[], mean: number): number {
-  let squaredDeviations = 0;
-  for (const value of ownedValues) {
-    const difference = value - mean;
-    squaredDeviations += difference * difference;
-    if (!Number.isFinite(squaredDeviations)) {
-      throw new RangeError("Describe spread overflow.");
-    }
-  }
-  return squaredDeviations;
+  const spread = centeredSpread(ownedValues, mean, denominator);
+  if (!Number.isFinite(spread.variance)) throw new RangeError("Describe spread overflow.");
+  return spread;
 }
 
 /** Sorts the owned, non-empty buffer in place; both central indices are therefore in bounds. */
@@ -125,5 +114,8 @@ function sortAndTakeMedian(ownedValues: number[]): number {
   if (ownedValues.length % 2 === 1) {
     return ownedValues[middle]!;
   }
-  return (ownedValues[middle - 1]! + ownedValues[middle]!) / 2;
+  const lower = ownedValues[middle - 1]!;
+  const upper = ownedValues[middle]!;
+  const sum = lower + upper;
+  return Number.isFinite(sum) ? sum / 2 : lower / 2 + upper / 2;
 }

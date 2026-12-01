@@ -35,7 +35,7 @@ export interface Parameters {
   memorySize: number;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   memoryDuration: {
     kind: "number",
     default: 30,

@@ -4,7 +4,7 @@ import type { Definition, Inputs } from "../definition.ts";
 import { parseParameters, validateStepCount } from "../parameters.ts";
 export interface BatteryParameters { seed: number; solarKw: number; demandKw: number }
 export const inputs: Inputs<BatteryParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   solarKw: { kind: "number", default: 4, min: 0, max: 8, step: 0.5 },
   demandKw: { kind: "number", default: 2, min: 0, max: 8, step: 0.5 },
 };

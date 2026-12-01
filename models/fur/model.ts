@@ -14,7 +14,7 @@ export interface FurParameters {
   ratio: number;
 }
 export const inputs: Inputs<FurParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   initialDensity: { kind: "number", default: 50, min: 0, max: 100 },
   innerRadiusX: { kind: "number", default: 3, min: 0, max: 10, integer: true },
   innerRadiusY: { kind: "number", default: 3, min: 0, max: 10, integer: true },

@@ -1,5 +1,7 @@
 import { worldClock, type World } from "./world.ts";
 
+const nonSynchronousFunctionTags = ["[object AsyncFunction]", "[object GeneratorFunction]", "[object AsyncGeneratorFunction]"];
+
 /**
  * Rejects before the first step unless every planned `+1` clock increment
  * yields a finite value strictly greater than its predecessor.
@@ -41,8 +43,8 @@ function isThenable(value: unknown): boolean {
  * All arguments and tick progress are validated before the first step.
  *
  * The conditional parameter type rejects steps whose inferred result can be
- * a PromiseLike; runtime checks still reject async functions and thenables.
- * @throws TypeError for a non-World, reentry, a non-function or async step,
+ * a PromiseLike; runtime checks reject async functions, generators and thenables.
+ * @throws TypeError for a non-World, reentry, an invalid step callback,
  *   nonnumeric step counts or a thenable step result.
  * @throws RangeError for invalid step counts or unrepresentable tick progress.
  */
@@ -53,9 +55,8 @@ export function run<R>(
 ): void {
   const clock = worldClock(world);
   if (clock.running) throw new TypeError("Cannot reenter the same World.");
-  if (typeof step !== "function") throw new TypeError("Expected a synchronous function.");
-  if (Object.prototype.toString.call(step) === "[object AsyncFunction]")
-    throw new TypeError("Async callbacks are unsupported.");
+  if (typeof step !== "function" || nonSynchronousFunctionTags.includes(Object.prototype.toString.call(step)))
+    throw new TypeError("Expected a synchronous non-generator function.");
   if (typeof stepCount !== "number") throw new TypeError("Steps must be numeric.");
   if (!Number.isSafeInteger(stepCount) || stepCount < 0)
     throw new RangeError("Steps must be a nonnegative safe integer.");

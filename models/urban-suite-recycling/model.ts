@@ -18,7 +18,7 @@ export interface RecyclingParameters {
   showEnergy: boolean;
 }
 export const inputs: Inputs<RecyclingParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   recyclerCount: { kind: "number", default: 25, min: 0, max: 50, integer: true },
   wastefulCount: { kind: "number", default: 25, min: 0, max: 50, integer: true },
   maxStoredEnergy: { kind: "number", default: 50, min: 10, max: 100, step: 5, integer: true },

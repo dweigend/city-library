@@ -11,7 +11,7 @@ export interface SprawlParameters {
   seekerSearchAngle: number; seekerPatience: number; waitBetweenSeeking: number;
 }
 export const inputs: Inputs<SprawlParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   smoothness: { kind: "number", default: 15, min: 1, max: 20, integer: true },
   maxAttraction: { kind: "number", default: 15, min: 0, max: 30, integer: true },
   personCount: { kind: "number", default: 200, min: 1, max: 750, integer: true },

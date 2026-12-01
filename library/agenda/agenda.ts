@@ -72,7 +72,7 @@ function insertionIndex<E>(pending: readonly Event<E>[], event: Event<E>): numbe
 }
 function detachedEvent<E>(event: Event<E>): Event<E> {
   // Supported copying preserves the supplied data type and canonical framework references.
-  return Object.freeze({ ...event, data: cloneSupported(event.data) as E });
+  return Object.freeze({ ...event, data: cloneSupported(event.data, { preserveDeletedReferences: true }) as E });
 }
 
 /** Creates an empty Agenda at time 0. */
@@ -117,7 +117,7 @@ function create<E = unknown>(): Agenda<E> {
         throw new RangeError("Agenda event budget must be a positive safe integer.");
       let count = 0;
       while (count < pending.length && count < maxEventCount && pending[count]!.at <= until) count++;
-      // Copy before mutation so unsupported/deleted data cannot partly consume the batch.
+      // Detach the entire batch before removing pending events.
       const events = pending.slice(0, count).map(detachedEvent);
       pending.splice(0, count);
       const dueRemains = pending[0] !== undefined && pending[0].at <= until;

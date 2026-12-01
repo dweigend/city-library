@@ -16,7 +16,7 @@ export interface TrafficIntersectionParameters {
   yellowLength: number;
 }
 export const inputs: Inputs<TrafficIntersectionParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   auto: { kind: "boolean", default: true },
   speedLimit: { kind: "number", default: 5, min: 1, max: 10, integer: true },
   maxAccel: { kind: "number", default: 2, min: 1, max: 10, integer: true },

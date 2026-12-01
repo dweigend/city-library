@@ -4,26 +4,20 @@ import { dijkstra, type CostGraph } from "./distances.ts";
 import { addCosts, dyadic, roundedCost, unitCost } from "./dyadic-costs.ts";
 import { one, plus, quotient, timesRatio, zero, type Rational } from "./rational.ts";
 
-/**
- * One node centrality measure. Applicable options depend on `measure`:
- * degree (direction incl. "all", normalized, weight), closeness (direction,
- * disconnected, cost), betweenness (normalized, cost), eigenvector (weight,
- * tolerance, maxIterationCount) and page-rank (additionally damping).
- * Defaults: direction "out", normalized false, disconnected "reachable",
- * unit edge values, damping 0.85, tolerance 1e-9 and maxIterationCount 1000.
- */
-export interface AnalysisOptions<N extends object, E extends object> {
-  measure: "degree" | "closeness" | "betweenness" | "eigenvector" | "page-rank";
-  direction?: "out" | "in" | "all";
-  normalized?: boolean;
-  disconnected?: "reachable" | "discount";
-  cost?: (edge: Edge<N, E>) => number;
-  weight?: (edge: Edge<N, E>) => number;
-  damping?: number;
-  tolerance?: number;
-  maxIterationCount?: number;
+type PathDirection = "out" | "in";
+type AnalysisDirection = PathDirection | "all";
+
+interface AnalysisParameters<N extends object, E extends object, M extends Measure = Measure> {
+  direction: M extends "closeness" ? PathDirection : AnalysisDirection;
+  normalized: boolean;
+  disconnected: "reachable" | "discount";
+  cost: (edge: Edge<N, E>) => number;
+  weight: (edge: Edge<N, E>) => number;
+  damping: number;
+  tolerance: number;
+  maxIterationCount: number;
 }
-type AnalysisDirection = NonNullable<AnalysisOptions<object, object>["direction"]>;
+
 const optionsByMeasure = {
   degree: ["measure", "direction", "normalized", "weight"],
   closeness: ["measure", "direction", "disconnected", "cost"],
@@ -32,6 +26,22 @@ const optionsByMeasure = {
   "page-rank": ["measure", "weight", "damping", "tolerance", "maxIterationCount"],
 } as const;
 type Measure = keyof typeof optionsByMeasure;
+type Parameter = keyof AnalysisParameters<object, object>;
+type ApplicableParameter<M extends Measure> = Exclude<typeof optionsByMeasure[M][number], "measure">;
+
+/**
+ * One node centrality measure with only the options applicable to it.
+ * Defaults: direction "out", normalized false, disconnected "reachable",
+ * unit edge values, damping 0.85, tolerance 1e-9 and maxIterationCount 1000.
+ */
+export type AnalysisOptions<N extends object, E extends object> = {
+  [M in Measure]: { measure: M } & {
+    [K in Parameter]?: K extends ApplicableParameter<M>
+      ? AnalysisParameters<N, E, M>[K]
+      : never;
+  };
+}[Measure];
+
 interface Captured<N> { from: N; to: N; directed: boolean; value: bigint }
 const defaultTolerance = 1e-9;
 const defaultMaxIterationCount = 1000;

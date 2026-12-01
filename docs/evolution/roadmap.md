@@ -2,7 +2,7 @@
 
 Status: mixed. The [phase sequence](#phase-sequence) was **set by the owner** on 2026-11-10. The [work items](#phase-12-work-items) and their order are **proposals**. [Existing experiments](#existing-experiments) and the [guiding questions](#guiding-questions-from-old-branches-input) are **input**. Terms follow the [status legend](README.md#status-legend).
 
-This page owns the sequence, the work items and the **one list of open questions** for the evolution pages. Every library expansion follows PLAN's [example-first gate](../../PLAN.md#example-first-delivery-gate): freeze 4–5 asserted public scripts before any runtime work.
+This page owns the sequence, the work items and the **one list of open questions** for the evolution pages. Every library expansion follows PLAN’s [example-first gate](../../PLAN.md#example-first-delivery-gate). Write a canonical public contract before runtime work.
 
 ## Phase sequence
 
@@ -42,9 +42,8 @@ Input. These models can serve as test beds for the new systems:
   - `household-budget` for the economy system;
   - `neighborhood-heat` for fields;
   - `zoning-scenario-comparison` for zones.
-- **15 city teaching models** in the worktree branch `t3/city-simulation-models`, built 2026-11-10/11. They cover population, housing, land use, daily activities, mobility, employment, services, energy, water, stormwater, heat, air and noise, biodiversity, material cycles and municipal finance. Each has a headless model, an Model Lab UI and four frozen public contract scripts. They follow the [model pattern](principles.md#model-pattern).
-  - They are **uncommitted**; see [work at risk](refactoring.md#work-at-risk).
-  - They are **not coupled**: 15 separate models are not one city simulation, and they share no city state.
+- **15 [city teaching models](../development/city-simulation-models.md)** are integrated. They cover population, housing, land use, daily activities, mobility, employment, services, energy, water, stormwater, heat, air and noise, biodiversity, material cycles and municipal finance. Each has a headless model and Model Lab UI and follows the [model pattern](principles.md#model-pattern).
+  - Each model runs independently with its own city state.
   - There is no accessibility audit yet. Minor display limits remain, such as overlapping zero series and decimal separators.
 
 ## Decisions settled on 2026-11-11
@@ -70,9 +69,9 @@ The single list for the evolution pages. Everything marked *parked* is deliberat
 ### Direction and history
 
 - **Q1.** *Parked.* Which archive option for the historical material: A, B or C, or a combination? A + C is proposed; see [refactoring](refactoring.md#options-for-the-historical-material).
-- **Q2.** *Parked.* How to handle licensing, and whether to add a root license. No licence has been chosen; NetLogo models are not removed. The scientific dossier does not change these legal obligations.
+- **Q2.** *Parked.* How should the project handle licensing and distribution for adapted sources? Original code uses [MIT](../../LICENSE) and original content uses [CC BY-NC 4.0](../../LICENSE-CONTENT.md). Adapted material follows its source-specific terms.
 - **Q8.** *Parked.* Which parts of the existing process stay mandatory for city systems? See [lighter process](refactoring.md#lighter-process).
-- **Q15.** ~~When is the uncommitted city-models work secured?~~ **Resolved** (2026-11-11): committed locally as `2d27a2b3`; it merges after this branch, adopting the new vocabulary and Model Lab paths.
+- **Q15.** ~~When is the uncommitted city-models work secured?~~ **Resolved:** committed locally as `2d27a2b3` on 2026-11-11 and subsequently integrated through merge `e182848b`.
 
 ### Package and API
 

@@ -12,7 +12,7 @@ export interface PathParameters {
   regionSize: number; increasingReturns: number; attemptCount: number; birth: boolean;
 }
 export const inputs: Inputs<PathParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   initialFirmCount: { kind: "number", default: 200, min: 0, max: 1000, integer: true },
   distribute: { kind: "boolean", default: false },
   regionSize: { kind: "number", default: 0, min: 0, max: 5, integer: true },

@@ -9,7 +9,7 @@ export interface ClusteringParameters {
   dataPointCount: number;
 }
 export const inputs: Inputs<ClusteringParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   clusterCount: { kind: "number", default: 7, min: 1, max: 14, integer: true },
   centroidCount: { kind: "number", default: 7, min: 1, max: 14, integer: true },
   dataPointCount: {

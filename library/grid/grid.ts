@@ -157,7 +157,13 @@ function create<F extends object>(
     const extent = space[name]!;
     if (space.boundary[name] === "wrap") value = wrap(value, extent);
     else if (value < -extent / 2 || value > extent / 2) return undefined;
-    return Math.min(counts[axis]! - 1, Math.floor((value + extent / 2) / cellSize));
+    const half = extent / 2;
+    const last = counts[axis]! - 1;
+    const index = Math.min(last, Math.floor((value + half) / cellSize));
+    // The translated quotient can round across an interior cell boundary.
+    if (index > 0 && value < index * cellSize - half) return index - 1;
+    if (index < last && value >= (index + 1) * cellSize - half) return index + 1;
+    return index;
   }
   function fieldAtCoordinates(x: number, y: number, z?: number): Field<F> | undefined {
     const ix = cellIndex(x, 0);

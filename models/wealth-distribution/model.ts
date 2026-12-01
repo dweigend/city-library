@@ -6,7 +6,7 @@
  */
 import { Agent, Grid, Random, World, run, stats } from "city-library";
 import type { Definition, Inputs } from "../definition.ts";
-import { parseParameters, validateStepCount } from "../parameters.ts";
+import { parseParameters, updateParameters, validateStepCount } from "../parameters.ts";
 
 export interface WealthParameters {
   seed: number;
@@ -23,7 +23,7 @@ export const inputs: Inputs<WealthParameters> = {
   seed: {
     kind: "number",
     default: 1,
-    min: -2147483648,
+    min: 0,
     max: 4294967295,
     integer: true,
   },
@@ -231,23 +231,9 @@ export function create(options: Partial<WealthParameters> = {}) {
         >
       >,
     ) {
-      if (
-        typeof rules !== "object" ||
-        rules === null ||
-        Reflect.ownKeys(rules).some(
-          (key) =>
-            ![
-              "maxVision",
-              "metabolismMax",
-              "minLife",
-              "maxLife",
-              "growthInterval",
-              "growthAmount",
-            ].includes(String(key)),
-        )
-      )
-        throw new TypeError("Unknown live rule.");
-      const next = parseParameters(inputs, { ...settings, ...rules });
+      const next = updateParameters(inputs, settings, rules, [
+        "maxVision", "metabolismMax", "minLife", "maxLife", "growthInterval", "growthAmount",
+      ]);
       if (next.minLife > next.maxLife)
         throw new RangeError("Minimum life cannot exceed maximum life.");
       settings = next;

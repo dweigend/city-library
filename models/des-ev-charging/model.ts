@@ -9,15 +9,21 @@ export const inputs: Inputs<ChargingParameters> = {
   sessionMinutes: { kind: "number", default: 2, min: 1, max: 30, integer: true },
   vehicleCount: { kind: "number", default: 3, min: 0, max: 100, integer: true },
 };
+const vehicleArchiveLimit = 1000;
+
 export function create(options: Partial<ChargingParameters> = {}) {
   let settings = parseParameters(inputs, options);
   const agenda = Agenda.create<{ vehicle: number; kind: "finish" | "abandon" }>();
   const chargers = Resource.create<number>({ capacity: settings.chargerCount, policy: "priority" });
-  const vehicles: { number: number; priority: number; duration: number; started?: number; finished?: number; ticket: ReturnType<typeof chargers.request> }[] = [];
+  type Vehicle = { number: number; priority: number; duration: number; started?: number; finished?: number; ticket: ReturnType<typeof chargers.request> };
+  const activeVehicles = new Map<number, Vehicle>();
+  const archivedVehicles: Vehicle[] = [];
+  let nextVehicleNumber = 1;
+  let completedVehicleCount = 0;
   const history: { x: number; y: number }[] = [];
   let abandoned = 0;
   function startGranted() {
-    for (const vehicle of vehicles) {
+    for (const vehicle of activeVehicles.values()) {
       if (vehicle.ticket.status !== "granted" || vehicle.started !== undefined) continue;
       vehicle.started = agenda.time;
       agenda.add({ at: agenda.time + vehicle.duration, data: { kind: "finish", vehicle: vehicle.number } });
@@ -25,18 +31,24 @@ export function create(options: Partial<ChargingParameters> = {}) {
   }
   function addVehicle(priority = 0) {
     if (!Number.isSafeInteger(priority)) throw new RangeError("Priority must be a safe integer.");
-    const number = vehicles.length + 1;
-    vehicles.push({ number, priority, duration: settings.sessionMinutes * (number === 2 ? 2 : 1), ticket: chargers.request({ owner: number, priority }) });
+    const number = nextVehicleNumber++;
+    activeVehicles.set(number, { number, priority, duration: settings.sessionMinutes * (number === 2 ? 2 : 1), ticket: chargers.request({ owner: number, priority }) });
     startGranted();
+  }
+  function archive(vehicle: Vehicle) {
+    activeVehicles.delete(vehicle.number);
+    archivedVehicles.push(vehicle);
+    if (archivedVehicles.length > vehicleArchiveLimit) archivedVehicles.shift();
   }
   for (let index = 0; index < settings.vehicleCount; index += 1) addVehicle();
   return {
     addVehicle,
     abandonWaiting() {
-      const vehicle = vehicles.find((candidate) => candidate.ticket.status === "waiting");
+      const vehicle = activeVehicles.values().find((candidate) => candidate.ticket.status === "waiting");
       if (!vehicle) return;
       chargers.cancel(vehicle.ticket);
       abandoned += 1;
+      archive(vehicle);
       startGranted();
     },
     setChargers(capacity: number) {
@@ -53,9 +65,11 @@ export function create(options: Partial<ChargingParameters> = {}) {
           if (events >= 10_000) throw new RangeError("Charging event budget exhausted.");
           const event = agenda.next({ until });
           if (!event) break;
-          const vehicle = vehicles[event.data.vehicle - 1]!;
+          const vehicle = activeVehicles.get(event.data.vehicle)!;
           vehicle.finished = agenda.time;
           chargers.release(vehicle.ticket);
+          completedVehicleCount++;
+          archive(vehicle);
           startGranted();
         }
         history.push({ x: agenda.time, y: chargers.used });
@@ -63,9 +77,10 @@ export function create(options: Partial<ChargingParameters> = {}) {
       }
     },
     read() {
+      const vehicles = [...archivedVehicles, ...activeVehicles.values()].sort((a, b) => a.number - b.number);
       return {
         tick: agenda.time, parameters: { ...settings }, activeVehicleCount: chargers.used,
-        waitingVehicleCount: chargers.waiting.length, completedVehicleCount: vehicles.filter((vehicle) => vehicle.finished !== undefined).length, abandoned,
+        waitingVehicleCount: chargers.waiting.length, completedVehicleCount, abandoned,
         vehicles: vehicles.map((vehicle) => ({ number: vehicle.number, duration: vehicle.duration, started: vehicle.started ?? -1, finished: vehicle.finished ?? -1, status: vehicle.ticket.status, priority: vehicle.priority })),
         waitingVehicles: chargers.waiting.map((request) => request.owner),
         history: history.map((point) => ({ ...point })),

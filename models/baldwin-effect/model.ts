@@ -28,7 +28,7 @@ export interface Parameters {
   smoothness: number;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   populationSize: { kind: "number", default: 200, min: 1, max: 500, integer: true },
   geneLength: { kind: "number", default: 30, min: 1, max: 100, integer: true },
   plasticity: { kind: "number", default: 0.5, min: 0, max: 1 },

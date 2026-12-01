@@ -9,7 +9,7 @@ export interface Parameters {
   rules: "normal" | "moving-only" | "pricing-only";
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   storeCount: {
     kind: "number",
     default: 3,

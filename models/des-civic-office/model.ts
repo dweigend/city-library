@@ -9,22 +9,29 @@ export const inputs: Inputs<OfficeParameters> = {
   clerkCount: { kind: "number", default: 1, min: 1, max: 10, integer: true },
   serviceMinutes: { kind: "number", default: 2, min: 1, max: 20, integer: true },
 };
+const residentArchiveLimit = 1000;
+
 export function create(options: Partial<OfficeParameters> = {}) {
   let settings = parseParameters(inputs, options);
   const agenda = Agenda.create<{ resident: number }>();
   const desks = Resource.create<number>({ capacity: settings.clerkCount });
-  const residents: { number: number; arrived: number; started?: number; completed?: number; ticket: ReturnType<typeof desks.request> }[] = [];
+  type Resident = { number: number; arrived: number; started?: number; completed?: number; ticket: ReturnType<typeof desks.request> };
+  const activeResidents = new Map<number, Resident>();
+  const completedResidents: Resident[] = [];
+  let nextResidentNumber = 1;
+  let completedResidentCount = 0;
+  let completedWaitMinutes = 0;
   const history: { x: number; y: number }[] = [];
   function startGranted() {
-    for (const resident of residents) {
+    for (const resident of activeResidents.values()) {
       if (resident.ticket.status !== "granted" || resident.started !== undefined) continue;
       resident.started = agenda.time;
       agenda.add({ at: agenda.time + settings.serviceMinutes, data: { resident: resident.number } });
     }
   }
   function addResident() {
-    const number = residents.length + 1;
-    residents.push({ number, arrived: agenda.time, ticket: desks.request({ owner: number }) });
+    const number = nextResidentNumber++;
+    activeResidents.set(number, { number, arrived: agenda.time, ticket: desks.request({ owner: number }) });
     startGranted();
   }
   function record() {
@@ -49,21 +56,27 @@ export function create(options: Partial<OfficeParameters> = {}) {
           if (events >= 10_000) throw new RangeError("Office event budget exhausted.");
           const event = agenda.next({ until });
           if (!event) break;
-          const resident = residents[event.data.resident - 1]!;
+          const resident = activeResidents.get(event.data.resident)!;
           resident.completed = agenda.time;
           desks.release(resident.ticket);
+          activeResidents.delete(resident.number);
+          completedResidentCount++;
+          completedWaitMinutes += resident.started! - resident.arrived;
+          completedResidents.push(resident);
+          if (completedResidents.length > residentArchiveLimit) completedResidents.shift();
           startGranted();
         }
         record();
       }
     },
     read() {
-      const completed = residents.filter((resident) => resident.completed !== undefined);
+      const active = [...activeResidents.values()];
+      const residents = [...completedResidents, ...active].sort((a, b) => a.number - b.number);
       return {
         tick: agenda.time, parameters: { ...settings }, waitingResidentCount: desks.waiting.length,
         waitingResidents: desks.waiting.map((request) => request.owner),
-        busyClerkCount: desks.used, completedResidentCount: completed.length,
-        totalWaitMinutes: residents.reduce((sum, resident) => sum + (resident.started === undefined ? agenda.time : resident.started) - resident.arrived, 0),
+        busyClerkCount: desks.used, completedResidentCount,
+        totalWaitMinutes: active.reduce((sum, resident) => sum + (resident.started ?? agenda.time) - resident.arrived, completedWaitMinutes),
         residents: residents.map((resident) => ({ number: resident.number, arrived: resident.arrived, started: resident.started ?? -1, completed: resident.completed ?? -1, status: resident.ticket.status })),
         history: history.map((point) => ({ ...point })),
       };

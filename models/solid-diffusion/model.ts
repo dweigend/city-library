@@ -10,7 +10,7 @@ export interface SolidParameters {
 export const inputs: Inputs<SolidParameters> = {
   width: { kind: "number", default: 35, min: 3, max: 101, integer: true },
   height: { kind: "number", default: 35, min: 3, max: 101, integer: true },
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
 };
 type Color = "green" | "blue";
 export function create(options: Partial<SolidParameters> = {}) {

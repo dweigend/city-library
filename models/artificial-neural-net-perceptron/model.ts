@@ -17,7 +17,7 @@ export const inputs: Inputs<Parameters> = {
     kind: "number",
     default: 1,
     integer: true,
-    min: -2147483648,
+    min: 0,
     max: 4294967295,
   },
   learningRate: { kind: "number", default: 0.5, min: 0, max: 1, step: 0.0001 },

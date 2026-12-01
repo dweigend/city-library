@@ -76,7 +76,8 @@ test("options reject before input iteration without invoking accessors or coerci
 test("nonfinite values and sum/spread overflow reject without affecting unrelated state", () => {
   const random = Random.create({ seed: 17 });
   const state = random.state;
-  for (const values of [[Infinity], [-Infinity], [NaN], [Number.MAX_VALUE, Number.MAX_VALUE], [Number.MAX_VALUE, -Number.MAX_VALUE], [1e154, -1e154]])
+  expect(stats.describe([1e154, -1e154]).variance).toBe(1e308);
+  for (const values of [[Infinity], [-Infinity], [NaN], [Number.MAX_VALUE, Number.MAX_VALUE], [Number.MAX_VALUE, -Number.MAX_VALUE], [1e155, -1e155]])
     expect(() => stats.describe(values)).toThrow(RangeError);
   expect(random.state).toEqual(state);
   const before = stats.describe([2, 4, 8]);

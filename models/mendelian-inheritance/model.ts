@@ -15,7 +15,7 @@ export const inputs: Inputs<Parameters> = {
     kind: "number",
     default: 1,
     integer: true,
-    min: -2147483648,
+    min: 0,
     max: 4294967295,
   },
   maleGenotype: { kind: "choice", default: "Aa", options: ["AA", "Aa", "aa"] },

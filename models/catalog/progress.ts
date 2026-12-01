@@ -1,5 +1,6 @@
 /** Validate the binding selection and render evidence-backed delivery progress. */
 import { createHash } from "node:crypto";
+import { normalize } from "node:path/posix";
 import documentMappings from "../../docs/development/document-path-migration.json";
 import scriptMappings from "../../docs/development/naming-path-mappings.json";
 
@@ -23,6 +24,47 @@ export interface ProgressRow {
   stages: Record<Stage, Milestone>;
   blockers: string[];
 }
+function supportsStage(file: string, slug: string, stage: Stage): boolean {
+  if (!file || normalize(file) !== file || file.includes("\\") || file.startsWith("/")) return false;
+  if (stage === "selected") return file === `${root}/selection/selection.json`;
+
+  const owningModel = `models/${slug}/`;
+  if (file.startsWith(owningModel)) return stage !== "research-verified" || file === `${owningModel}research.json`;
+  if (stage === "research-verified") {
+    return file === `${root}/research/${slug}.json` ||
+      file === `${root}/research/status.json` ||
+      file === `${root}/acceptance/research-integration.md`;
+  }
+  // This report predates the separate network model and still lives in the Virus dossier.
+  if (file === "models/virus/evidence/virus-network-browser-report.md") {
+    return slug === "virus-on-a-network" && (stage === "browser-verified" || stage === "baseline-compared");
+  }
+  if (file.startsWith(`${root}/acceptance/`)) return true;
+  if (stage === "source-audited") {
+    if (file.startsWith(`${root}/reference-sources/${slug}/`) ||
+        file === `${root}/research/sources/computing/${slug}.nlogox`) return true;
+  }
+  if (stage === "source-audited" || stage === "contract-frozen") {
+    if (/^docs\/development\/(?:selected-[\w-]+-contracts?|netlogo-grid-batch-contract)\.md$/.test(file)) return true;
+  }
+  if (stage === "contract-frozen") {
+    if (file === `${root}/contracts/${slug}.md` || file === `tests/targets/${slug}/SHA256SUMS`) return true;
+  }
+  if (stage === "source-audited" || stage === "contract-frozen" || stage === "baseline-compared") {
+    if (file === "docs/development/netlogo-reference-sources.md") return true;
+  }
+  if (stage === "contract-frozen" || stage === "implemented" || stage === "headless-verified") {
+    if (file.startsWith("tests/public-contracts/") || /^tests\/[\w-]+\.test\.ts$/.test(file)) return true;
+  }
+  if (stage === "reviewed") {
+    return slug === "segregation" && file === "docs/development/verification/indexed-occupancy-review.md";
+  }
+  if (stage === "source-audited" || stage === "contract-frozen" || stage === "browser-verified" || stage === "baseline-compared") {
+    return file.startsWith("ui/model-lab/acceptance/");
+  }
+  return false;
+}
+
 export function validateProgressRow(row: ProgressRow): void {
   if (!Array.isArray(row.blockers) || row.blockers.some(value => typeof value !== "string"))
     throw new Error(`Invalid blockers: ${row.path}`);
@@ -36,6 +78,15 @@ export function validateProgressRow(row: ProgressRow): void {
       throw new Error(`${stage} requires implementation: ${row.path}`);
   if (row.stages["research-verified"].done && !row.stages["research-verified"].evidence.some(file => (file === `models/${row.slug}/research.json` || file === `models/catalog/research/${row.slug}.json`)))
     throw new Error(`Research evidence must use the reserved research tree at the owning model dossier: ${row.path}`);
+  const modelPath = `models/${row.slug}/model.ts`;
+  if (row.stages.implemented.done && !row.stages.implemented.evidence.includes(modelPath))
+    throw new Error(`Implementation evidence must include ${modelPath}: ${row.path}`);
+  for (const stage of stages) {
+    for (const file of row.stages[stage].evidence) {
+      if (!supportsStage(file, row.slug, stage))
+        throw new Error(`Unrelated evidence for ${stage}: ${file} (${row.path})`);
+    }
+  }
 }
 
 export async function verifyProgress() {
@@ -67,6 +118,8 @@ export async function verifyProgress() {
     const selected = paths.get(row.path);
     if (!selected || selected.slug !== row.slug || selected.deliveryBatch !== row.batch) throw new Error(`Progress identity mismatch: ${row.path}`);
     validateProgressRow(row);
+    if (row.stages.implemented.done && !(await Bun.file(`models/${row.slug}/ui.ts`).exists()))
+      throw new Error(`Model UI missing: ${row.slug}`);
     for (const stage of stages) {
       const milestone = row.stages[stage];
       for (const file of milestone.evidence)

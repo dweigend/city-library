@@ -12,7 +12,7 @@ export interface IsingParameters {
 export const inputs: Inputs<IsingParameters> = {
   width: { kind: "number", default: 81, min: 3, max: 201, integer: true },
   height: { kind: "number", default: 81, min: 3, max: 201, integer: true },
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   probabilityOfSpinUp: {
     kind: "number",
     default: 50,

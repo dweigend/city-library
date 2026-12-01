@@ -14,7 +14,7 @@ export interface Parameters {
   sampleSize: number;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   width: { kind: "number", default: 3, min: 1, max: 5, integer: true },
   height: { kind: "number", default: 1, min: 1, max: 2, integer: true },
   choiceCount: { kind: "number", default: 2, min: 2, max: 6, integer: true },

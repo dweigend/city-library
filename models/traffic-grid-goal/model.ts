@@ -16,7 +16,7 @@ export interface TrafficParameters {
   power: boolean;
 }
 export const inputs: Inputs<TrafficParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   gridSizeX: { kind: "number", default: 5, min: 1, max: 9, integer: true },
   gridSizeY: { kind: "number", default: 5, min: 1, max: 9, integer: true },
   carCount: { kind: "number", default: 200, min: 1, max: 400, integer: true },

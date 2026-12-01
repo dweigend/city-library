@@ -55,7 +55,7 @@ Proposal. A new capability starts inside one system. It moves into the core only
 
 ## Model pattern
 
-Proposal, derived from **input**: the 15 city teaching models built in the uncommitted worktree branch `t3/city-simulation-models` (2026-11-10/11). Its records are `docs/development/city-simulation-models.md` and `docs/development/city-model-research.md` in that worktree.
+Proposal drawn from the 15 city teaching models first built on 2026-11-10 and 2026-11-11 and now integrated. See the [model inventory](../development/city-simulation-models.md) and [research record](../development/city-model-research.md).
 
 Every model follows one pattern:
 

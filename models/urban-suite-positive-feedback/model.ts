@@ -9,7 +9,7 @@ import { parseParameters, validateStepCount } from "../parameters.ts";
 
 export interface FeedbackParameters { seed: number; alpha: number; mooreNeighborhood: boolean }
 export const inputs: Inputs<FeedbackParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   alpha: { kind: "number", default: 1.1, min: 0, max: 2, step: 0.01 },
   mooreNeighborhood: { kind: "boolean", default: false },
 };

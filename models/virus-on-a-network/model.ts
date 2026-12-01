@@ -18,7 +18,7 @@ export interface VirusParameters {
   checkFrequency: number;
 }
 export const inputs: Inputs<VirusParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   nodeCount: { kind: "number", default: 150, min: 10, max: 300, step: 5, integer: true },
   averageNodeDegree: { kind: "number", default: 6, min: 1, max: 299, integer: true },
   initialOutbreakSize: { kind: "number", default: 3, min: 1, max: 300, integer: true },

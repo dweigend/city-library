@@ -8,7 +8,7 @@ export interface HoneycombParameters {
   beeCount: number;
 }
 export const inputs: Inputs<HoneycombParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   beeCount: { kind: "number", default: 250, min: 1, max: 500, integer: true },
 };
 type Bee = Agent<{ who: number; shade: number; hidden: boolean }>;

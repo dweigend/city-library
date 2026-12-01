@@ -12,7 +12,7 @@ export interface Parameters {
   cyclePollution: boolean;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   mothCount: { kind: "number", default: 100, min: 0, max: 200, integer: true },
   speed: { kind: "number", default: 41, min: 1, max: 100 },
   mutation: { kind: "number", default: 15, min: 0, max: 100 },

@@ -14,6 +14,9 @@ export function diffuseValues(
   rate: number,
   slotTargets: (source: number) => readonly number[],
 ): number[] {
+  // In a regular grid, every source is isolated from its neighbors only
+  // when there is one cell. Avoid dividing its value into unrepresentable shares.
+  if (values.length === 1) return [...values];
   const next = values.map((value) => finite(value * (1 - rate)));
   for (let source = 0; source < values.length; source++) {
     const targets = slotTargets(source);

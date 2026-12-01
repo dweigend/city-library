@@ -13,7 +13,7 @@ export interface EcosystemParameters {
   plottedVirus: number;
 }
 export const inputs: Inputs<EcosystemParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   initialBacteriumCount: {
     kind: "number",
     default: 50,

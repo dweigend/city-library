@@ -20,7 +20,7 @@ export interface Parameters {
   allowAssortativeFusion: boolean;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   maxAdultCount: { kind: "number", default: 100, min: 10, max: 500, integer: true },
   worldSize: { kind: "number", default: 65, min: 1, max: 97, integer: true },
   zygoteFitnessThreshold: { kind: "number", default: 0.45, min: 0, max: 0.5 },

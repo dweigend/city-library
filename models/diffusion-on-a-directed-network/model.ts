@@ -10,7 +10,7 @@ import { parseParameters, validateStepCount } from "../parameters.ts";
 
 export interface DiffusionParameters { seed: number; gridSize: number; edgeChance: number; diffusionRate: number }
 export const inputs: Inputs<DiffusionParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   gridSize: { kind: "number", default: 9, min: 3, max: 19, step: 2, integer: true },
   edgeChance: { kind: "number", default: 50, min: 0, max: 100, integer: true },
   diffusionRate: { kind: "number", default: 10, min: 0, max: 100, integer: true },

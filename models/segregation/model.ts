@@ -18,7 +18,7 @@ export interface SegregationParameters {
 export const inputs: Inputs<SegregationParameters> = {
   width: { kind: "number", default: 51, min: 3, max: 101, integer: true },
   height: { kind: "number", default: 51, min: 3, max: 101, integer: true },
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   density: { kind: "number", default: 95, min: 50, max: 99, integer: true },
   similarWanted: { kind: "number", default: 30, min: 0, max: 100, integer: true },
 };

@@ -1,16 +1,5 @@
-/** Exact integer multiples of 2^-1074, decoded from ORIGINAL binary64 bits.
- * Subtractions/products below are BigInt operations, never rounded floats.
- * The buffer is call-local to decoding; there is no identity-validity cache.
- */
-function exactInteger(value: number): bigint {
-  const view = new DataView(new ArrayBuffer(8));
-  view.setFloat64(0, value);
-  const bits = view.getBigUint64(0);
-  const exponent = Number((bits >> 52n) & 2047n);
-  const fraction = bits & ((1n << 52n) - 1n);
-  const magnitude = exponent === 0 ? fraction : ((1n << 52n) | fraction) << BigInt(exponent - 1);
-  return bits >> 63n ? -magnitude : magnitude;
-}
+import { exactInteger } from "../binary64.ts";
+
 /** A binary64 position with its exact scaled integer coordinates exactX and exactY. */
 export interface Point { readonly x: number; readonly y: number; readonly exactX: bigint; readonly exactY: bigint }
 export function point(x: number, y: number): Point { return { x, y, exactX: exactInteger(x), exactY: exactInteger(y) }; }
@@ -45,6 +34,26 @@ export function classify(ring: readonly Point[], p: Point): -1 | 0 | 1 {
     const b = ring[i + 1]!;
     if (isOnSegment(a, b, p)) return 0;
     if ((a.y > p.y) !== (b.y > p.y) && orient(a, b, p) === (b.y > a.y ? 1 : -1)) inside = !inside;
+  }
+  return inside ? 1 : -1;
+}
+
+/** Classifies an exact edge midpoint using its doubled integer coordinates. */
+export function classifyMidpoint(ring: readonly Point[], first: Point, second: Point): -1 | 0 | 1 {
+  const x = first.exactX + second.exactX;
+  const y = first.exactY + second.exactY;
+  let inside = false;
+  for (let index = 0; index < ring.length - 1; index++) {
+    const a = ring[index]!;
+    const b = ring[index + 1]!;
+    const fromX = x - 2n * a.exactX;
+    const fromY = y - 2n * a.exactY;
+    const toX = x - 2n * b.exactX;
+    const toY = y - 2n * b.exactY;
+    const cross = (b.exactX - a.exactX) * fromY - (b.exactY - a.exactY) * fromX;
+    if (cross === 0n && fromX * toX <= 0n && fromY * toY <= 0n) return 0;
+    if ((fromY < 0n) !== (toY < 0n) && cross !== 0n && (cross > 0n) === (toY < 0n))
+      inside = !inside;
   }
   return inside ? 1 : -1;
 }

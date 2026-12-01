@@ -51,19 +51,19 @@ export function createOccupancyIndex<F extends object>(
     incompatible.delete(agent);
   }
   function place(agent: Agent, admissionOrder: bigint) {
-    if (agentDimensions(agent) !== dimensions) {
-      incompatible.add(agent);
-      entries.set(agent, { field: undefined, order: admissionOrder });
-      return;
-    }
-    const field = locate(agent);
+    const compatible = agentDimensions(agent) === dimensions;
+    const field = compatible ? locate(agent) : undefined;
+    // Resolve the new position before changing any of the index's maps.
+    remove(agent);
     entries.set(agent, { field, order: admissionOrder });
+    if (!compatible) incompatible.add(agent);
     if (field) {
       const bucket = buckets.get(field) ?? new Set<Agent>();
       bucket.add(agent);
       buckets.set(field, bucket);
     }
   }
+  for (const agent of world.agents) place(agent, order++);
   const unsubscribe = observeWorld(world, {
     membership(component, attached) {
       if (component === grid && !attached) {
@@ -83,12 +83,9 @@ export function createOccupancyIndex<F extends object>(
       const previous = entries.get(agent);
       if (!previous) return;
       // A movement can cross cells many times, but never changes admission order.
-      const admissionOrder = previous.order;
-      remove(agent);
-      place(agent, admissionOrder);
+      place(agent, previous.order);
     },
   });
-  for (const agent of world.agents) place(agent, order++);
   return {
     matches(candidate: World) { return owner === candidate; },
     query(field: F): readonly Agent[] {

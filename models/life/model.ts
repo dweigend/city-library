@@ -20,7 +20,7 @@ export const inputs: Inputs<LifeParameters> = {
   seed: {
     kind: "number",
     default: 1,
-    min: -2147483648,
+    min: 0,
     max: 4294967295,
     integer: true,
   },

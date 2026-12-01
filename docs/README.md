@@ -41,7 +41,7 @@ The specifications include planned operations. Check [what works today](developm
 - [Checks and development records](development/README.md): commands, target checks and where records live.
 - [Models and public contract tests](development/examples-migration.md): where contract scripts and unmet targets live.
 - [City authoring extension plan](development/example-first/PLAN.md) and [research integration guide](development/example-first/RESEARCH-INTEGRATION.md): active requirements for extending the city scripts.
-- [Discrete-event composition contract](development/des-contract.md). The [Mesa/Salabim integration contracts](../CROSS-TRACK-CONTRACTS.md) still carry binding DES semantics alongside their integration history.
+- [Discrete-event composition contract](development/des-contract.md) for current signatures and behavior. The [Mesa/Salabim integration record](../CROSS-TRACK-CONTRACTS.md) provides historical integration context.
 - [Model acceptance](development/model-acceptance.md): the gates a selected model passes, from source audit to independent review.
 
 Library contracts are linked from [what works today](development/coverage.md), UI contracts from the [UI API](ui/README.md) and model-group contracts from the [model catalog](../models/catalog/README.md).

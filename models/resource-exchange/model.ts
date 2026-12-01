@@ -1,5 +1,6 @@
 import { Agent, Random, World, run } from "city-library";
 import type { Definition, Inputs } from "../definition.ts";
+import { parseParameters, validateStepCount } from "../parameters.ts";
 
 export interface ExchangeOptions {
   count?: number;
@@ -10,23 +11,12 @@ export interface ExchangeOptions {
 export const inputs: Inputs<Required<ExchangeOptions>> = {
   count: { kind: "number", default: 24, min: 2, max: 200, integer: true },
   initialEnergy: { kind: "number", default: 10, min: 0, max: 1_000_000, integer: true },
-  seed: { kind: "number", default: 1, min: -0x80000000, max: 0xffffffff, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 0xffffffff, integer: true },
 };
 
 /** Headless exchange; actions own all state changes and observations are detached. */
 export function createExchangeModel(options: ExchangeOptions = {}) {
-  const count = options.count ?? 24;
-  const initialEnergy = options.initialEnergy ?? 10;
-  const seed = options.seed ?? 1;
-  if (!Number.isSafeInteger(count) || count < 2 || count > 200) {
-    throw new RangeError("Agent count must be an integer from 2 to 200.");
-  }
-  if (!Number.isSafeInteger(initialEnergy) || initialEnergy < 0 || initialEnergy > 1_000_000) {
-    throw new RangeError("Initial energy must be an integer from 0 to 1,000,000.");
-  }
-  if (!Number.isInteger(seed) || seed < -0x80000000 || seed > 0xffffffff) {
-    throw new RangeError("Seed must be a signed or unsigned 32-bit integer.");
-  }
+  const { count, initialEnergy, seed } = parseParameters(inputs, options);
 
   const random = Random.create({ seed });
   const world = World.create({ random });
@@ -57,7 +47,10 @@ export function createExchangeModel(options: ExchangeOptions = {}) {
   }
 
   return {
-    advance(stepCount = 1) { run(world, step, stepCount); },
+    advance(stepCount = 1) {
+      validateStepCount(stepCount);
+      run(world, step, stepCount);
+    },
     select(id: string) {
       const found = agents.find((agent) => agent.id === id);
       if (!found) throw new RangeError("Select an agent from this exchange model.");

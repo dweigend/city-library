@@ -38,7 +38,10 @@ function create<T>(options: { capacity: number }): EventTrace<T> {
     },
     read(): readonly TraceEvent<T>[] {
       if (arguments.length) throw new TypeError("EventTrace.read accepts no options.");
-      return Object.freeze(events.map(event => Object.freeze({ at: event.at, value: cloneSupported(event.value) as T })));
+      return Object.freeze(events.map(event => Object.freeze({
+        at: event.at,
+        value: cloneSupported(event.value, { preserveDeletedReferences: true }) as T,
+      })));
     },
   });
 }

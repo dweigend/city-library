@@ -12,7 +12,7 @@ export interface TrafficLanesParameters {
   maxPatience: number;
 }
 export const inputs: Inputs<TrafficLanesParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   carCount: { kind: "number", default: 40, min: 1, max: 82, integer: true },
   acceleration: { kind: "number", default: 0.005, min: 0.001, max: 0.01 },
   deceleration: { kind: "number", default: 0.02, min: 0.01, max: 0.1 },

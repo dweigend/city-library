@@ -66,6 +66,8 @@ type Passenger = Agent<{
   waitingPassengerCount: number;
 }>;
 
+const tripRetentionLimit = 1000;
+
 export function create(options: Partial<TaxiParameters> = {}) {
   // One step updates lights/demand/waiting, then samples cabs for pickup and travel.
   // step/advance commits World time before history; read/snapshot derives observations.
@@ -595,6 +597,11 @@ export function create(options: Partial<TaxiParameters> = {}) {
       cab.tripDistances.push(cab.currentTripFieldCount);
       cab.tripIncomes.push(cab.currentTripIncome);
       cab.tripDurations.push(cab.currentTripDuration);
+      if (cab.tripDistances.length > tripRetentionLimit) {
+        cab.tripDistances.shift();
+        cab.tripIncomes.shift();
+        cab.tripDurations.shift();
+      }
       resetCabAfterTrip(cab);
     }
   }

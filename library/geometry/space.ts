@@ -1,3 +1,4 @@
+import { coordinateUnit, exactInteger, roundedRatio } from "./binary64.ts";
 import { frameworkRecord } from "../agent/lifecycle.ts";
 import { validateOptions } from "../agent/state.ts";
 export interface Position {
@@ -151,6 +152,21 @@ export function tryNormalizePosition(value: Position, space: NormalizedSpace): P
   }
   return output;
 }
+/** Reduce the exact difference when subtraction would discard coordinate bits. */
+function wrappedDisplacement(from: number, to: number, difference: number, extent: number): number {
+  const toHasLargerMagnitude = Math.abs(to) >= Math.abs(from);
+  const larger = toHasLargerMagnitude ? to : -from;
+  const smaller = toHasLargerMagnitude ? -from : to;
+  // When the subtraction is exact, use the normal wrap fast path.
+  if (difference - larger === smaller && extent / 2 * 2 === extent)
+    return wrap(difference, extent);
+
+  const period = exactInteger(extent);
+  let remainder = (exactInteger(to) - exactInteger(from)) % period;
+  if (2n * remainder < -period) remainder += period;
+  else if (2n * remainder >= period) remainder -= period;
+  return roundedRatio(remainder, coordinateUnit);
+}
 export function displacement(
   from: Position,
   to: Position,
@@ -165,9 +181,10 @@ export function displacement(
     ...(dim === 3 ? { z: b.z! - a.z! } : {}),
   };
   for (const axis of axes.slice(0, dim)) {
+    // Keep rejecting an unrepresentable raw displacement, even on wrap axes.
+    const difference = finite(result[axis]);
     if (space?.boundary[axis] === "wrap")
-      result[axis] = wrap(result[axis]!, space[axis]!);
-    finite(result[axis]);
+      result[axis] = wrappedDisplacement(a[axis]!, b[axis]!, difference, space[axis]!);
   }
   return result;
 }
