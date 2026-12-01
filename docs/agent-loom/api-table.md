@@ -1666,17 +1666,21 @@ Summarize nonnegative shortest-path distances as mean, diameter, radius, eccentr
 Status: delivered
 
 ```ts
-graph.analyze(options: {
-  measure: "degree" | "closeness" | "betweenness" | "eigenvector" | "page-rank";
-  direction?: "out" | "in" | "all"; normalized?: boolean;
-  disconnected?: "reachable" | "discount";
-  cost?: (edge: Edge<N, E>) => number;
-  weight?: (edge: Edge<N, E>) => number;
-  damping?: number; tolerance?: number; maxIterationCount?: number
-}): ReadonlyMap<N, number>
+graph.analyze(options: AnalysisOptions<N, E>): ReadonlyMap<N, number>
+
+type AnalysisOptions<N extends object, E extends object> =
+  | { measure: "degree"; direction?: "out" | "in" | "all"; normalized?: boolean;
+      weight?: (edge: Edge<N, E>) => number }
+  | { measure: "closeness"; direction?: "out" | "in"; disconnected?: "reachable" | "discount";
+      cost?: (edge: Edge<N, E>) => number }
+  | { measure: "betweenness"; normalized?: boolean; cost?: (edge: Edge<N, E>) => number }
+  | { measure: "eigenvector"; weight?: (edge: Edge<N, E>) => number;
+      tolerance?: number; maxIterationCount?: number }
+  | { measure: "page-rank"; weight?: (edge: Edge<N, E>) => number;
+      damping?: number; tolerance?: number; maxIterationCount?: number }
 ```
 
-Compute the selected degree, closeness, betweenness, eigenvector or PageRank node scores. Costs, weights, direction, normalization and convergence limits follow the selected measure.
+Compute the selected degree, closeness, betweenness, eigenvector or PageRank node scores. Each measure accepts only the options shown for its variant.
 
 [Details](api-reference.md#graph-centrality-extended)
 
@@ -2004,7 +2008,7 @@ Status: target
 ```ts
 type ReadonlyGraph<N extends object, E extends object> = Pick<Graph<N, E>,
   "hasNode" | "hasEdge" | "neighbors" | "traverse" | "reachable" |
-  "components" | "connected" | "bridges" | "articulations" |
+  "components" | "isConnected" | "bridges" | "articulations" |
   "route" | "distances" | "allDistances" | "routes" | "distanceSummary" |
   "analyze" | "triangles" | "clustering" | "communities" | "modularity" |
   "cliques" | "bipartition" | "matching" | "cycle" | "topological" |
@@ -2257,12 +2261,11 @@ Status: delivered
 
 ```ts
 graph.edges.add(options: {
-  from: N; to: N; directed?: boolean; key?: string; state?: E;
-  path?: readonly Position[]
+  from: N; to: N; directed?: boolean; key?: string; state?: E
 }): Edge<N, E>
 ```
 
-Create or reuse an edge between existing graph nodes; directed defaults to false. A simple duplicate returns the existing edge without replacing its state or path.
+Create or reuse an edge between existing graph nodes; directed defaults to false. A simple duplicate returns the existing edge without replacing its state. The target geometry contract adds an optional `path` at creation.
 
 [Details](api-reference.md#edge-add)
 
@@ -2379,10 +2382,10 @@ Immutable graph-scoped key for a parallel edge; simple edges have no key. Deleti
 Status: delivered
 
 ```ts
-edge.path: readonly Position[] | undefined
+edge.path: undefined
 ```
 
-Read the optional stored path geometry. Its coordinate dimension must match its positioned endpoints; model cost remains separate from spatial distance.
+Delivered edges always return `undefined`. The target geometry contract makes this property `readonly Position[] | undefined`. Path positions must match the coordinate dimension of the endpoints. Model cost remains separate from spatial distance.
 
 [Details](api-reference.md#edge-properties)
 

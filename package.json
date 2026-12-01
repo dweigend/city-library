@@ -4,6 +4,7 @@
   "module": "index.ts",
   "type": "module",
   "private": true,
+  "sideEffects": false,
   "license": "SEE LICENSE IN LICENSE",
   "exports": {
     ".": {
@@ -15,6 +16,7 @@
   "files": [
     "index.ts",
     "library/**/*.ts",
+    "!library/development/**",
     "dist"
   ],
   "packageManager": "bun@1.4.2",
@@ -40,8 +42,9 @@
   "scripts": {
     "typecheck": "bun run check:ui:svelte",
     "test": "bun tests/run-tests.ts",
-    "build": "bun build index.ts --target browser --format esm --outdir dist && bun library/development/typescript.ts declarations",
+    "build": "tsc --ignoreConfig --noCheck --target esnext --module preserve --rewriteRelativeImportExtensions --outDir dist index.ts && bun library/development/typescript.ts declarations",
     "consumer": "bun tests/package-consumer.ts",
+    "benchmark": "bun tests/reference/benchmark.ts",
     "check": "bun run typecheck && bun run test && bun run contracts && bun run build && bun run consumer",
     "check:ui:svelte": "bun run --cwd ui/model-lab check",
     "typecheck:quad-layouts": "bun run typecheck",

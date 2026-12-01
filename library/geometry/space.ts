@@ -154,12 +154,24 @@ export function tryNormalizePosition(value: Position, space: NormalizedSpace): P
 }
 /** Reduce the exact difference when subtraction would discard coordinate bits. */
 function wrappedDisplacement(from: number, to: number, difference: number, extent: number): number {
-  const toHasLargerMagnitude = Math.abs(to) >= Math.abs(from);
-  const larger = toHasLargerMagnitude ? to : -from;
-  const smaller = toHasLargerMagnitude ? -from : to;
-  // When the subtraction is exact, use the normal wrap fast path.
-  if (difference - larger === smaller && extent / 2 * 2 === extent)
-    return wrap(difference, extent);
+  const half = extent / 2;
+  if (half * 2 === extent) {
+    const magnitude = Math.abs(difference);
+    // A rounded difference strictly inside the seam needs no reduction.
+    if (magnitude < half) return difference === 0 ? 0 : difference;
+
+    const toHasLargerMagnitude = Math.abs(to) >= Math.abs(from);
+    const larger = toHasLargerMagnitude ? to : -from;
+    const smaller = toHasLargerMagnitude ? -from : to;
+    // FastTwoSum recovers the bits lost when computing to - from.
+    const error = smaller - (difference - larger);
+    if (error === 0) return wrap(difference, extent);
+    if (half < magnitude && magnitude < 1.5 * extent) {
+      // Sterbenz's lemma makes the single-period adjustment exact.
+      const reduced = difference > 0 ? difference - extent : difference + extent;
+      return reduced + error;
+    }
+  }
 
   const period = exactInteger(extent);
   let remainder = (exactInteger(to) - exactInteger(from)) % period;

@@ -28,7 +28,9 @@ test("130 catalog models advertise seed inputs", async () => {
 }, 60_000);
 
 function checkModels(slugs: readonly string[]): ReadonlyMap<string, Promise<ModelContractResult>> {
-  const shards = Array.from({ length: 4 }, () => new Map<string, PromiseWithResolvers<ModelContractResult>>());
+  // The full test runner already runs other files in parallel.
+  const workerCount = process.env.CITY_LIBRARY_PARALLEL_TESTS === "1" ? 1 : 2;
+  const shards = Array.from({ length: workerCount }, () => new Map<string, PromiseWithResolvers<ModelContractResult>>());
   const results = new Map<string, Promise<ModelContractResult>>();
   for (const [index, slug] of slugs.entries()) {
     const result = Promise.withResolvers<ModelContractResult>();

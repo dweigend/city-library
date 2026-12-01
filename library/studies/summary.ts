@@ -65,7 +65,14 @@ function selectValue<Parameters, Measurements>(
 function replicationMean(observed: readonly number[]): number | null {
   if (!observed.length) return null;
   const sum = compensatedSum(observed);
-  return Number.isFinite(sum) ? sum / observed.length : compensatedSum(observed, observed.length);
+  if (Number.isFinite(sum)) return sum / observed.length;
+  const dividedSum = compensatedSum(observed, observed.length);
+  if (Number.isFinite(dividedSum)) return dividedSum;
+
+  let scale = 0;
+  for (const value of observed) scale = Math.max(scale, Math.abs(value));
+  const normalizedMean = compensatedSum(observed, scale) / observed.length;
+  return normalizedMean * scale;
 }
 
 function computeSampleStandardDeviation(observed: readonly number[], mean: number | null): number | null {

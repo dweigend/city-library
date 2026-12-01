@@ -14,7 +14,7 @@ const patterns = targets
 const scripts = patterns.flatMap(pattern => [...new Bun.Glob(pattern).scanSync()]).sort().filter(path => {
   const name = path.split("/").at(-1)!;
   // Shared fixtures, compile-only types and browser harnesses are not standalone scripts.
-  if (path.includes("/fixtures/") || /^(?:assertions|browser-harness|helpers?|scenario|types)\.ts$|(?:-types|\.(?:test|d))\.ts$/.test(name)) {
+  if (path.includes("/fixtures/") || /^(?:assertions|browser-harness|helpers?|types)\.ts$|(?:-types|\.(?:test|d))\.ts$/.test(name)) {
     return false;
   }
   if (targets) return true;

@@ -1,7 +1,7 @@
 // Frozen before runtime; acceptance syntax and assertions must remain unchanged.
 import { strict as assert } from "node:assert";
 import { create, TijuanaRuntimeError } from "../../models/urban-suite-tijuana-bordertowns/model.ts";
-import { semantic } from "../public-contracts/selected-tijuana/scenario.ts";
+import { semantic } from "../fixtures/tijuana-scenario.ts";
 
 // Fixed BEFORE runtime: five target seeds, 3000 native-shaped setup calls each.
 // Stalls or genuine source errors in individual seeds are observations, not ready.

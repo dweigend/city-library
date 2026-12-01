@@ -34,7 +34,17 @@ function freezePolygon(rings: readonly (readonly Point[])[]): PlanarPolygon {
 }
 interface Box { minimumX: number; minimumY: number; maximumX: number; maximumY: number }
 function boundingBox(ring: readonly Point[]): Box {
-  return { minimumX: Math.min(...ring.map(p => p.x)), minimumY: Math.min(...ring.map(p => p.y)), maximumX: Math.max(...ring.map(p => p.x)), maximumY: Math.max(...ring.map(p => p.y)) };
+  let minimumX = Infinity;
+  let minimumY = Infinity;
+  let maximumX = -Infinity;
+  let maximumY = -Infinity;
+  for (const { x, y } of ring) {
+    minimumX = Math.min(minimumX, x);
+    minimumY = Math.min(minimumY, y);
+    maximumX = Math.max(maximumX, x);
+    maximumY = Math.max(maximumY, y);
+  }
+  return { minimumX, minimumY, maximumX, maximumY };
 }
 function hasBoxOverlap(a: Box, b: Box): boolean {
   return a.minimumX <= b.maximumX && b.minimumX <= a.maximumX && a.minimumY <= b.maximumY && b.minimumY <= a.maximumY;

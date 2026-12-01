@@ -267,24 +267,53 @@ describe("detached graph contracts", () => {
   });
 
   test("Agent deletion preflights every graph before World detach or cleanup", () => {
-    const agent = Agent.create({ value: 1 }); const other = Agent.create();
-    const world = World.create(); world.add([agent, other]);
-    const first = Graph.create(); const second = Graph.create();
-    for (const graph of [first, second]) { graph.nodes.add(agent); graph.nodes.add(other); graph.edges.add({ from: agent, to: other }); }
-    const iterator = second.edges[Symbol.iterator](); iterator.next();
-    expect(() => agent.delete()).toThrow();
-    expect(agent.alive).toBe(true);
-    expect(agent.world).toBe(world);
-    expect(first.hasNode(agent)).toBe(true);
-    expect(first.edges.size).toBe(1);
-    expect(second.edges.size).toBe(1);
-    iterator.return?.();
+    const world = World.create();
+    const agent = world.add(Agent.create({ name: "deleted" }));
+    const other = world.add(Agent.create({ name: "survivor" }));
+    const first = Graph.create();
+    const second = Graph.create();
+    for (const graph of [first, second]) {
+      graph.nodes.add(agent);
+      graph.nodes.add(other);
+    }
+    const original = first.edges.add({ from: agent, to: other });
+    const blocked = second.edges.add({ from: agent, to: other });
+    const retainedNode = first.nodes.add({ name: "retained" });
+    const retained = first.edges.add({ from: other, to: retainedNode });
+
+    const iterator = second.edges[Symbol.iterator]();
+    expect(iterator.next().value).toBe(blocked);
+    try {
+      expect(() => agent.delete()).toThrow("Graph structure cannot change during collection iteration.");
+      expect(agent.alive).toBe(true);
+      expect(agent.world).toBe(world);
+      expect(participants(agent)).toBe(2);
+      expect([...first.edges]).toEqual([original, retained]);
+      expect([...second.edges]).toEqual([blocked]);
+    } finally {
+      iterator.return?.();
+    }
+
+    original.delete();
+    const replacement = first.edges.add({ from: agent, to: retainedNode });
+    const downstream = Graph.create();
+    downstream.nodes.add(replacement);
+    downstream.nodes.add(other);
+    const dependent = downstream.edges.add({ from: replacement, to: other });
     agent.delete();
+
     expect(agent.alive).toBe(false);
     expect(agent.world).toBeUndefined();
-    expect(first.hasNode(agent)).toBe(false);
-    expect(second.hasNode(agent)).toBe(false);
-    expect(first.edges.size + second.edges.size).toBe(0);
+    expect([...world.agents]).toEqual([other]);
+    expect(participants(agent)).toBe(0);
+    expect(participants(replacement)).toBe(0);
+    expect([original.alive, replacement.alive, dependent.alive, blocked.alive]).toEqual([false, false, false, false]);
+    expect([...first.nodes]).toEqual([other, retainedNode]);
+    expect([...first.edges]).toEqual([retained]);
+    expect([...second.nodes]).toEqual([other]);
+    expect([...second.edges]).toEqual([]);
+    expect([...downstream.nodes]).toEqual([other]);
+    expect([...downstream.edges]).toEqual([]);
   });
 
   test("node removal unregisters lifecycle participation and leaves other graphs alone", () => {
@@ -317,6 +346,59 @@ describe("detached graph contracts", () => {
     expect(() => graph.neighbors({})).toThrow();
     expect(() => graph.neighbors(a, { direction: null } as never)).toThrow();
     expect(outward.alive).toBe(true);
+  });
+
+  test("incident queries and node deletion preserve mixed-edge order after reinsertion", () => {
+    const graph = Graph.create<{ name: string }>({ parallel: true, selfLoops: true });
+    const center = graph.nodes.add({ name: "center" });
+    const first = graph.nodes.add({ name: "first" });
+    const second = graph.nodes.add({ name: "second" });
+    const inbound = graph.edges.add({ from: first, to: center, directed: true });
+    const retained = graph.edges.add({ from: first, to: second });
+    const outbound = graph.edges.add({ from: center, to: second, directed: true });
+    const loop = graph.edges.add({ from: center, to: center, directed: true });
+    const undirected = graph.edges.add({ from: first, to: center });
+    const reverse = graph.edges.add({ from: center, to: first, directed: true });
+
+    expect(graph.neighbors(center)).toEqual([second, center, first]);
+    expect(graph.neighbors(center, { direction: "in" })).toEqual([first, center]);
+    expect(graph.neighbors(center, { direction: "all" })).toEqual([first, second, center]);
+    expect(graph.edges.between(center, first)).toEqual([undirected, reverse]);
+    expect(graph.edges.between(center, first, { direction: "in" })).toEqual([inbound, undirected]);
+    expect(graph.edges.between(first, center, { direction: "all" })).toEqual([inbound, undirected, reverse]);
+    for (const direction of ["out", "in", "all"] as const) {
+      expect(graph.edges.between(center, center, { direction })).toEqual([loop]);
+    }
+    expect(graph.hasEdge(center, center)).toBe(true);
+    expect(graph.hasEdge(center, second)).toBe(true);
+    expect(graph.hasEdge(second, center)).toBe(false);
+
+    const oldNeighbors = graph.neighbors(center, { direction: "all" });
+    const oldEdges = graph.edges.between(center, first, { direction: "all" });
+    inbound.delete();
+    const reinserted = graph.edges.add({ from: first, to: center, directed: true });
+    expect(graph.edges.between(center, first, { direction: "all" })).toEqual([undirected, reverse, reinserted]);
+    expect(graph.neighbors(center, { direction: "all" })).toEqual([second, center, first]);
+
+    graph.nodes.delete(center);
+    expect([...graph.nodes]).toEqual([first, second]);
+    expect([...graph.edges]).toEqual([retained]);
+    expect([outbound, loop, undirected, reverse, reinserted].every(edge => !edge.alive)).toBe(true);
+    expect(graph.neighbors(first, { direction: "all" })).toEqual([second]);
+    expect(graph.edges.between(first, center, { direction: "all" })).toEqual([]);
+    expect(graph.hasEdge(first, center)).toBe(false);
+    expect(Object.isFrozen(oldNeighbors)).toBe(true);
+    expect(Object.isFrozen(oldEdges)).toBe(true);
+    expect(oldNeighbors).toEqual([first, second, center]);
+    expect(oldEdges).toEqual([inbound, undirected, reverse]);
+
+    graph.nodes.add(center);
+    expect(graph.neighbors(center)).toEqual([]);
+    const restored = graph.edges.add({ from: center, to: first });
+    expect([...graph.nodes]).toEqual([first, second, center]);
+    expect([...graph.edges]).toEqual([retained, restored]);
+    expect(graph.hasEdge(first, center)).toBe(true);
+    expect(graph.hasEdge(center, first)).toBe(true);
   });
 
   test("parallel key allocation is monotonic and rejected insertions consume no key", () => {

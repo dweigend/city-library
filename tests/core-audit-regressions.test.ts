@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import {
-  Agenda, Agent, EventTrace, Random, World, run, stats, studies,
+  Agenda, Agent, EventTrace, Random, Signal, Store, World, run, stats, studies,
   type ActivationOptions, type ActivationSource, type PlannedRun, type StudyAxis, type StudyScenario,
 } from "city-library";
 
@@ -32,6 +32,22 @@ test("CORE-01: before hooks cannot change the approved step and sample budgets",
   expect(result.outcomes[0]).toMatchObject({
     status: "completed", completedStepCount: 2, samples: [{ step: 2, measurement: 2 }],
   });
+});
+
+test("Study step budgets cover every planned run before model creation", () => {
+  let creations = 0;
+  expect(() => studies.run({
+    parameters: [{}],
+    seeds: [1, 2],
+    stepCount: 2,
+    maxTotalStepCount: 3,
+    create() {
+      creations += 1;
+      return counter();
+    },
+    measure: model => model.count,
+  })).toThrow(RangeError);
+  expect(creations).toBe(0);
 });
 
 test("CORE-02: unprintable errors and throwing dispose getters preserve outcomes", () => {
@@ -154,6 +170,18 @@ test("CORE-08: study plans, scenarios, parameters, axes and axis values reject h
   expect(() => studies.design({ axes: [{ name: "rate", values }] })).toThrow(TypeError);
 });
 
+test("Study replication rejects seed holes even when an index is inherited", () => {
+  const scenarios = [{ id: "scenario", index: 0, parameters: {} }];
+  const seeds = new Array<number>(1);
+  expect(() => studies.replicate(scenarios, seeds)).toThrow(TypeError);
+  const prototype = Object.create(Array.prototype);
+  Object.defineProperty(prototype, "0", { value: 17 });
+  Object.setPrototypeOf(seeds, prototype);
+  expect(() => studies.replicate(scenarios, seeds)).toThrow(TypeError);
+  expect(studies.replicate(scenarios, [17, 3]).map(run => run.seed)).toEqual([17, 3]);
+  expect(() => studies.replicate(scenarios, [17, 17])).toThrow(RangeError);
+});
+
 test("CORE-09: subnormal weights match scaled weights and consume the same draws", () => {
   const population = [1, 2, 0];
   for (const replace of [false, true]) {
@@ -187,6 +215,7 @@ test("CORE-10: extreme gamma rates preserve the scaled result and continuation",
 
 test("CORE-11: descriptive statistics retain small terms and scale extreme spread", () => {
   expect(stats.describe([1e16, 1, -1e16]).sum).toBe(1);
+  expect(stats.describe([1e16, 1e16 + 2]).variance).toBe(1);
   expect(stats.describe([-1e154, 1e154])).toMatchObject({
     mean: 0, variance: 1e308, standardDeviation: 1e154,
   });
@@ -207,6 +236,10 @@ test("CORE-11: replication summaries retain small means and finite standard devi
     return studies.summarize(result, outcome => outcome.samples[0]?.measurement)[0]!;
   }
   expect(summarize([1e16, 1, -1e16]).mean).toBe(1 / 3);
+  const maximum = Number.MAX_VALUE;
+  expect(summarize([maximum, maximum, maximum])).toMatchObject({
+    mean: maximum, sampleStandardDeviation: 0,
+  });
   const expectedDeviation = Math.SQRT2 * 1e200;
   expect(summarize([-1e200, 1e200]).sampleStandardDeviation! / expectedDeviation).toBeCloseTo(1, 14);
 });
@@ -226,4 +259,82 @@ test("CORE-13: activation rejects unknown options and non-string kinds without s
   expect(() => world.select(selector, action)).toThrow(TypeError);
   expect(calls).toBe(0);
   expect(world.random.state).toEqual(state);
+});
+
+test("Activation and selection reject invalid selector properties before callbacks or draws", () => {
+  const world = World.create();
+  world.add([Agent.create(), Agent.create()]);
+  const state = world.random.state;
+  let getterReads = 0;
+  let callbacks = 0;
+  const action = () => { callbacks += 1; return true; };
+  const typo = { kind: "agents", gruop: "a" } as const;
+  const accessor = {
+    kind: "agents",
+    get group() { getterReads += 1; return "a"; },
+  } as const;
+  for (const selector of [typo, accessor]) {
+    expect(() => world.activate(selector, action)).toThrow(TypeError);
+    expect(() => world.select(selector, action)).toThrow(TypeError);
+  }
+  expect(() => world.activate({ kind: "agents" }, action, { ids: new Map() })).toThrow("ids is not yet supported");
+  expect(() => world.activate({ kind: "agents" }, action, { groupOrder: ["a"] })).toThrow("groupOrder is not yet supported");
+  expect(getterReads).toBe(0);
+  expect(callbacks).toBe(0);
+  expect(world.random.state).toEqual(state);
+});
+
+test("Activation shuffle draws once per position and preserves RNG continuation", () => {
+  const random = Random.create({ seed: 19 });
+  const continuation = random.copy();
+  const world = World.create({ random });
+  const agents = world.add([Agent.create(), Agent.create(), Agent.create(), Agent.create()]);
+  const expected = [...agents];
+  for (const index of [3, 2, 1]) {
+    const selected = continuation.number({ min: 0, max: index + 1, integer: true });
+    [expected[index], expected[selected]] = [expected[selected]!, expected[index]!];
+  }
+  expect(world.activate(agents, ({ self }) => self)).toEqual(expected);
+  expect(random.state).toEqual(continuation.state);
+  expect(random.number()).toBe(continuation.number());
+});
+
+test("Store cancellation lets later waiting producers and consumers transfer in order", () => {
+  const store = Store.create<string>({ capacity: 1 });
+  store.add("first");
+  const cancelledAddition = store.add("cancelled");
+  const nextAddition = store.add("next");
+  store.cancel(cancelledAddition);
+  expect(cancelledAddition.status).toBe("cancelled");
+  expect(store.request().value).toBe("first");
+  expect(nextAddition.status).toBe("stored");
+  expect(store.take()).toBe("next");
+
+  const cancelledRequest = store.request();
+  const nextRequest = store.request();
+  store.cancel(cancelledRequest);
+  store.add("last");
+  expect(cancelledRequest.status).toBe("cancelled");
+  expect(nextRequest.value).toBe("last");
+});
+
+test("Signal rejects reentrant mutations without changing value or pending waits", () => {
+  const signal = Signal.create(0);
+  const pending = signal.wait(value => value === 1);
+  for (const mutate of [
+    () => signal.set(2),
+    () => signal.wait(() => false),
+    () => signal.cancel(pending),
+  ]) {
+    const reentrant = signal.wait(value => {
+      if (value === 1) mutate();
+      return false;
+    });
+    expect(() => signal.set(1)).toThrow(TypeError);
+    expect(signal.value).toBe(0);
+    expect(pending.status).toBe("waiting");
+    signal.cancel(reentrant);
+  }
+  signal.set(1);
+  expect(pending.status).toBe("satisfied");
 });

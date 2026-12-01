@@ -17,7 +17,7 @@ migrant,scene,
 semantic,
 service,
 thirdBuilder
-} from ".././public-contracts/selected-tijuana/scenario.ts";
+} from "../fixtures/tijuana-scenario.ts";
 
 function firstBuilder(
   x: number,

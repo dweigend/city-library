@@ -15,7 +15,7 @@ import { create as createTrafficGrid } from "../models/traffic-grid/model.ts";
 import { create as createTijuana, type TijuanaAgentInput } from "../models/urban-suite-tijuana-bordertowns/model.ts";
 import { create as createWealthDistribution } from "../models/wealth-distribution/model.ts";
 import { modelLabCatalog } from "../ui/model-lab/vite-plugin.ts";
-import { globals, scene, service, thirdBuilder } from "./public-contracts/selected-tijuana/scenario.ts";
+import { globals, scene, service, thirdBuilder } from "./fixtures/tijuana-scenario.ts";
 
 test("MOD-01: replacing resting orders removes their old entries before matching", () => {
   const market = createOrderBook({ honestTraderCount: 2, cunningTraderCount: 0 });

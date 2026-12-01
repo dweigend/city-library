@@ -1,4 +1,10 @@
-import { isPlainRecord } from "../agent/state.ts";
+// Duplicated helper: agent/state.ts. See tests/duplicated-helpers.test.ts.
+/** True for objects whose prototype is Object.prototype or null. */
+export function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
 
 /** Copy own numeric data without invoking getters or carrying model references. */
 export function numericRecord(value: unknown): Readonly<Record<string, number>> {

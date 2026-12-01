@@ -39,12 +39,15 @@ function sourceMembers<T extends WorldMember>(
   if (record && memberKinds.includes(record.kind)) return [source as T];
   if (source === null || typeof source !== "object")
     throw new TypeError("Expected a World member, array or kind selector.");
-  const { kind, group } = source as { kind?: unknown; group?: unknown };
+  const { kind, group } = validateOptions(source, ["kind", "group"]);
   if (typeof kind !== "string" || !selectorKinds.includes(kind))
     throw new TypeError("Expected a World member, array or kind selector.");
+  if (group !== undefined && (typeof group !== "string" || !groups))
+    throw new TypeError("Group selectors require explicit group mappings.");
   let members: WorldMember[];
   switch (kind) {
     case "agents":
+      // World returns a frozen snapshot; shuffle needs its own mutable buffer.
       members = [...world.agents];
       break;
     case "fields":
@@ -54,8 +57,7 @@ function sourceMembers<T extends WorldMember>(
       // "edges": the selector check above admits no other kind.
       members = world.graphs.flatMap((graph) => [...graph.edges]);
   }
-  if (group !== undefined) {
-    if (typeof group !== "string" || !groups) throw new TypeError("Group selectors require explicit group mappings.");
+  if (group !== undefined && groups) {
     members = members.filter((member) => groups.get(member) === group);
   }
   return members as T[];
@@ -131,6 +133,9 @@ export function activate<T extends WorldMember, R>(
   input: ActivationOptions<T> = {},
 ): R | undefined | readonly (R | undefined)[] {
   const options = validateOptions(input, ["order", "priority", "caller", "ids", "groups", "groupOrder"]) as ActivationOptions<T>;
+  for (const key of ["ids", "groupOrder"]) {
+    if (Object.hasOwn(options, key)) throw new TypeError(`Activation option ${key} is not yet supported.`);
+  }
   requireCallback(callback);
   const caller = callerIdentity(world, options.caller);
   const members = ordered(world, sourceMembers(world, source, options.groups), options);

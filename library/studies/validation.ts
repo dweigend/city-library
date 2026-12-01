@@ -124,12 +124,12 @@ export function readParameterRecord(value: unknown): Readonly<Record<string, num
 export function readSeeds(value: unknown): readonly number[] {
   if (!Array.isArray(value)) throw new TypeError("Seeds must be an explicit array.");
   const seen = new Set<number>();
-  for (const seed of value) {
-    requireInteger(seed, "Seed", Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER);
+  return mapDenseArray(value as readonly unknown[], "Seeds", (entry) => {
+    const seed = requireInteger(entry, "Seed", Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER);
     if (seen.has(seed)) throw new RangeError("Study seeds must be distinct.");
     seen.add(seed);
-  }
-  return [...seen];
+    return seed === 0 ? 0 : seed;
+  });
 }
 
 export { validateOptions };

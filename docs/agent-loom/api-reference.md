@@ -774,7 +774,7 @@ graph.copy(options?: {
 }): Graph<N, E>
 type ReadonlyGraph<N extends object, E extends object> = Pick<Graph<N, E>,
   "hasNode" | "hasEdge" | "neighbors" | "traverse" | "reachable" |
-  "components" | "connected" | "bridges" | "articulations" |
+  "components" | "isConnected" | "bridges" | "articulations" |
   "route" | "distances" | "allDistances" | "routes" | "distanceSummary" |
   "analyze" | "triangles" | "clustering" | "communities" | "modularity" |
   "cliques" | "bipartition" | "matching" | "cycle" | "topological" |
@@ -910,19 +910,23 @@ distanceSummary uses nonnegative costs and ordered distinct reachable pairs. dis
 ### Centrality and ranking
 
 ```ts
-graph.analyze(options: {
-  measure: "degree" | "closeness" | "betweenness" | "eigenvector" | "page-rank";
-  direction?: "out" | "in" | "all"; normalized?: boolean;
-  disconnected?: "reachable" | "discount";
-  cost?: (edge: Edge<N, E>) => number;
-  weight?: (edge: Edge<N, E>) => number;
-  damping?: number; tolerance?: number; maxIterationCount?: number
-}): ReadonlyMap<N, number>
+graph.analyze(options: AnalysisOptions<N, E>): ReadonlyMap<N, number>
+
+type AnalysisOptions<N extends object, E extends object> =
+  | { measure: "degree"; direction?: "out" | "in" | "all"; normalized?: boolean;
+      weight?: (edge: Edge<N, E>) => number }
+  | { measure: "closeness"; direction?: "out" | "in"; disconnected?: "reachable" | "discount";
+      cost?: (edge: Edge<N, E>) => number }
+  | { measure: "betweenness"; normalized?: boolean; cost?: (edge: Edge<N, E>) => number }
+  | { measure: "eigenvector"; weight?: (edge: Edge<N, E>) => number;
+      tolerance?: number; maxIterationCount?: number }
+  | { measure: "page-rank"; weight?: (edge: Edge<N, E>) => number;
+      damping?: number; tolerance?: number; maxIterationCount?: number }
 ```
 
 **Behavior and errors**
 
-This replaces the bounded analysis candidate with exact target behavior. All results are pure insertion-ordered maps containing every node. degree accepts parallel edges and loops; direction defaults out, undirected edges contribute one at each endpoint for all three directions and an undirected loop contributes two; directed loops count once in each in/out and twice in all. Unnormalized degree is incidence count, or incidence-weight sum when weight is supplied; finite nonnegative weights are evaluated once per edge. normalized defaults false and divides by max(1,n−1), intentionally allowing multigraph/loop scores above one. It rejects cost, disconnected, damping, tolerance and maxIterationCount.
+The delivered call accepts only the options shown for the selected measure. The result is a pure insertion-ordered map containing every node. degree accepts parallel edges and loops; direction defaults out, undirected edges contribute one at each endpoint for all three directions and an undirected loop contributes two; directed loops count once in each in/out and twice in all. Unnormalized degree is incidence count, or incidence-weight sum when weight is supplied; finite nonnegative weights are evaluated once per edge. normalized defaults false and divides by max(1,n−1), intentionally allowing multigraph/loop scores above one. It rejects cost, disconnected, damping, tolerance and maxIterationCount.
 
 closeness permits direction out (default) or in, never all. It uses actual directed paths and optionally strictly positive cost; weight and iteration options reject. For r reachable other nodes and finite distance sum s, reachable returns r/s or 0 when r=0; discount multiplies by r/max(1,n−1). disconnected defaults reachable. normalized is rejected because the formula already normalizes by reachable count. Loops do not shorten a positive path; the cheapest parallel edge determines distance.
 
@@ -1269,7 +1273,7 @@ Read or assign the existing object's model properties directly. Adding or deleti
 ### Create and delete a connection
 
 ```ts
-graph.edges.add(options: { from: N; to: N; directed?: boolean; key?: string; state?: E; path?: readonly Position[] }): Edge<N, E>
+graph.edges.add(options: { from: N; to: N; directed?: boolean; key?: string; state?: E }): Edge<N, E>
 edge.delete(): void
 ```
 
@@ -1280,11 +1284,12 @@ Required endpoints are separate from optional edge settings.
 | `from / to` | Required admitted nodes | Read-only endpoint references. Self-edges require the explicit selfLoops creation option. |
 | `directed` | false | Read-only after creation. true allows travel from first to second only. |
 | `state` | `Graph`’s `edgeState` data | A direct data object containing the complete edge state. If supplied, it replaces the graph defaults rather than merging with them; it must match the graph’s edge-state type. Custom properties are directly read/write on the edge. Built-in names are reserved and conflicting keys are rejected. Scalar values initialize independently; nested values follow the [direct state copying contract](#complete-values). |
-| `path` | No path | Optional dimension-compatible immutable positions for spatial travel; no geometry required for connectivity. |
 
-**Result and effects:** By default, create one simple connection. Repeating same pair/direction returns the existing edge without overwriting state/`path`. Opposite directed edges may coexist. Undirected/directed overlap for the same pair is rejected in a simple graph; explicit parallel mode uses the [keyed edge contract](#graph-representations). `delete` is idempotent and preserves nodes. Edge id and graph are immutable identity/ownership reads; alive starts true and becomes false when the edge is deleted directly or through graph/node deletion. A deleted edge retains readable final custom state, endpoints, identity and graph reference.
+The target geometry contract adds `graph.edges.add({ from, to, path })` with optional immutable positions in the dimension of the positioned endpoints.
 
-Its library mutators reject, except repeated delete, which remains a no-op. Read `edge.directed`/`path`; mutate living model cost properties directly.
+**Result and effects:** By default, create one simple connection. Repeating same pair/direction returns the existing edge without overwriting state. Opposite directed edges may coexist. Undirected/directed overlap for the same pair is rejected in a simple graph; explicit parallel mode uses the [keyed edge contract](#graph-representations). `delete` is idempotent and preserves nodes. Edge id and graph are immutable identity/ownership reads; alive starts true and becomes false when the edge is deleted directly or through graph/node deletion. A deleted edge retains readable final custom state, endpoints, identity and graph reference.
+
+Its library mutators reject, except repeated delete, which remains a no-op. Mutate living model cost properties directly.
 
 <a id="edge-identity"></a>
 
@@ -1307,10 +1312,10 @@ edge.from: N
 edge.to: N
 edge.directed: boolean
 edge.key: string | undefined
-edge.path: readonly Position[] | undefined
+edge.path: undefined
 ```
 
-Read the stored endpoints, direction, graph-scoped optional key and path geometry. These creation properties are fixed; directly writable custom model properties use the shared supported-data contract.
+Read the fixed endpoints, direction and optional graph-scoped key. Delivered edges always return `undefined` for `path`. In the target geometry contract, `path` reads back the optional immutable coordinates supplied at creation. Directly writable custom model properties use the shared supported-data contract.
 
 <a id="edge-queries"></a>
 

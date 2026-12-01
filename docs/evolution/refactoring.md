@@ -35,7 +35,6 @@ Most of the repository is parity and evidence material, roughly 60 of 85 MB:
   - 11 discrete-event city models, such as `des-emergency-dispatch`, `des-waste-collection` and `des-bus-interchange`.
 
 **Dependencies recorded in the survey:**
-- `bun run check` runs tests over the catalog ledger, `inventory.json`, `.nlogox` sources and the migration receipts (`check:migration`). The SHA256 freeze has since retired from the daily gate. See the [current test architecture](../../PLAN.md#example-first-delivery-gate).
 - `docs/NAMING_CONVENTIONS.md` forbids changing source records and frozen bytes. That rule must be amended first.
 - `PLAN.md`, `docs/development/model-acceptance.md` ("NetLogo is the functional baseline"), `README.md`, `docs/ARCHITECTURE.md`, `docs/README.md` and `CROSS-TRACK-CONTRACTS.md` carry source-tied acceptance rules.
 

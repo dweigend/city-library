@@ -1,4 +1,4 @@
-import { Agent, Random, type RandomState, World, run } from "city-library";
+import { Agent, Random, type Edge, type Field, type Grid, type LayoutGrid, type RandomState, World, run } from "city-library";
 
 {
   function typeContracts() {
@@ -52,4 +52,45 @@ import { Agent, Random, type RandomState, World, run } from "city-library";
     return [energy, copied, batch];
   }
   void typeContracts;
+}
+
+{
+  function activationTypes() {
+    const world = World.create();
+    const fueledAgents: readonly Agent<{ fuel: number }>[] = [Agent.create({ fuel: 2 })];
+
+    const agentIds: readonly (string | undefined)[] = world.activate({ kind: "agents" }, ({ self }) => {
+      const agent: Agent = self;
+      // @ts-expect-error A live agent selector does not guarantee model state.
+      self.fuel;
+      return agent.id;
+    });
+    const fieldCoordinates: readonly (number | undefined)[] = world.activate(
+      { kind: "fields" }, ({ self }) => self.x,
+    );
+    const edgeDirections: readonly (boolean | undefined)[] = world.activate(
+      { kind: "edges" }, ({ self }) => self.directed,
+    );
+    const agents: readonly Agent[] = world.select({ kind: "agents", group: "drivers" }, ({ self }) => self.alive);
+    const fields: readonly Field<object, Grid | LayoutGrid>[] = world.select(
+      { kind: "fields" }, ({ self }) => self.grid !== undefined,
+    );
+    const edges: readonly Edge[] = world.select({ kind: "edges" }, ({ self }) => self.directed);
+
+    const levels: readonly (number | undefined)[] = world.activate(fueledAgents, ({ self }) => self.fuel);
+    const selected: readonly Agent<{ fuel: number }>[] = world.select(
+      new Set(fueledAgents), ({ self }) => self.fuel > 0,
+    );
+    const iterable: Iterable<Agent<{ fuel: number }>> = new Set(fueledAgents);
+    world.activate(iterable, ({ self }) => self.fuel);
+
+    // @ts-expect-error A selector cannot promise that every agent has fuel.
+    world.activate<Agent<{ fuel: number }>, number>({ kind: "agents" }, ({ self }) => self.fuel);
+    // @ts-expect-error A selector cannot promise that every agent has fuel.
+    world.select<Agent<{ fuel: number }>>({ kind: "agents" }, ({ self }) => self.fuel > 0);
+    // @ts-expect-error Priority callbacks must also accept the selector's actual member type.
+    world.activate({ kind: "agents" }, ({ self }) => self.id, { priority: (agent: Agent<{ fuel: number }>) => agent.fuel });
+    return [agentIds, fieldCoordinates, edgeDirections, agents, fields, edges, levels, selected];
+  }
+  void activationTypes;
 }

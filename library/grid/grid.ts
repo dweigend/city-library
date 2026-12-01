@@ -3,7 +3,7 @@ import { createOccupancyIndex, readAgentSource } from "./occupancy.ts";
 import { createField, reservedFieldKeys, type Field } from "./field.ts";
 import { gridIdentity, type GridMembership } from "./membership.ts";
 import { createLayoutGrid, type LayoutGrid } from "./layout-grid.ts";
-import { diffuseValues } from "./algorithms/diffusion.ts";
+import { diffuseValues, type DiffusionSlots } from "./algorithms/diffusion.ts";
 import type { Layout } from "./topology/index.ts";
 import { frameworkRecord, registerFramework } from "../agent/lifecycle.ts";
 import { cloneModelState, validateOptions } from "../agent/state.ts";
@@ -111,6 +111,7 @@ function create<F extends object>(
   cloneModelState(initial, reservedFieldKeys, "Field");
   const fields: Field<F>[] = [];
   const indices = new Map<Field<F>, number>();
+  const diffusionSlots = new Map<"faces" | "moore", DiffusionSlots>();
   let occupancy: ReturnType<typeof createOccupancyIndex<Field<F>>> | undefined;
   function checkArguments(args: IArguments, min: number, max: number) {
     if (
@@ -135,19 +136,20 @@ function create<F extends object>(
       ? [x, y]
       : [x, y, Math.floor(index / (counts[0]! * counts[1]!))];
   }
-  function at(index: readonly number[]): Field<F> | undefined {
-    const actual: number[] = [];
+  function adjacentIndex(index: readonly number[], offset: readonly number[]): number | undefined {
+    let target = 0;
+    let stride = 1;
     for (let axis = 0; axis < space.dimensions; axis++) {
-      const count = counts[axis]!,
-        value = index[axis]!;
+      const count = counts[axis]!;
+      let value = index[axis]! + offset[axis]!;
       if (value < 0 || value >= count) {
         if (space.boundary[axes[axis]!] !== "wrap") return undefined;
-        actual.push(((value % count) + count) % count);
-      } else actual.push(value);
+        value = ((value % count) + count) % count;
+      }
+      target += value * stride;
+      stride *= count;
     }
-    return fields[
-      actual[0]! + counts[0]! * (actual[1]! + (actual[2] ?? 0) * counts[1]!)
-    ];
+    return target;
   }
   // Inputs have already been checked by position() or are canonical Agent
   // coordinates. Avoid allocating position/index arrays for every occupancy
@@ -191,6 +193,23 @@ function create<F extends object>(
         }
     return result;
   }
+  function slotsForDiffusion(mode: "faces" | "moore"): DiffusionSlots {
+    const cached = diffusionSlots.get(mode);
+    if (cached) return cached;
+
+    const offsets = slots(mode);
+    const slotsPerField = offsets.length;
+    const targets = new Int32Array(size * slotsPerField);
+    for (let source = 0; source < size; source++) {
+      const index = coordinates(source);
+      for (let slot = 0; slot < slotsPerField; slot++) {
+        targets[source * slotsPerField + slot] = adjacentIndex(index, offsets[slot]!) ?? source;
+      }
+    }
+    const topology = { targets, slotsPerField };
+    diffusionSlots.set(mode, topology);
+    return topology;
+  }
   function neighborhood(value: unknown, defaultValue: "faces" | "moore") {
     const result = value ?? defaultValue;
     if (result !== "faces" && result !== "moore")
@@ -215,8 +234,8 @@ function create<F extends object>(
       const opts = validateOptions(options, ["neighborhood"]);
       const result = new Set<Field<F>>();
       for (const offset of slots(neighborhood(opts.neighborhood, "moore"))) {
-        const found = at(index.map((value, i) => value + offset[i]!));
-        if (found && found !== field) result.add(found);
+        const target = adjacentIndex(index, offset);
+        if (target !== undefined && fields[target] !== field) result.add(fields[target]!);
       }
       return Object.freeze([...result]);
     },
@@ -253,7 +272,7 @@ function create<F extends object>(
       const rate = finite(opts.rate ?? defaultDiffusionRate);
       if (rate < 0 || rate > 1)
         throw new RangeError("Diffusion rate must be in [0,1].");
-      const offsets = slots(neighborhood(opts.neighborhood, "faces"));
+      const mode = neighborhood(opts.neighborhood, "faces");
       // Validate all sources and outputs before committing any field.
       const old = fields.map((field) => {
         const descriptor = Object.getOwnPropertyDescriptor(field, property);
@@ -264,13 +283,7 @@ function create<F extends object>(
         return finite(descriptor.value);
       });
       if (rate === 0) return;
-      const next = diffuseValues(old, rate, (source) => {
-        const index = coordinates(source);
-        return offsets.map((offset) => {
-          const target = at(index.map((value, i) => value + offset[i]!));
-          return target ? indices.get(target)! : source;
-        });
-      });
+      const next = diffuseValues(old, rate, slotsForDiffusion(mode));
       for (let index = 0; index < fields.length; index++)
         Object.defineProperty(fields[index]!, property, { value: next[index] });
     },

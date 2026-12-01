@@ -77,35 +77,64 @@ function create<N extends object, E extends object>(options: GraphOptions<E> = {
   const defaults = cloneEdgeState((Object.hasOwn(settings, "edgeState") ? settings.edgeState : {}) as E);
   return owner<N, E>(parallel, selfLoops, defaults);
 }
-interface Removal extends DeletionParticipant {
-  dependents(graphWithAllEdgesScheduled?: object): Iterable<DeletionParticipant>;
+interface RemovalOperations<T> {
+  validate(): void;
+  dependents(target: T, graphWithAllEdgesScheduled?: object): Iterable<DeletionParticipant>;
+  commit(target: T): void;
+  validateWorld?: NonNullable<DeletionParticipant["validateWorld"]>;
 }
 
-// Graph memberships participate in Agent deletion through the same two-phase
-// interface as other lifecycle hooks. Inside a graph plan, expand them directly
-// so overlapping paths visit each edge and membership only once.
-const graphRemovals = new WeakMap<DeletionParticipant, Removal>();
+/** References a removal target using operations shared by its graph. */
+class GraphRemoval<T> implements DeletionParticipant {
+  constructor(readonly target: T, readonly operations: RemovalOperations<T>) {}
 
-function prepareRemoval(roots: Iterable<DeletionParticipant>, graphWithAllEdgesScheduled?: object): () => void {
-  const removals = new Set<DeletionParticipant>();
-  for (const root of roots) removals.add(graphRemovals.get(root) ?? root);
-  for (const removal of removals) {
-    removal.validate();
-    const graphRemoval = graphRemovals.get(removal);
-    if (!graphRemoval) continue;
-    for (const dependent of graphRemoval.dependents(graphWithAllEdgesScheduled))
-      removals.add(graphRemovals.get(dependent) ?? dependent);
+  validateWorld(world: Parameters<NonNullable<DeletionParticipant["validateWorld"]>>[0]) {
+    this.operations.validateWorld?.(world);
   }
-  return () => {
-    for (const removal of removals) removal.commit();
-  };
+
+  validate() {
+    planRemoval([this], { validate: true });
+  }
+
+  commit() {
+    // Agent validates all participants before committing any. Rebuild against
+    // the remaining topology so a failed preflight retains no plan.
+    commitRemovals(planRemoval([this]));
+  }
+}
+
+function planRemoval(
+  roots: Iterable<DeletionParticipant>,
+  { validate = false, graphWithAllEdgesScheduled }: { validate?: boolean; graphWithAllEdgesScheduled?: object } = {},
+): Set<DeletionParticipant> {
+  // Appending dependents to the Set visits each target once in discovery order.
+  const removals = new Set(roots);
+  for (const removal of removals) {
+    if (removal instanceof GraphRemoval) {
+      if (validate) removal.operations.validate();
+      for (const dependent of removal.operations.dependents(removal.target, graphWithAllEdgesScheduled))
+        removals.add(dependent);
+    } else if (validate) {
+      removal.validate();
+    }
+  }
+  return removals;
+}
+
+function commitRemovals(removals: Iterable<DeletionParticipant>) {
+  for (const removal of removals) {
+    if (removal instanceof GraphRemoval) removal.operations.commit(removal.target);
+    else removal.commit();
+  }
 }
 
 /** One topology/lifecycle owner, also used for fully prepared independent copies. */
 function owner<N extends object, E extends object>(parallel: boolean, selfLoops: boolean, defaults: E, initial?: PreparedCopy<N, E>): Graph<N, E> {
-  const members = new Map<N, Removal>();
-  const edges = new Map<Edge<N, E>, Removal>();
+  // Each incident set follows global edge insertion order at its node.
+  const members = new Map<N, { removal: GraphRemoval<N>; incident: Set<Edge<N, E>> }>();
+  const edges = new Map<Edge<N, E>, GraphRemoval<Edge<N, E>>>();
   const keys = new Map<string, Edge<N, E>>();
+  const noIncidentEdges: ReadonlySet<Edge<N, E>> = new Set();
   function nodeComponent(node: N): object {
     const kind = frameworkRecord(node)?.kind;
     if (kind === "field") return (node as { grid: object }).grid;
@@ -120,70 +149,62 @@ function owner<N extends object, E extends object>(parallel: boolean, selfLoops:
     while (keys.has(String(cursor))) cursor += 1n;
     return cursor;
   }
+  function incidentEdges(node: N): ReadonlySet<Edge<N, E>> {
+    return members.get(node)?.incident ?? noIncidentEdges;
+  }
+  const edgeRemoval: RemovalOperations<Edge<N, E>> = {
+    validate: guard.validate,
+    dependents: (edge) => frameworkRecord(edge)!.deletionParticipants,
+    commit(edge) {
+      if (!edges.delete(edge)) return;
+      members.get(edge.from)?.incident.delete(edge);
+      if (edge.from !== edge.to) members.get(edge.to)?.incident.delete(edge);
+      if (edge.key !== undefined) keys.delete(edge.key);
+      frameworkRecord(edge)!.alive = false;
+    },
+  };
+  const nodeRemoval: RemovalOperations<N> = {
+    validate: guard.validate,
+    *dependents(node, graphWithAllEdgesScheduled) {
+      if (graphWithAllEdgesScheduled === graph) return;
+      for (const edge of incidentEdges(node)) yield edges.get(edge)!;
+    },
+    commit(node) {
+      const membership = members.get(node);
+      if (!membership) return;
+      members.delete(node);
+      const record = frameworkRecord(node);
+      if (!record) return;
+      record.deletionParticipants.delete(membership.removal);
+      frameworkRecord(nodeComponent(node))?.deletionParticipants.delete(membership.removal);
+    },
+    validateWorld(world) {
+      const owner = frameworkRecord(graph)?.world;
+      if (owner && owner !== world) throw new TypeError("Graph belongs to another World.");
+    },
+  };
   function publishEdge(edge: Edge<N, E>) {
-    const record = frameworkRecord(edge)!;
-    const removal: Removal = {
-      validate: guard.validate,
-      dependents: () => record.deletionParticipants,
-      commit() {
-        if (!edges.delete(edge)) return;
-        if (edge.key !== undefined) keys.delete(edge.key);
-        record.alive = false;
-      },
-    };
-    graphRemovals.set(removal, removal);
-    edges.set(edge, removal);
+    edges.set(edge, new GraphRemoval(edge, edgeRemoval));
+    members.get(edge.from)!.incident.add(edge);
+    if (edge.from !== edge.to) members.get(edge.to)!.incident.add(edge);
     if (edge.key !== undefined) keys.set(edge.key, edge);
   }
 
   function removeEdge(edge: Edge<N, E>) {
     const removal = edges.get(edge);
-    if (removal) prepareRemoval([removal])();
+    if (removal) commitRemovals(planRemoval([removal], { validate: true }));
   }
   function removeNode(node: N) {
-    const removal = members.get(node);
-    if (removal) prepareRemoval([removal])();
+    const membership = members.get(node);
+    if (membership) commitRemovals(planRemoval([membership.removal], { validate: true }));
   }
-  function addNodeRemoval(node: N) {
+  function publishNode(node: N) {
+    const removal = new GraphRemoval(node, nodeRemoval);
+    members.set(node, { incident: new Set(), removal });
     const record = frameworkRecord(node);
-    const component = frameworkRecord(nodeComponent(node));
-    let hook: DeletionParticipant | undefined;
-    const removal: Removal = {
-      validate: guard.validate,
-      *dependents(graphWithAllEdgesScheduled) {
-        if (graphWithAllEdgesScheduled === graph) return;
-        for (const [edge, edgeRemoval] of edges)
-          if (edge.from === node || edge.to === node) yield edgeRemoval;
-      },
-      commit() {
-        if (!members.delete(node)) return;
-        if (hook) {
-          record?.deletionParticipants.delete(hook);
-          component?.deletionParticipants.delete(hook);
-        }
-      },
-    };
-    graphRemovals.set(removal, removal);
-    members.set(node, removal);
     if (!record) return;
-
-    // Agent.delete validates each hook before committing any of their plans.
-    let commitPrepared: (() => void) | undefined;
-    hook = {
-      validate() { commitPrepared = prepareRemoval([removal]); },
-      commit() {
-        const commit = commitPrepared;
-        commitPrepared = undefined;
-        commit?.();
-      },
-      validateWorld(world) {
-        const owner = frameworkRecord(graph)?.world;
-        if (owner && owner !== world) throw new TypeError("Graph belongs to another World.");
-      },
-    };
-    graphRemovals.set(hook, removal);
-    record.deletionParticipants.add(hook);
-    component?.deletionParticipants.add(hook);
+    record.deletionParticipants.add(removal);
+    frameworkRecord(nodeComponent(node))?.deletionParticipants.add(removal);
   }
   function requireEndpoints(from: N, to: N) {
     if (!members.has(from) || !members.has(to) || frameworkRecord(from)?.alive === false || frameworkRecord(to)?.alive === false)
@@ -191,7 +212,17 @@ function owner<N extends object, E extends object>(parallel: boolean, selfLoops:
   }
   function between(from: N, to: N, options?: { direction?: Direction }): readonly Edge<N, E>[] {
     const mode = direction(options);
-    return Object.freeze([...edges.keys()].filter((edge) => isConnectingEdge(edge, from, to, mode)));
+    const matches: Edge<N, E>[] = [];
+    for (const edge of incidentEdges(from))
+      if (isConnectingEdge(edge, from, to, mode)) matches.push(edge);
+    return Object.freeze(matches);
+  }
+  function existingSimpleEdge(from: N, to: N, directed: boolean): Edge<N, E> | undefined {
+    for (const edge of incidentEdges(from)) {
+      if (!isConnectingEdge(edge, from, to, "all")) continue;
+      if (edge.directed !== directed) throw new TypeError("Mixed overlap requires parallel mode.");
+      if (isConnectingEdge(edge, from, to, "out")) return edge;
+    }
   }
   function connectivityMode(options: unknown, allowBiconnected: boolean): ComponentMode {
     const supplied = validateOptions(options, ["mode"]).mode;
@@ -213,7 +244,7 @@ function owner<N extends object, E extends object>(parallel: boolean, selfLoops:
           throw new TypeError("Graph node belongs to another World.");
         if (members.has(node)) return node;
         guard.validate();
-        addNodeRemoval(node);
+        publishNode(node);
         return node;
       },
       delete: removeNode,
@@ -246,9 +277,7 @@ function owner<N extends object, E extends object>(parallel: boolean, selfLoops:
           }
         }
         if (!parallel) {
-          const pair = [...edges.keys()].filter((edge) => isConnectingEdge(edge, from, to, "all"));
-          if (pair.some((edge) => edge.directed !== directed)) throw new TypeError("Mixed overlap requires parallel mode.");
-          const existing = pair.find((edge) => isConnectingEdge(edge, from, to, "out"));
+          const existing = existingSimpleEdge(from, to, directed);
           if (existing) return existing;
         }
         guard.validate();
@@ -265,12 +294,17 @@ function owner<N extends object, E extends object>(parallel: boolean, selfLoops:
       [Symbol.iterator]: () => guard.iterate(edges.keys()),
     }),
     hasNode: (node) => members.has(node),
-    hasEdge: (from, to) => between(from, to).length > 0,
+    hasEdge(from, to) {
+      for (const edge of incidentEdges(from))
+        if (isConnectingEdge(edge, from, to, "out")) return true;
+      return false;
+    },
     neighbors(node, options) {
       const mode = direction(options);
-      if (!members.has(node)) throw new TypeError("Expected a current graph node.");
+      const membership = members.get(node);
+      if (!membership) throw new TypeError("Expected a current graph node.");
       const result = new Set<N>();
-      for (const edge of edges.keys()) {
+      for (const edge of membership.incident) {
         const neighbor = opposite(edge, node, mode);
         if (neighbor !== undefined) result.add(neighbor);
       }
@@ -331,9 +365,9 @@ function owner<N extends object, E extends object>(parallel: boolean, selfLoops:
     delete(options = {}) {
       const edgesOnly = readFlag(validateOptions(options, ["edgesOnly"]).edgesOnly);
       if (edges.size === 0 && (edgesOnly || members.size === 0)) return;
-      const roots = [...edges.values()];
-      if (!edgesOnly) for (const removal of members.values()) roots.push(removal);
-      prepareRemoval(roots, graph)();
+      const roots: DeletionParticipant[] = [...edges.values()];
+      if (!edgesOnly) for (const { removal } of members.values()) roots.push(removal);
+      commitRemovals(planRemoval(roots, { validate: true, graphWithAllEdgesScheduled: graph }));
     },
   };
   registerFramework(graph, "graph");

@@ -3,11 +3,17 @@ import type { Field } from "../../grid/field.ts";
 import type { Edge } from "../../graph/edge.ts";
 import type { World } from "../world.ts";
 export type WorldMember = Agent | Field<object, object> | Edge;
-/** A direct member, a captured array or a live selector over current World membership. */
-export type ActivationSource<T extends WorldMember> = T | readonly T[] | {
-  readonly kind: "agents" | "fields" | "edges";
+export type ActivationMembersByKind = {
+  agents: World["agents"][number];
+  fields: World["grids"][number]["fields"][number];
+  edges: Edge;
+};
+export type ActivationSelector<K extends keyof ActivationMembersByKind = keyof ActivationMembersByKind> = {
+  readonly kind: K;
   readonly group?: string;
 };
+/** A direct member, an iterable captured at entry or a live selector over current World membership. */
+export type ActivationSource<T extends WorldMember> = T | Iterable<T> | ActivationSelector;
 /** Scoped callback context; it expires when its callback returns, dies or throws. */
 export interface ActivationContext<T extends WorldMember> {
   readonly world: World;
@@ -23,11 +29,11 @@ export interface ActivationOptions<T extends WorldMember = WorldMember> {
   /** Required by "priority"; lower finite values run first. */
   priority?: (member: T) => number;
   caller?: ActivationContext<WorldMember>;
-  /** Reserved for unsupported interleaved activation; currently unused. */
+  /** Reserved for interleaved activation; currently rejects. */
   ids?: ReadonlyMap<WorldMember, number>;
   /** Member-to-group mapping required by selectors with `group`. */
   groups?: ReadonlyMap<WorldMember, string>;
-  /** Reserved for unsupported interleaved activation; currently unused. */
+  /** Reserved for interleaved activation; currently rejects. */
   groupOrder?: readonly string[];
 }
 export type SelectionOptions = Pick<ActivationOptions, "caller" | "groups">;

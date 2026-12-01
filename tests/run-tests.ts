@@ -8,8 +8,10 @@ const testFiles = selectedFiles.length > 0
     ).sort();
 
 if (testFiles.length === 0) throw new Error("No runtime test files found.");
-const result = Bun.spawnSync([process.execPath, "test", "--parallel=4", ...testFiles], {
+const testWorkerCount = 4;
+const result = Bun.spawnSync([process.execPath, "test", `--parallel=${testWorkerCount}`, ...testFiles], {
   cwd: root,
+  env: { ...process.env, CITY_LIBRARY_PARALLEL_TESTS: "1" },
   stdout: "inherit",
   stderr: "inherit",
 });

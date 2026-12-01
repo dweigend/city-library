@@ -9,6 +9,7 @@ import {
   type SelectionOptions,
   type WorldMember,
 } from "./activation/index.ts";
+import type { ActivationMembersByKind, ActivationSelector } from "./activation/types.ts";
 import type { Grid, GridMembership, LayoutGrid } from "../grid/grid.ts";
 import {
   normalizeSpace,
@@ -32,7 +33,8 @@ type WorldComponent = Agent | GridMembership | Graph | Agenda;
 type ComponentRecord = NonNullable<ReturnType<typeof frameworkRecord>>;
 
 /** Framework kinds a World accepts as members. */
-const componentKinds: readonly string[] = ["agent", "grid", "graph", "agenda"];
+const componentKinds = ["agent", "grid", "graph", "agenda"] as const;
+type ComponentKind = typeof componentKinds[number];
 
 /**
  * Owner of step time, shared randomness and component membership.
@@ -61,21 +63,41 @@ export interface World {
     options?: ActivationOptions<T>,
   ): R | undefined;
   activate<T extends WorldMember, R>(
-    source: readonly T[] | { kind: "agents" | "fields" | "edges"; group?: string },
+    source: Iterable<T>,
     callback: (context: ActivationContext<T>) => R,
     options?: ActivationOptions<T>,
   ): readonly (R | undefined)[];
   activate<T extends WorldMember, R>(
-    source: ActivationSource<T>,
+    source: T | Iterable<T>,
     callback: (context: ActivationContext<T>) => R,
     options?: ActivationOptions<T>,
   ): R | undefined | readonly (R | undefined)[];
+  activate<K extends keyof ActivationMembersByKind, R>(
+    source: ActivationSelector<K>,
+    callback: (context: ActivationContext<ActivationMembersByKind[K]>) => R,
+    options?: ActivationOptions<ActivationMembersByKind[K]>,
+  ): readonly (R | undefined)[];
+  activate<R>(
+    source: ActivationSource<WorldMember>,
+    callback: (context: ActivationContext<WorldMember>) => R,
+    options?: ActivationOptions,
+  ): R | undefined | readonly (R | undefined)[];
   /** Returns living members whose boolean predicate is true, in source order without shuffling. */
   select<T extends WorldMember>(
-    source: ActivationSource<T>,
+    source: T | Iterable<T>,
     predicate: (context: ActivationContext<T>) => boolean,
     options?: SelectionOptions,
   ): readonly T[];
+  select<K extends keyof ActivationMembersByKind>(
+    source: ActivationSelector<K>,
+    predicate: (context: ActivationContext<ActivationMembersByKind[K]>) => boolean,
+    options?: SelectionOptions,
+  ): readonly ActivationMembersByKind[K][];
+  select(
+    source: ActivationSource<WorldMember>,
+    predicate: (context: ActivationContext<WorldMember>) => boolean,
+    options?: SelectionOptions,
+  ): readonly WorldMember[];
   /**
    * Attaches existing components. A batch is deduplicated and fully validated
    * before any attachment; reattaching to this World is a no-op.
@@ -104,7 +126,16 @@ export function worldClock(value: unknown): Clock {
 }
 
 function isComponentKind(kind: string | undefined): boolean {
-  return componentKinds.includes(kind ?? "");
+  return componentKinds.some((componentKind) => componentKind === kind);
+}
+
+/** Captures additional iterable sources for the array-based activation kernel. */
+function captureActivationSource<T extends WorldMember>(source: ActivationSource<T>): T | readonly T[] | ActivationSelector {
+  if (Array.isArray(source)) return source;
+  if (source !== null && (typeof source === "object" || typeof source === "function") &&
+      Symbol.iterator in source && !frameworkRecord(source))
+    return [...source];
+  return source as T | ActivationSelector;
 }
 
 /** Normalizes one component or an iterable into a duplicate-free snapshot. */
@@ -206,13 +237,10 @@ function requireDetachable(world: World, component: WorldComponent): ComponentRe
 }
 
 /** Framework-owned graph nodes must belong to no World or to this World. */
-function requireGraphNodesOwnedBy(world: World, components: Iterable<WorldComponent>): void {
-  for (const component of components) {
-    if (frameworkRecord(component)?.kind !== "graph") continue;
-    for (const node of (component as Graph).nodes) {
-      const owner = frameworkOwner(node);
-      if (owner && owner !== world) throw new TypeError("Graph node belongs to another World.");
-    }
+function requireGraphNodesOwnedBy(world: World, graph: Graph): void {
+  for (const node of graph.nodes) {
+    const owner = frameworkOwner(node);
+    if (owner && owner !== world) throw new TypeError("Graph node belongs to another World.");
   }
 }
 
@@ -257,16 +285,17 @@ function create(
   const random =
     settings.random === undefined ? Random.create() : (settings.random as Random);
   const clock = createClock();
-  const members = new Set<WorldComponent>();
-
-  function membersOfKind<T extends WorldComponent>(kind: ComponentRecord["kind"]): readonly T[] {
-    return Object.freeze(
-      [...members].filter((member): member is T => frameworkRecord(member)?.kind === kind),
-    );
-  }
+  const membersByKind = {
+    agent: new Set<Agent>(),
+    grid: new Set<Grid | LayoutGrid>(),
+    graph: new Set<Graph>(),
+    agenda: new Set<Agenda>(),
+  };
 
   function attach(component: WorldComponent, record: ComponentRecord): void {
-    if (members.has(component)) return;
+    if (record.world === world) return;
+    // Admission has verified the canonical kind for this component.
+    const members = membersByKind[record.kind as ComponentKind] as Set<WorldComponent>;
     members.add(component);
     record.world = world;
     record.detach = () => {
@@ -282,16 +311,24 @@ function create(
     space,
     random,
     tick: clock.tick,
-    get agents() { return membersOfKind<Agent>("agent"); },
-    get grids() { return membersOfKind<Grid | LayoutGrid>("grid"); },
-    get graphs() { return membersOfKind<Graph>("graph"); },
-    get agendas() { return membersOfKind<Agenda>("agenda"); },
-    activate(source, callback, options) {
+    get agents() { return Object.freeze([...membersByKind.agent]); },
+    get grids() { return Object.freeze([...membersByKind.grid]); },
+    get graphs() { return Object.freeze([...membersByKind.graph]); },
+    get agendas() { return Object.freeze([...membersByKind.agenda]); },
+    activate<T extends WorldMember, R>(
+      source: ActivationSource<T>,
+      callback: (context: ActivationContext<T>) => R,
+      options?: ActivationOptions<T>,
+    ) {
       // One implementation serves all overloads; the source form selects the result shape.
-      return activate(world, source, callback, options) as never;
+      return activate(world, captureActivationSource(source), callback, options) as never;
     },
-    select(source, predicate, options) {
-      return select(world, source, predicate, options);
+    select<T extends WorldMember>(
+      source: ActivationSource<T>,
+      predicate: (context: ActivationContext<T>) => boolean,
+      options?: SelectionOptions,
+    ) {
+      return select(world, captureActivationSource(source), predicate, options);
     },
     add<T extends WorldComponent>(
       value: T | Iterable<T>,
@@ -302,7 +339,12 @@ function create(
         component,
         record: requireAttachable(world, component),
       }));
-      requireGraphNodesOwnedBy(world, new Set([...members, ...entries]));
+      // Existing graph relationships are checked by the admission participants
+      // of the components being attached, including the owners of fields and edges.
+      for (const { component, record } of admissions) {
+        if (record.kind === "graph" && record.world !== world)
+          requireGraphNodesOwnedBy(world, component as Graph);
+      }
       for (const { component, record } of admissions) attach(component, record);
       return (single ? entries[0] : Object.freeze(entries)) as T & readonly T[];
     },

@@ -29,6 +29,7 @@ export function roundedRatio(numerator: bigint, denominator: bigint): number {
   if (twiceRemainder > scaledDenominator || (twiceRemainder === scaledDenominator && significand % 2n !== 0n))
     significand++;
   const result = Number(significand) * 2 ** unitExponent;
+  if (result === 0) return 0;
   return negative ? -result : result;
 }
 

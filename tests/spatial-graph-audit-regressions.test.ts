@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { Agent, Graph, Grid, World, geometry, topology, type PlanarPolygon, type PlanarXY } from "city-library";
+import { roundedRatio } from "../library/geometry/binary64.ts";
 
 function polygon(vertices: readonly PlanarXY[]): PlanarPolygon {
   return { type: "Polygon", coordinates: [[...vertices, vertices[0]!]] };
@@ -173,6 +174,23 @@ test("SPATIAL-04: wrapped distances and geometric edges preserve low coordinate 
   const nodes = [graph.nodes.add(near), graph.nodes.add(far)];
   expect(graph.generate({ kind: "geometric", nodes, radius: 0.5, space, position: node => node })).toEqual([]);
   expect(graph.generate({ kind: "geometric", nodes, radius: 1, space, position: node => node })).toHaveLength(1);
+});
+
+test("Binary64 ratio rounding canonicalizes negative underflow to positive zero", () => {
+  expect(Object.is(roundedRatio(-1n, 1n << 2000n), 0)).toBe(true);
+});
+
+test("Agent neighbors use half the vision angle on either side of the heading", () => {
+  const observer = Agent.create({}, { orientation: { heading: 0 } });
+  const inside = Agent.create({}, { position: { x: 1, y: 2 } });
+  const outside = Agent.create({}, { position: { x: -2, y: 1 } });
+  expect(observer.neighbors({ source: [inside, outside], radius: 3, angle: 90 })).toEqual([inside]);
+});
+
+test("Agent direction to a 3D target preserves the sign of pitch", () => {
+  const agent = Agent.create({}, { position: { x: 0, y: 0, z: 0 } });
+  expect(agent.directionTo({ x: 0, y: 1, z: -1 })?.pitch).toBe(-45);
+  expect(agent.directionTo({ x: 0, y: 1, z: 1 })?.pitch).toBe(45);
 });
 
 test("GRID-02: a negative position next to an interior boundary stays in the left cell", () => {

@@ -22,7 +22,7 @@ create,TijuanaRuntimeError,
 type TijuanaAgentInput,
 type BoundaryCode
 } from "../models/urban-suite-tijuana-bordertowns/model.ts";
-import { field, globals, job, scene, service, thirdBuilder } from "./public-contracts/selected-tijuana/scenario.ts";
+import { field, globals, job, scene, service, thirdBuilder } from "./fixtures/tijuana-scenario.ts";
 
 {
   function noDemand(): Partial<TaxiParameters> {

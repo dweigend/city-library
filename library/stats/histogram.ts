@@ -1,4 +1,4 @@
-import { validateOptions } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 
 /** Frozen histogram with detached edges; counts[i] covers edges[i] to edges[i + 1]. */
 export interface Histogram {

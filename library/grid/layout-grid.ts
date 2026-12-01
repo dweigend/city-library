@@ -29,7 +29,8 @@ export interface LayoutGrid<F extends object = {}> extends GridMembership {
 /** Power-of-two scaling preserves binary64 significands during normalization. */
 function momentScale(ring: readonly PlanarXY[], axis: 0 | 1): number {
   const origin = ring[0]![axis];
-  const extent = Math.max(...ring.map(pair => Math.abs(pair[axis] - origin)));
+  let extent = 0;
+  for (const pair of ring) extent = Math.max(extent, Math.abs(pair[axis] - origin));
   return 2 ** Math.floor(Math.log2(extent));
 }
 

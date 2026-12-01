@@ -8,6 +8,45 @@ async function command(args: string[], cwd: string) {
   if (exitCode !== 0) throw new Error(`${args.join(" ")} exited with ${exitCode}`);
 }
 
+const randomBundleByteLimit = 20_000;
+
+async function checkRandomBundle(directory: string, entry: string, target: "bun" | "node", expectedEntry: string) {
+  const bundle = await Bun.build({ entrypoints: [entry], target, minify: true, metafile: true });
+  const [output] = bundle.outputs;
+  const metadata = bundle.metafile;
+  if (!bundle.success || !output || output.size === 0 || bundle.outputs.length !== 1 || !metadata) {
+    throw new Error("Expected one packed Random bundle with build metadata.", { cause: bundle.logs });
+  }
+  const packageImport = Object.values(metadata.inputs).flatMap(input => input.imports)
+    .find(imported => imported.original === "city-library");
+  if (!packageImport?.path.endsWith(`/city-library/${expectedEntry}`)) {
+    throw new Error(`Expected the Random bundle to resolve city-library to ${expectedEntry}.`);
+  }
+  const [emitted] = Object.values(metadata.outputs);
+  if (!emitted || emitted.imports.length > 0) {
+    throw new Error("Expected the Random bundle to contain all of its runtime dependencies.");
+  }
+  const unrelatedInputs = Object.entries(emitted.inputs)
+    .filter(([path, input]) =>
+      input.bytesInOutput > 0 && /\/city-library\/(?:dist\/)?library\/(?:world|graph|grid)\//.test(path),
+    ).map(([path]) => path);
+  if (unrelatedInputs.length > 0) {
+    throw new Error(`Unexpected World, Graph or Grid code in Random bundle: ${unrelatedInputs.join(", ")}`);
+  }
+  console.log(`PACK-01 Random-only minified bundle (${target}, ${expectedEntry}): ${output.size} bytes`);
+  if (output.size >= randomBundleByteLimit) {
+    throw new Error(`Expected the Random-only bundle to be smaller than ${randomBundleByteLimit} bytes.`);
+  }
+
+  const bundlePath = join(directory, `random.${target}.mjs`);
+  await Bun.write(bundlePath, output);
+  const bundled = Bun.spawn([target, bundlePath], { cwd: directory, stdout: "pipe", stderr: "inherit" });
+  const [draw, exitCode] = await Promise.all([new Response(bundled.stdout).text(), bundled.exited]);
+  if (draw !== "0.6270739405881613\n" || exitCode !== 0) {
+    throw new Error(`The Random-only ${target} bundle did not run the expected seeded draw.`);
+  }
+}
+
 const directory = await mkdtemp(join(tmpdir(), "city-library-consumer-"));
 try {
   const packageDir = join(directory, "package");
@@ -69,18 +108,8 @@ if (tick.value !== 2 || summary.mean !== 2 || state.algorithm !== "mulberry32") 
 
   const entry = join(directory, "random.ts");
   await writeFile(entry, 'import { Random } from "city-library"; console.log(Random.create({ seed: 1 }).number());\n');
-  const bundle = await Bun.build({ entrypoints: [entry], target: "bun", minify: true });
-  const output = bundle.outputs[0];
-  if (!bundle.success || !output || output.size === 0 || bundle.outputs.length !== 1) {
-    throw new Error("Expected one packed Random bundle.", { cause: bundle.logs });
-  }
-  console.log(`PACK-01 Random-only minified Bun bundle: ${output.size} bytes`);
-  const bundlePath = join(directory, "random.bundle.js");
-  await Bun.write(bundlePath, output);
-  const bundled = Bun.spawn(["bun", bundlePath], { cwd: directory, stdout: "pipe", stderr: "inherit" });
-  if (await new Response(bundled.stdout).text() !== "0.6270739405881613\n" || await bundled.exited !== 0) {
-    throw new Error("The Random-only bundle did not run the expected seeded draw.");
-  }
+  await checkRandomBundle(directory, entry, "bun", "index.ts");
+  await checkRandomBundle(directory, entry, "node", "dist/index.js");
   console.log("Packed consumer passed in Bun and Node ESM with ambient-free TypeScript declarations.");
 } finally {
   await rm(directory, { recursive: true, force: true });

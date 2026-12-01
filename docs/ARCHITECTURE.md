@@ -181,7 +181,7 @@ models/<slug>/                  # Flat; model.ts and ui.ts
 index.ts                        # Existing public root entry
 tests/                          # Flat domain contract and integration tests
 tests/import-boundaries.test.ts # Enforces current boundaries and the library dependency ratchet
-tests/duplicated-helpers.test.ts # Planned before the library-core/ move
+tests/duplicated-helpers.test.ts # Enforces conformance across registered local helper copies
 tests/public-contracts/         # Executable public API contracts
 tests/ui/                       # Public UI consumer fixtures
 tests/targets/                  # Unmet public contracts
@@ -196,7 +196,7 @@ Keep these domain and extension boundaries when files are delivered. Split or co
 - Use ordinary functions, direct typed data and explicit composition. Define small, task-specific contracts for topologies, random algorithms, generators and codecs. Variants must be replaceable through those contracts without rebuilding the whole domain. Do not require a global plugin registry, a universal manager or a deep inheritance hierarchy.
 - Keep types with their semantic owner and export only the agreed public surface. `Field` belongs to Grid; node membership and `Edge` belong to Graph; `History` belongs to Storage. Nodes remain the caller's original objects, not instances of a new mandatory Node base class. Avoid catch-all `core/`, `utils/` and global `types/` modules; the top-level `library-core/` area is not such a module.
 - Keep core modules autonomous. No core module imports another core module, not even for types; coordinate types are declared structurally where needed. `world-composition/` is the only aggregating folder and may import core modules; the root `index.ts` exports the composed `Agent`, `Grid` and `Graph`. Detached Graph, Grid and Random work without World; their optional World participation uses narrow capabilities, such as identity or deletion participation, passed in by `world-composition`. Do not introduce a universal services object, and do not move algorithm infrastructure into `world-composition` merely to share code.
-- Copy only small, stable helpers, such as option validation and finite-number checks. Each copy carries an identifier and must pass shared conformance cases. Add `tests/duplicated-helpers.test.ts` before migrating to `library-core/`. Complex semantics, including supported state copying, identity and geometric predicates, stay single-owned.
+- Copy only small, stable helpers, such as option validation and finite-number checks. Each copy carries an identifier and must pass the shared conformance cases in `tests/duplicated-helpers.test.ts`, which runs alongside `tests/import-boundaries.test.ts`. Complex semantics, including supported state copying, identity and geometric predicates, stay single-owned.
 - Define a single responsible internal protocol in `world-composition` for shared identity, supported state copying and cross-domain lifecycle before implementing those interactions. Agent movement, edge ties and World membership must coordinate canonical objects through that protocol; separate registries or copied ownership state must not compete. Common mechanics must not require reciprocal runtime imports.
 
 ### Topology as an extension boundary

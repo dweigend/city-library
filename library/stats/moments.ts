@@ -17,13 +17,17 @@ export function compensatedSum(values: readonly number[], divisor = 1): number {
 /** Measures centered spread using a positive population or sample denominator. */
 export function centeredSpread(values: readonly number[], mean: number, denominator: number) {
   let squaredDeviations = 0;
+  let residual = 0;
   let scale = 0;
   for (const value of values) {
     const difference = value - mean;
     scale = Math.max(scale, Math.abs(difference));
+    residual += difference;
     squaredDeviations += difference * difference;
   }
-  const variance = squaredDeviations / denominator;
+  // The rounded mean can leave a nonzero average deviation. Remove its
+  // contribution to the squared spread before applying the denominator.
+  const variance = (squaredDeviations - (residual / values.length) * residual) / denominator;
   if (scale === 0 || (Number.isFinite(variance) && variance >= smallestNormalNumber)) {
     return { variance, standardDeviation: Math.sqrt(variance) };
   }
@@ -35,11 +39,14 @@ export function centeredSpread(values: readonly number[], mean: number, denomina
     for (const value of values) scale = Math.max(scale, Math.abs(value));
   }
   let normalizedSquares = 0;
+  let normalizedResidual = 0;
   for (const value of values) {
     const difference = differenceOverflowed ? value / scale - mean / scale : (value - mean) / scale;
+    normalizedResidual += difference;
     normalizedSquares += difference * difference;
   }
-  const normalizedVariance = normalizedSquares / denominator;
+  const correctedSquares = normalizedSquares - (normalizedResidual / values.length) * normalizedResidual;
+  const normalizedVariance = correctedSquares / denominator;
   return {
     variance: (normalizedVariance * scale) * scale,
     standardDeviation: Math.sqrt(normalizedVariance) * scale,
