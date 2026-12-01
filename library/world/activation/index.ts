@@ -28,7 +28,7 @@ function callerIdentity(world: World, caller: ActivationContext<WorldMember> | u
   if (!frames.get(caller)?.active || caller.world !== world) throw new TypeError("Expired or foreign activation context.");
   return caller.self;
 }
-/** Captures the source once: arrays dedupe by identity, selectors read live World membership. */
+/** Captures the source once: iterables dedupe by identity, selectors read live World membership. */
 function sourceMembers<T extends WorldMember>(
   world: World,
   source: ActivationSource<T>,
@@ -37,11 +37,14 @@ function sourceMembers<T extends WorldMember>(
   if (Array.isArray(source)) return [...new Set(source)];
   const record = frameworkRecord(source);
   if (record && memberKinds.includes(record.kind)) return [source as T];
+  if (!record && source !== null && (typeof source === "object" || typeof source === "function") &&
+      Symbol.iterator in source)
+    return [...new Set(source as Iterable<T>)];
   if (source === null || typeof source !== "object")
-    throw new TypeError("Expected a World member, array or kind selector.");
+    throw new TypeError("Expected a World member, iterable or kind selector.");
   const { kind, group } = validateOptions(source, ["kind", "group"]);
   if (typeof kind !== "string" || !selectorKinds.includes(kind))
-    throw new TypeError("Expected a World member, array or kind selector.");
+    throw new TypeError("Expected a World member, iterable or kind selector.");
   if (group !== undefined && (typeof group !== "string" || !groups))
     throw new TypeError("Group selectors require explicit group mappings.");
   let members: WorldMember[];
@@ -71,13 +74,19 @@ function isLivingOwnedMember(world: World, member: WorldMember): boolean {
   if (owner !== world) throw new TypeError("Member does not belong to this World.");
   return true;
 }
-/** Applies the activation order; "shuffle" permutes `members` in place. */
-function ordered<T extends WorldMember>(world: World, members: T[], options: ActivationOptions<T>): T[] {
+function activationOrder<T extends WorldMember>(options: ActivationOptions<T>): "fixed" | "priority" | "shuffle" {
   const order = options.order ?? "shuffle";
   if (order === "unsupported-interleaved-activation") throw new TypeError("Interleaved activation is unsupported; its required random stream is not implemented.");
+  if (order !== "fixed" && order !== "priority" && order !== "shuffle") throw new TypeError("Unknown activation order.");
+  if (order === "priority") requireCallback(options.priority);
+  return order;
+}
+/** Applies the validated activation order; "shuffle" permutes `members` in place. */
+function ordered<T extends WorldMember>(
+  world: World, members: T[], order: ReturnType<typeof activationOrder>, options: ActivationOptions<T>,
+): T[] {
   if (order === "fixed") return members;
   if (order === "priority") return prioritized(members, options);
-  if (order !== "shuffle") throw new TypeError("Unknown activation order.");
   // Descending Fisher–Yates: one integer draw per position from the last index down.
   for (let index = members.length - 1; index > 0; index -= 1) {
     const selected = world.random.number({ min: 0, max: index + 1, integer: true });
@@ -87,9 +96,8 @@ function ordered<T extends WorldMember>(world: World, members: T[], options: Act
 }
 /** Projects each living member once; lower priorities run first and the stable sort keeps entry order for ties. */
 function prioritized<T extends WorldMember>(members: T[], options: ActivationOptions<T>): T[] {
-  requireCallback(options.priority);
   const priorities = members.filter((member) => frameworkRecord(member)?.alive !== false).map((member) => {
-    // requireCallback above established a callable priority.
+    // activationOrder validated the priority callback before capture.
     const priority = rejectThenable(options.priority!(member));
     if (typeof priority !== "number") throw new TypeError("Priority must be numeric.");
     if (!Number.isFinite(priority)) throw new RangeError("Priority must be finite.");
@@ -138,7 +146,8 @@ export function activate<T extends WorldMember, R>(
   }
   requireCallback(callback);
   const caller = callerIdentity(world, options.caller);
-  const members = ordered(world, sourceMembers(world, source, options.groups), options);
+  const order = activationOrder(options);
+  const members = ordered(world, sourceMembers(world, source, options.groups), order, options);
   const results = members.map((member) => isLivingOwnedMember(world, member) ? invoke(world, member, caller, callback) : undefined);
   return frameworkRecord(source) ? results[0] : Object.freeze(results);
 }

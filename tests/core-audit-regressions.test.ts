@@ -3,6 +3,8 @@ import {
   Agenda, Agent, EventTrace, Random, Signal, Store, World, run, stats, studies,
   type ActivationOptions, type ActivationSource, type PlannedRun, type StudyAxis, type StudyScenario,
 } from "city-library";
+import { centeredSpread } from "../library/stats/moments.ts";
+import { activate } from "../library/world/activation/index.ts";
 
 function counter() {
   return { world: World.create(), count: 0, step() { this.count += 1; } };
@@ -240,8 +242,23 @@ test("CORE-11: replication summaries retain small means and finite standard devi
   expect(summarize([maximum, maximum, maximum])).toMatchObject({
     mean: maximum, sampleStandardDeviation: 0,
   });
+  const maximumSpacing = 2 ** 971;
+  const almostNegativeMaximum = -(maximum - maximumSpacing);
+  const cancellingValues = [maximum, maximum, -maximum, almostNegativeMaximum, 0, 0];
+  for (const values of [
+    cancellingValues,
+    [...cancellingValues].reverse(),
+    [maximum, -maximum, 0, maximum, almostNegativeMaximum, 0],
+  ]) {
+    expect(summarize(values).mean).toBe(maximumSpacing / 6);
+  }
   const expectedDeviation = Math.SQRT2 * 1e200;
   expect(summarize([-1e200, 1e200]).sampleStandardDeviation! / expectedDeviation).toBeCloseTo(1, 14);
+});
+
+test("CORE-11: roundoff in the squared-deviation correction produces zero spread", () => {
+  const values = [1, 1 - Number.EPSILON / 2];
+  expect(centeredSpread(values, 0, values.length)).toEqual({ variance: 0, standardDeviation: 0 });
 });
 
 test("CORE-13: activation rejects unknown options and non-string kinds without side effects", () => {
@@ -282,6 +299,34 @@ test("Activation and selection reject invalid selector properties before callbac
   expect(getterReads).toBe(0);
   expect(callbacks).toBe(0);
   expect(world.random.state).toEqual(state);
+});
+
+test("Activation and selection validate calls before starting a generator", () => {
+  const world = World.create();
+  const agent = world.add(Agent.create());
+  let starts = 0;
+  function* members() {
+    starts += 1;
+    yield agent;
+    yield agent;
+  }
+  const source = members();
+  const predicate = () => true;
+  const foreignWorld = World.create();
+  const foreignAgent = foreignWorld.add(Agent.create());
+  expect(() => foreignWorld.activate(foreignAgent, caller => {
+    world.activate(source, predicate, { caller });
+  })).toThrow("Expired or foreign activation context");
+  expect(() => world.activate(source, predicate, { ids: new Map() })).toThrow("ids is not yet supported");
+  expect(() => world.activate(source, predicate, { groupOrder: [] })).toThrow("groupOrder is not yet supported");
+  expect(() => world.activate(source, 3 as never)).toThrow(TypeError);
+  expect(() => world.activate(source, predicate, { order: "bad" as never })).toThrow("Unknown activation order");
+  expect(() => world.activate(source, predicate, { order: "priority" })).toThrow(TypeError);
+  expect(() => world.select(source, 3 as never)).toThrow(TypeError);
+  expect(starts).toBe(0);
+  expect(world.select(source, predicate)).toEqual([agent]);
+  expect(starts).toBe(1);
+  expect(activate(world, new Set([agent]), ({ self }) => self)).toEqual([agent]);
 });
 
 test("Activation shuffle draws once per position and preserves RNG continuation", () => {

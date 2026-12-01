@@ -127,8 +127,15 @@ export function isEqualSpace(a: NormalizedSpace, b: NormalizedSpace): boolean {
 export function wrap(value: number, extent: number): number {
   let result = value % extent;
   const half = extent / 2;
-  if (result < -half) result += extent;
-  else if (result >= half) result -= extent;
+  if (half * 2 === extent) {
+    if (result < -half) result += extent;
+    else if (result >= half) result -= extent;
+  } else {
+    // An inexact half only occurs near the subnormal range, where doubling is exact.
+    const doubledRemainder = result * 2;
+    if (doubledRemainder < -extent) result += extent;
+    else if (doubledRemainder >= extent) result -= extent;
+  }
   return Object.is(result, -0) ? 0 : result;
 }
 /** Normalizes a position into Space; throws when a hard-boundary coordinate lies outside. */

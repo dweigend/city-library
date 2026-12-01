@@ -77,10 +77,10 @@ export interface World {
     callback: (context: ActivationContext<ActivationMembersByKind[K]>) => R,
     options?: ActivationOptions<ActivationMembersByKind[K]>,
   ): readonly (R | undefined)[];
-  activate<R>(
-    source: ActivationSource<WorldMember>,
-    callback: (context: ActivationContext<WorldMember>) => R,
-    options?: ActivationOptions,
+  activate<T extends WorldMember, R>(
+    source: ActivationSource<T>,
+    callback: (context: ActivationContext<T>) => R,
+    options?: ActivationOptions<T>,
   ): R | undefined | readonly (R | undefined)[];
   /** Returns living members whose boolean predicate is true, in source order without shuffling. */
   select<T extends WorldMember>(
@@ -93,11 +93,11 @@ export interface World {
     predicate: (context: ActivationContext<ActivationMembersByKind[K]>) => boolean,
     options?: SelectionOptions,
   ): readonly ActivationMembersByKind[K][];
-  select(
-    source: ActivationSource<WorldMember>,
-    predicate: (context: ActivationContext<WorldMember>) => boolean,
+  select<T extends WorldMember>(
+    source: ActivationSource<T>,
+    predicate: (context: ActivationContext<T>) => boolean,
     options?: SelectionOptions,
-  ): readonly WorldMember[];
+  ): readonly T[];
   /**
    * Attaches existing components. A batch is deduplicated and fully validated
    * before any attachment; reattaching to this World is a no-op.
@@ -127,15 +127,6 @@ export function worldClock(value: unknown): Clock {
 
 function isComponentKind(kind: string | undefined): boolean {
   return componentKinds.some((componentKind) => componentKind === kind);
-}
-
-/** Captures additional iterable sources for the array-based activation kernel. */
-function captureActivationSource<T extends WorldMember>(source: ActivationSource<T>): T | readonly T[] | ActivationSelector {
-  if (Array.isArray(source)) return source;
-  if (source !== null && (typeof source === "object" || typeof source === "function") &&
-      Symbol.iterator in source && !frameworkRecord(source))
-    return [...source];
-  return source as T | ActivationSelector;
 }
 
 /** Normalizes one component or an iterable into a duplicate-free snapshot. */
@@ -321,14 +312,14 @@ function create(
       options?: ActivationOptions<T>,
     ) {
       // One implementation serves all overloads; the source form selects the result shape.
-      return activate(world, captureActivationSource(source), callback, options) as never;
+      return activate(world, source, callback, options) as never;
     },
     select<T extends WorldMember>(
       source: ActivationSource<T>,
       predicate: (context: ActivationContext<T>) => boolean,
       options?: SelectionOptions,
     ) {
-      return select(world, captureActivationSource(source), predicate, options);
+      return select(world, source, predicate, options);
     },
     add<T extends WorldComponent>(
       value: T | Iterable<T>,

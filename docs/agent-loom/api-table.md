@@ -294,11 +294,13 @@ Run synchronous model updates; stepCount defaults to 1. Each successful callback
 Status: delivered
 
 ```ts
-world.activate<T extends WorldMember,R>(source: ActivationSource<T>, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): R | undefined | readonly (R | undefined)[]
+world.activate<T extends WorldMember, R>(source: T | Iterable<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined | readonly (R | undefined)[]
+world.activate<T extends WorldMember, R>(source: ActivationSource<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined | readonly (R | undefined)[]
 ```
 
-Run a synchronous callback for selected World members under explicit scheduling and scoped self/caller contexts and return the results: one result for a single member, otherwise a frozen array in activation order. Skipped and dying members yield undefined. Never adds ticks.
+Run a synchronous callback for selected World members under explicit scheduling and scoped self/caller contexts and return the results: one result for a single member, otherwise a frozen array in activation order. Skipped and dying members yield undefined. The reserved options `ids` and `groupOrder` are rejected. Activation never adds ticks.
 
 [Details](api-reference.md#activation-contracts)
 
@@ -310,8 +312,8 @@ Run a synchronous callback for selected World members under explicit scheduling 
 Status: delivered
 
 ```ts
-world.activate<T extends WorldMember,R>(source: T, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): R | undefined
+world.activate<T extends WorldMember, R>(source: T, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined
 ```
 
 Run a synchronous callback for one World member under explicit scheduling and scoped contexts and return its result; a skipped or dying member yields undefined. Never adds ticks.
@@ -326,8 +328,11 @@ Run a synchronous callback for one World member under explicit scheduling and sc
 Status: delivered
 
 ```ts
-world.activate<T extends WorldMember,R>(source: readonly T[] | { kind: "agents" | "fields" | "edges"; group?: string }, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): readonly (R | undefined)[]
+world.activate<T extends WorldMember, R>(source: Iterable<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): readonly (R | undefined)[]
+world.activate<K extends keyof ActivationMembersByKind, R>(source: ActivationSelector<K>,
+  callback: (context: ActivationContext<ActivationMembersByKind[K]>) => R,
+  options?: ActivationOptions<ActivationMembersByKind[K]>): readonly (R | undefined)[]
 ```
 
 Run a synchronous callback for each selected World member under explicit scheduling and scoped contexts and return a frozen array of results in activation order; skipped and dying members yield undefined. Never adds ticks.
@@ -342,11 +347,16 @@ Run a synchronous callback for each selected World member under explicit schedul
 Status: delivered
 
 ```ts
+world.select<T extends WorldMember>(source: T | Iterable<T>, predicate: (context: ActivationContext<T>) => boolean,
+  options?: SelectionOptions): readonly T[]
+world.select<K extends keyof ActivationMembersByKind>(source: ActivationSelector<K>,
+  predicate: (context: ActivationContext<ActivationMembersByKind[K]>) => boolean,
+  options?: SelectionOptions): readonly ActivationMembersByKind[K][]
 world.select<T extends WorldMember>(source: ActivationSource<T>, predicate: (context: ActivationContext<T>) => boolean,
-  options?: { caller?: ActivationContext<WorldMember>; groups?: ReadonlyMap<WorldMember,string> }): readonly T[]
+  options?: SelectionOptions): readonly T[]
 ```
 
-Evaluate the scoped predicate deterministically in captured source order and return matching member identities. Selection never shuffles and has no order option; it never adds ticks.
+Evaluate the scoped predicate in captured source order and return matching member identities. Iterable sources preserve their member type. A selector infers the full member type for its kind. Selection takes only `caller` and `groups` options and never shuffles or adds ticks.
 
 [Details](api-reference.md#activation-contracts)
 
@@ -377,10 +387,10 @@ World-owned model clock with a read-only numeric value and explicit advance/rese
 Status: delivered
 
 ```ts
-type WorldMember = Agent | Field | Edge;
+type WorldMember = Agent | Field | LayoutField | Edge;
 ```
 
-Agent, Field or Edge identity eligible for explicit World activation.
+Agent, Field, LayoutField or Edge identity eligible for explicit World activation.
 
 [Details](api-reference.md#activation-contracts)
 
@@ -392,11 +402,22 @@ Agent, Field or Edge identity eligible for explicit World activation.
 Status: delivered
 
 ```ts
-type ActivationSource<T extends WorldMember> = T | readonly T[]
-  | { readonly kind: "agents" | "fields" | "edges"; readonly group?: string };
+type ActivationMembersByKind = {
+  agents: Agent;
+  fields: Field | LayoutField;
+  edges: Edge;
+};
+type ActivationSelector<K extends keyof ActivationMembersByKind> = {
+  readonly kind: K;
+  readonly group?: string;
+};
+type ActivationSelectorFor<T extends WorldMember> = {
+  [K in keyof ActivationMembersByKind]: ActivationMembersByKind[K] extends T ? ActivationSelector<K> : never;
+}[keyof ActivationMembersByKind];
+type ActivationSource<T extends WorldMember = WorldMember> = T | Iterable<T> | ActivationSelectorFor<T>;
 ```
 
-One member, a captured member list or an explicit kind/group selector.
+Pass one member, an iterable of members or a live kind selector with an optional group. A selector is allowed for `T` only if every member of that kind fits `T`.
 
 [Details](api-reference.md#activation-contracts)
 
@@ -452,7 +473,7 @@ interface ActivationOptions<T extends WorldMember = WorldMember> {
 }
 ```
 
-Named options record of world.activate and select. order defaults to "shuffle"; "unsupported-interleaved-activation" always throws.
+Activation defaults to `order: "shuffle"`. The reserved `ids` and `groupOrder` options and the `"unsupported-interleaved-activation"` order throw. Selection accepts only `caller` and `groups`.
 
 [Details](api-reference.md#activation-contracts)
 

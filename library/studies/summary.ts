@@ -66,13 +66,36 @@ function replicationMean(observed: readonly number[]): number | null {
   if (!observed.length) return null;
   const sum = compensatedSum(observed);
   if (Number.isFinite(sum)) return sum / observed.length;
-  const dividedSum = compensatedSum(observed, observed.length);
-  if (Number.isFinite(dividedSum)) return dividedSum;
+  return exactMean(observed);
+}
 
-  let scale = 0;
-  for (const value of observed) scale = Math.max(scale, Math.abs(value));
-  const normalizedMean = compensatedSum(observed, scale) / observed.length;
-  return normalizedMean * scale;
+function exactMean(values: readonly number[]): number {
+  const bits = new DataView(new ArrayBuffer(8));
+  const implicitBit = 1n << 52n;
+  let sum = 0n;
+  // Every finite binary64 value is an exact integer multiple of 2^-1074.
+  for (const value of values) {
+    bits.setFloat64(0, value);
+    const encoding = bits.getBigUint64(0);
+    const exponent = Number((encoding >> 52n) & 0x7ffn);
+    const fraction = encoding & (implicitBit - 1n);
+    const units = exponent === 0 ? fraction : (implicitBit | fraction) << BigInt(exponent - 1);
+    sum += value < 0 ? -units : units;
+  }
+
+  const magnitude = sum < 0n ? -sum : sum;
+  const count = BigInt(values.length);
+  const quotientBits = (magnitude / count).toString(2).length;
+  const shift = Math.max(0, quotientBits - 53);
+  const divisor = count << BigInt(shift);
+  let significand = magnitude / divisor;
+  const twiceRemainder = 2n * (magnitude % divisor);
+  // Keep the full remainder until rounding the final quotient to nearest, ties to even.
+  if (twiceRemainder > divisor || (twiceRemainder === divisor && significand % 2n === 1n)) {
+    significand += 1n;
+  }
+  const mean = Number(significand) * 2 ** (shift - 1074);
+  return sum < 0n ? -mean : mean;
 }
 
 function computeSampleStandardDeviation(observed: readonly number[], mean: number | null): number | null {

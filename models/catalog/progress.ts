@@ -194,6 +194,7 @@ const sharedEvidence: readonly SharedEvidence[] = [
 ];
 
 const runtimeTestPath = /^tests\/[\w-]+\.test\.ts$/;
+const publicContractPath = /^tests\/public-contracts\/(?:[\w-]+\/)*[\w-]+\.ts$/;
 const testTranspiler = new Bun.Transpiler({ loader: "ts" });
 
 function supportsSharedStage(file: string, row: ProgressRow, stage: Stage): boolean {
@@ -262,7 +263,9 @@ function supportsStage(file: string, row: ProgressRow, stage: Stage): boolean {
     if (file === "docs/development/netlogo-reference-sources.md") return true;
   }
   if (stage === "contract-frozen" || stage === "implemented" || stage === "headless-verified") {
-    if (file.startsWith("tests/public-contracts/") || runtimeTestPath.test(file)) return true;
+    const resolved = resolveEvidencePath(file);
+    if (publicContractPath.test(file) || publicContractPath.test(resolved) ||
+        runtimeTestPath.test(file) || runtimeTestPath.test(resolved)) return true;
   }
   if (stage === "reviewed") {
     return slug === "segregation" && (
@@ -289,6 +292,16 @@ export function validateProgressRow(row: ProgressRow): void {
   const modelPath = `models/${row.slug}/model.ts`;
   if (row.stages.implemented.done && !row.stages.implemented.evidence.includes(modelPath))
     throw new Error(`Implementation evidence must include ${modelPath}: ${row.path}`);
+  const uiPath = `models/${row.slug}/ui.ts`;
+  for (const stage of ["source-audited", "contract-frozen", "headless-verified", "baseline-compared", "reviewed"] as const) {
+    const milestone = row.stages[stage];
+    if (milestone.done && !milestone.evidence.some(file => {
+      const path = resolveEvidencePath(file);
+      return path !== modelPath && path !== uiPath;
+    })) {
+      throw new Error(`${stage} requires non-source evidence: ${row.path}`);
+    }
+  }
   for (const stage of stages) {
     for (const file of row.stages[stage].evidence) {
       if (!supportsStage(file, row, stage))
@@ -307,7 +320,11 @@ export async function verifyProgressRowEvidence(row: ProgressRow): Promise<void>
       const evidencePath = resolveEvidencePath(file);
       const evidence = Bun.file(evidencePath);
       if (!(await evidence.exists())) throw new Error(`Evidence missing: ${file}`);
-      if (runtimeTestPath.test(file)) {
+      const isRuntimeTest = runtimeTestPath.test(file) || runtimeTestPath.test(evidencePath);
+      const isPublicContract = publicContractPath.test(file) || publicContractPath.test(evidencePath);
+      const isSharedContract = isPublicContract &&
+        (supportsSharedStage(file, row, stage) || supportsSharedStage(evidencePath, row, stage));
+      if (isRuntimeTest || (isPublicContract && !isSharedContract)) {
         const imports = testTranspiler.scanImports(await evidence.text());
         const modelDirectory = `models/${row.slug}/`;
         const importsModel = imports.some(({ path }) =>

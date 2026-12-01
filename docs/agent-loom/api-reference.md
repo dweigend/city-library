@@ -320,33 +320,55 @@ Loading issues fresh opaque framework IDs and preserves explicitly captured mode
 ### Activation order and compatibility
 
 ```ts
-type WorldMember = Agent | Field | Edge;
-type ActivationSource<T extends WorldMember> = T | readonly T[]
-  | { readonly kind: "agents" | "fields" | "edges"; readonly group?: string };
+type WorldMember = Agent | Field | LayoutField | Edge;
+type ActivationMembersByKind = {
+  agents: Agent;
+  fields: Field | LayoutField;
+  edges: Edge;
+};
+type ActivationSelector<K extends keyof ActivationMembersByKind> = {
+  readonly kind: K;
+  readonly group?: string;
+};
+type ActivationSelectorFor<T extends WorldMember> = {
+  [K in keyof ActivationMembersByKind]: ActivationMembersByKind[K] extends T ? ActivationSelector<K> : never;
+}[keyof ActivationMembersByKind];
+type ActivationSource<T extends WorldMember = WorldMember> = T | Iterable<T> | ActivationSelectorFor<T>;
 interface ActivationContext<T extends WorldMember> {
   readonly world: World; readonly self: T;
   readonly caller: WorldMember | undefined;
   die(): never;
 }
-world.activate<T extends WorldMember,R>(source: T, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): R | undefined
-world.activate<T extends WorldMember,R>(source: readonly T[] | { kind: "agents" | "fields" | "edges"; group?: string }, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): readonly (R | undefined)[]
-world.activate<T extends WorldMember,R>(source: ActivationSource<T>, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): R | undefined | readonly (R | undefined)[]
+type SelectionOptions = Pick<ActivationOptions, "caller" | "groups">;
+world.activate<T extends WorldMember, R>(source: T, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined
+world.activate<T extends WorldMember, R>(source: Iterable<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): readonly (R | undefined)[]
+world.activate<K extends keyof ActivationMembersByKind, R>(source: ActivationSelector<K>,
+  callback: (context: ActivationContext<ActivationMembersByKind[K]>) => R,
+  options?: ActivationOptions<ActivationMembersByKind[K]>): readonly (R | undefined)[]
+world.activate<T extends WorldMember, R>(source: T | Iterable<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined | readonly (R | undefined)[]
+world.activate<T extends WorldMember, R>(source: ActivationSource<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined | readonly (R | undefined)[]
+world.select<T extends WorldMember>(source: T | Iterable<T>, predicate: (context: ActivationContext<T>) => boolean,
+  options?: SelectionOptions): readonly T[]
+world.select<K extends keyof ActivationMembersByKind>(source: ActivationSelector<K>,
+  predicate: (context: ActivationContext<ActivationMembersByKind[K]>) => boolean,
+  options?: SelectionOptions): readonly ActivationMembersByKind[K][]
 world.select<T extends WorldMember>(source: ActivationSource<T>, predicate: (context: ActivationContext<T>) => boolean,
-  options?: { caller?: ActivationContext<WorldMember>; groups?: ReadonlyMap<WorldMember,string> }): readonly T[]
+  options?: SelectionOptions): readonly T[]
 ```
 
 **Behavior and errors**
 
 Default scripts use ordinary arrays, loops, filtering, Set and Map. Array iteration consumes no RNG and does not acquire external engine ask semantics. Explicit World activation supplies the optional synchronous scheduling/context capability; it does not change the model language or replace independently created components. The compatibility profile targets external engine 7.0.0; it does not promise bit-for-bit compatibility with later releases.
 
-Sources are ordinary data and original object references. An array captures unique membership in first-occurrence order; global-kind selectors resolve current live World membership at invocation. A graph attachment does not attach its nodes; only registered World agents qualify as agents, while fields and edges must belong to attached owned components. Live-selector creation itself performs no traversal or random draw; reuse the same plain selector to see later births/deaths. Filtering with native TS captures an ordinary array; no library Population wrapper exists.
+An iterable such as an array, set or generator is captured once, with duplicates removed in first-occurrence order. A kind selector reads current World membership at invocation. The `agents`, `fields` and `edges` selectors infer `Agent`, `Field | LayoutField` and `Edge` respectively. Use an iterable of typed members or a single typed member to retain model-specific properties in the callback. A graph attachment does not attach its nodes; only registered World agents qualify as agents, while fields and edges must belong to attached owned components. Live-selector creation itself performs no traversal or random draw; reuse the same plain selector to see later births/deaths. Filtering with native TS captures an ordinary array; no library Population wrapper exists.
 
-The additive ordinary schedules `fixed` and `priority` preserve the same activation frames and lifecycle. Fixed visits entry order without random draws. Priority evaluates a pure synchronous numeric `priority(member)` once for each living entry before actions; lower finite values run first, with entry order resolving ties. Dead captured entries are excluded before projection. Living ownership remains checked at visit, retaining partial failure behavior. Unknown option keys reject.
+The additive ordinary schedules `fixed` and `priority` preserve the same activation frames and lifecycle. Fixed visits entry order without random draws. Priority evaluates a pure synchronous numeric `priority(member)` once for each living entry before actions; lower finite values run first, with entry order resolving ties. Dead captured entries are excluded before projection. Living ownership remains checked at visit, retaining partial failure behavior. Both methods validate options, the callback and the caller context before consuming an iterable. Activation also validates the order and rejects the reserved `ids` and `groupOrder` options before capture.
 
-order defaults shuffle: capture and identity-deduplicate at entry, run a complete descending Fisher–Yates copy through world.random before any callback, and skip members dead before their visit. Living ownership is validated at visit after shuffling, preserving partial failure: earlier callbacks and draws remain when a later foreign member fails. A one-element array still has no shuffle draw, whereas a native single source has no traversal at all.
+By default, activation uses `order: "shuffle"`. It will capture and identity-deduplicate at entry, run a complete descending Fisher–Yates copy through world.random before any callback, and skip members dead before their visit. Living ownership is validated at visit after shuffling, preserving partial failure: earlier callbacks and draws remain when a later foreign member fails. A one-element array still has no shuffle draw, whereas a native single source has no traversal at all.
 
 Births during callbacks never join an invocation. select never shuffles: visit entry membership in deterministic source order, evaluate Boolean predicates on still-live members, retain original references still alive after true. Nonboolean (including death-unwound undefined) rejects without undoing earlier effects. A predicate may deliberately mutate/draw, so select with a callback is not automatically a pure query.
 
@@ -354,7 +376,7 @@ The undelivered interleaved activation target requires a separately specified ra
 
 Captured/field sources filter dead values while prefetching; tree-like global-agent/edge/group sources defer that dead check until traversal. This prefetch timing is observable when callbacks draw or kill later members. A singleton direct member draws no traversal RNG. Delivered `activate` accepts the special global agents/fields selectors in nested calls, as both former methods (`activate` and `report`) did before they were merged. Whether the undelivered interleaved target limits them to observer calls is an [open decision](api-table.md#open-decisions). Declaration-ordered group selectors retain declaration provenance, never silently becoming a captured array.
 
-Core IDs are opaque strings and cannot supply native numeric ordering: for global agents/edges supply ids as a same-World identity-to-unique-nonnegative-safe-integer Map; group selectors use groups and groupOrder (distinct declared names) to recover model-owned role membership/order. Global field ordering needs coordinates only. Validate the complete mappings and ownership before drawing; absent required numeric IDs, unknown group names, duplicate IDs or a foreign map key reject. Captured arrays already retain their own order and may omit those maps.
+The interleaved target would need model-owned numeric IDs for global agents and edges, since core IDs are opaque strings. For that target, `ids` would map same-World identities to unique nonnegative safe integers, and `groups` and `groupOrder` would recover model-owned role membership and declaration order. Global field ordering needs coordinates only. Validate the complete mappings and ownership before drawing; absent required numeric IDs, unknown group names, duplicate IDs or a foreign map key reject. Captured arrays already retain their own order and may omit those maps.
 
 Imported versioned conversion metadata can provide these maps explicitly; no random or ID-allocation inference occurs.
 

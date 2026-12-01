@@ -70,7 +70,9 @@ export function widgetCounts(xml: string): Record<string, number> {
   }
   return counts;
 }
-export function extract(xml: string) {
+export function extract(source: string) {
+  const xml = source.replace(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->/g,
+    text => text.startsWith("<!--") ? "" : text);
   const code = tag(xml, "code");
   // Signals are lexical candidates, not a semantic NetLogo parser or acceptance audit.
   const statements = code.replace(/;[^\n]*/g, "").replace(/"(?:\\.|[^"\\])*"/g, '""');

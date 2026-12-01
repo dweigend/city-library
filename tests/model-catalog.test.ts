@@ -25,6 +25,26 @@ end]]></code>
   expect(metadata.widgetCounts).toEqual({ button: 1, plot: 1 });
 });
 
+test("catalog XML ignores markup in comments and preserves comment syntax inside CDATA", () => {
+  const metadata = extract(
+    `<!-- <model version="fake"><code>to wrong</code></model> -->
+    <model version="7.0.4">
+      <!-- <code>to also-wrong</code> -->
+      <code><![CDATA[to setup
+end
+]]></code>
+      <info><![CDATA[## COPYRIGHT AND LICENSE
+<!-- license text -->]]></info>
+      <!-- <widgets><plot/></widgets> -->
+      <widgets><!-- <plot/> --><button/></widgets>
+    </model>`,
+  );
+  expect(metadata.netlogoVersion).toBe("7.0.4");
+  expect(metadata.procedures).toEqual([{ name: "setup", reporter: false }]);
+  expect(metadata.licenseNotice).toBe("<!-- license text -->");
+  expect(metadata.widgetCounts).toEqual({ button: 1 });
+});
+
 test("capture refuses to overwrite the accepted snapshot before network access", async () => {
   const before = await Bun.file('models/catalog/inventory.json').text();
   const child = Bun.spawn(['bun', 'models/catalog/sources.ts', 'capture'], { stdout: 'pipe', stderr: 'pipe' });
@@ -88,5 +108,23 @@ test("runtime test evidence must reference the owning model", async () => {
     const row = structuredClone(segregation);
     row.stages[stage] = { done: true, evidence: ["tests/affine-map.test.ts"] };
     await expect(verifyProgressRowEvidence(row)).rejects.toThrow(`Unrelated evidence for ${stage}: tests/affine-map.test.ts`);
+  }
+});
+
+test("public contract evidence must reference the owning model", async () => {
+  const fire = (await verifyProgress()).find(row => row.slug === "fire")!;
+  for (const contract of ["07-des-agenda-and-resources.ts", "01-world-lifecycle.ts"]) {
+    const file = `tests/public-contracts/${contract}`;
+    fire.stages["headless-verified"] = { done: true, evidence: [file] };
+    await expect(verifyProgressRowEvidence(fire)).rejects.toThrow(`Unrelated evidence for headless-verified: ${file}`);
+  }
+});
+
+test("model source alone cannot establish audit, contract, comparison or review milestones", async () => {
+  const segregation = (await verifyProgress()).find(row => row.slug === "segregation")!;
+  for (const stage of ["source-audited", "contract-frozen", "headless-verified", "baseline-compared", "reviewed"] as const) {
+    const row = structuredClone(segregation);
+    row.stages[stage] = { done: true, evidence: ["models/segregation/model.ts"] };
+    expect(() => validateProgressRow(row)).toThrow(`${stage} requires non-source evidence`);
   }
 });

@@ -27,7 +27,7 @@ export function centeredSpread(values: readonly number[], mean: number, denomina
   }
   // The rounded mean can leave a nonzero average deviation. Remove its
   // contribution to the squared spread before applying the denominator.
-  const variance = (squaredDeviations - (residual / values.length) * residual) / denominator;
+  const variance = Math.max(0, squaredDeviations - (residual / values.length) * residual) / denominator;
   if (scale === 0 || (Number.isFinite(variance) && variance >= smallestNormalNumber)) {
     return { variance, standardDeviation: Math.sqrt(variance) };
   }
@@ -45,7 +45,7 @@ export function centeredSpread(values: readonly number[], mean: number, denomina
     normalizedResidual += difference;
     normalizedSquares += difference * difference;
   }
-  const correctedSquares = normalizedSquares - (normalizedResidual / values.length) * normalizedResidual;
+  const correctedSquares = Math.max(0, normalizedSquares - (normalizedResidual / values.length) * normalizedResidual);
   const normalizedVariance = correctedSquares / denominator;
   return {
     variance: (normalizedVariance * scale) * scale,

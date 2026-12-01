@@ -1,7 +1,8 @@
 import {
   Agenda, Agent, EventTrace, Graph, Grid, Random, Resource, ServiceQueue, Signal, Store, World,
   continuous, geometry, run, stats, storage, studies, topology, twoPhase,
-  type Edge, type Histogram, type History, type Layout, type LayoutGrid, type MergeResult,
+  type ActivationContext, type ActivationSource, type Edge, type Field, type Histogram, type History,
+  type Layout, type LayoutField, type LayoutGrid, type MergeResult,
   type Position, type RandomState, type Space, type SplitResult, type Summary, type ThresholdCrossing, type Tick,
 } from "city-library";
 
@@ -33,6 +34,37 @@ function worldAndAgents() {
   // @ts-expect-error Run accepts only synchronous steps.
   run(world, async () => {});
   return { agents, grids, value, fuel, fuelLevels, living, neighbors, typedNeighbors, distance, direction, advanced, deleted };
+}
+
+function activationSources(world: World, source: unknown, agent: Agent<{ fuel: number }>) {
+  world.activate(source as ActivationSource<Agent>, ({ self }) => self.x);
+  const agents: readonly Agent[] = world.select(source as ActivationSource<Agent>, ({ self }) => self.x > 0);
+  const fields: readonly (Field | LayoutField)[] = world.select({ kind: "fields" }, ({ self }) => self.x > 0);
+  const edges: readonly Edge[] = world.select({ kind: "edges" }, ({ self }) => self.directed);
+  world.activate({ kind: "agents" }, ({ self }) => self.x);
+  world.activate({ kind: "fields" }, ({ self }) => self.x);
+  world.activate({ kind: "edges" }, ({ self }) => self.directed);
+
+  const array = [agent];
+  const set = new Set(array);
+  const iterable: Iterable<typeof agent> = set;
+  const singleFuel: number | undefined = world.activate(agent, ({ self }) => self.fuel);
+  for (const members of [array, set, iterable]) {
+    const fuel: readonly (number | undefined)[] = world.activate(members, ({ self }) => self.fuel);
+    const selected: readonly (typeof agent)[] = world.select(members, ({ self }) => self.fuel > 0);
+    void [fuel, selected];
+  }
+  const activate = <T extends Agent>(members: ActivationSource<T>, callback: (context: ActivationContext<T>) => number) =>
+    world.activate(members, callback);
+  const select = <T extends Agent>(members: ActivationSource<T>, predicate: (context: ActivationContext<T>) => boolean): readonly T[] =>
+    world.select(members, predicate);
+  activate(array, ({ self }) => self.fuel);
+  select(set, ({ self }) => self.fuel > 0);
+  // @ts-expect-error The World selector cannot guarantee a model-specific property.
+  world.activate<typeof agent, number>({ kind: "agents" }, ({ self }) => self.fuel);
+  // @ts-expect-error The World selector cannot guarantee a model-specific property.
+  world.select<typeof agent>({ kind: "agents" }, ({ self }) => self.fuel > 0);
+  return { agents, fields, edges, singleFuel };
 }
 
 function randomStream() {
@@ -148,4 +180,4 @@ function studiesAndExecution() {
   return { mean, summary, inequality, histogram, history, crossing, committed };
 }
 
-void [worldAndAgents, randomStream, graphQueries, spatialTools, eventTools, studiesAndExecution];
+void [worldAndAgents, activationSources, randomStream, graphQueries, spatialTools, eventTools, studiesAndExecution];

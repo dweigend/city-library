@@ -42,7 +42,7 @@
   "scripts": {
     "typecheck": "bun run check:ui:svelte",
     "test": "bun tests/run-tests.ts",
-    "build": "tsc --ignoreConfig --noCheck --target esnext --module preserve --rewriteRelativeImportExtensions --outDir dist index.ts && bun library/development/typescript.ts declarations",
+    "build": "bun -e 'import { rmSync } from \"node:fs\"; rmSync(\"dist\", { recursive: true, force: true })' && tsc --ignoreConfig --noCheck --target esnext --module preserve --rewriteRelativeImportExtensions --outDir dist index.ts && bun library/development/typescript.ts declarations",
     "consumer": "bun tests/package-consumer.ts",
     "benchmark": "bun tests/reference/benchmark.ts",
     "check": "bun run typecheck && bun run test && bun run contracts && bun run build && bun run consumer",

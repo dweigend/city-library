@@ -6,6 +6,15 @@ function polygon(vertices: readonly PlanarXY[]): PlanarPolygon {
   return { type: "Polygon", coordinates: [[...vertices, vertices[0]!]] };
 }
 
+test("Wrapped normalization compares remainders against the exact half of a subnormal extent", () => {
+  const unit = Number.MIN_VALUE;
+  const smallestSpace = { x: unit, y: 1, boundary: "wrap" } as const;
+  expect(geometry.normalize({ x: 0, y: 0 }, { space: smallestSpace })).toEqual({ x: 0, y: 0 });
+  const oddSpace = { ...smallestSpace, x: 5 * unit };
+  expect(geometry.normalize({ x: 2 * unit, y: 0 }, { space: oddSpace })).toEqual({ x: 2 * unit, y: 0 });
+  expect(geometry.normalize({ x: 3 * unit, y: 0 }, { space: oddSpace })).toEqual({ x: -2 * unit, y: 0 });
+});
+
 test("GRAPH-02 / CORE-04: edge deletion removes transitive memberships and incident edges", () => {
   for (const root of ["edge", "agent", "node", "graph"] as const) {
     const first = Graph.create();

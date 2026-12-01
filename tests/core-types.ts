@@ -1,4 +1,7 @@
-import { Agent, Random, type Edge, type Field, type Grid, type LayoutGrid, type RandomState, World, run } from "city-library";
+import {
+  Agent, Random, World, run, type ActivationContext, type ActivationSource,
+  type Edge, type Field, type Grid, type LayoutGrid, type RandomState,
+} from "city-library";
 
 {
   function typeContracts() {
@@ -55,7 +58,7 @@ import { Agent, Random, type Edge, type Field, type Grid, type LayoutGrid, type 
 }
 
 {
-  function activationTypes() {
+  function activationTypes(source: unknown) {
     const world = World.create();
     const fueledAgents: readonly Agent<{ fuel: number }>[] = [Agent.create({ fuel: 2 })];
 
@@ -81,8 +84,23 @@ import { Agent, Random, type Edge, type Field, type Grid, type LayoutGrid, type 
     const selected: readonly Agent<{ fuel: number }>[] = world.select(
       new Set(fueledAgents), ({ self }) => self.fuel > 0,
     );
-    const iterable: Iterable<Agent<{ fuel: number }>> = new Set(fueledAgents);
-    world.activate(iterable, ({ self }) => self.fuel);
+    const set = new Set(fueledAgents);
+    const iterable: Iterable<Agent<{ fuel: number }>> = set;
+    const setLevels: readonly (number | undefined)[] = world.activate(set, ({ self }) => self.fuel);
+    const iterableLevels: readonly (number | undefined)[] = world.activate(iterable, ({ self }) => self.fuel);
+    const singleLevel: number | undefined = world.activate(fueledAgents[0]!, ({ self }) => self.fuel);
+    world.activate(source as ActivationSource<Agent>, ({ self }) => self.x);
+    const selectedAgents: readonly Agent[] = world.select(source as ActivationSource<Agent>, ({ self }) => self.x > 0);
+
+    function activateAgents<T extends Agent>(members: ActivationSource<T>, callback: (context: ActivationContext<T>) => number) {
+      return world.activate(members, callback);
+    }
+    function selectAgents<T extends Agent>(members: ActivationSource<T>, predicate: (context: ActivationContext<T>) => boolean) {
+      const result: readonly T[] = world.select(members, predicate);
+      return result;
+    }
+    activateAgents(fueledAgents, ({ self }) => self.fuel);
+    selectAgents(fueledAgents, ({ self }) => self.fuel > 0);
 
     // @ts-expect-error A selector cannot promise that every agent has fuel.
     world.activate<Agent<{ fuel: number }>, number>({ kind: "agents" }, ({ self }) => self.fuel);
@@ -90,7 +108,8 @@ import { Agent, Random, type Edge, type Field, type Grid, type LayoutGrid, type 
     world.select<Agent<{ fuel: number }>>({ kind: "agents" }, ({ self }) => self.fuel > 0);
     // @ts-expect-error Priority callbacks must also accept the selector's actual member type.
     world.activate({ kind: "agents" }, ({ self }) => self.id, { priority: (agent: Agent<{ fuel: number }>) => agent.fuel });
-    return [agentIds, fieldCoordinates, edgeDirections, agents, fields, edges, levels, selected];
+    return [agentIds, fieldCoordinates, edgeDirections, agents, fields, edges, levels, selected,
+      setLevels, iterableLevels, singleLevel, selectedAgents];
   }
   void activationTypes;
 }

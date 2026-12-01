@@ -12,8 +12,11 @@ export type ActivationSelector<K extends keyof ActivationMembersByKind = keyof A
   readonly kind: K;
   readonly group?: string;
 };
-/** A direct member, an iterable captured at entry or a live selector over current World membership. */
-export type ActivationSource<T extends WorldMember> = T | Iterable<T> | ActivationSelector;
+type ActivationSelectorFor<T extends WorldMember> = {
+  [K in keyof ActivationMembersByKind]: ActivationMembersByKind[K] extends T ? ActivationSelector<K> : never;
+}[keyof ActivationMembersByKind];
+/** A member, an iterable captured at entry or a live selector whose whole kind fits T. */
+export type ActivationSource<T extends WorldMember = WorldMember> = T | Iterable<T> | ActivationSelectorFor<T>;
 /** Scoped callback context; it expires when its callback returns, dies or throws. */
 export interface ActivationContext<T extends WorldMember> {
   readonly world: World;
