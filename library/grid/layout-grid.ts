@@ -1,8 +1,9 @@
-import type { Agent } from "../agent/agent.ts";
-import { frameworkRecord, registerFramework } from "../agent/lifecycle.ts";
-import { cloneModelState } from "../agent/state.ts";
+import type { Agent } from "./occupancy.ts";
+import { frameworkRecord, registerFramework } from "../world-composition/lifecycle.ts";
+import { cloneModelState } from "../world-composition/state.ts";
 import { validateOptions } from "./validate-options.ts";
-import { position, type Position } from "../geometry/space.ts";
+import type { Position } from "../geometry/space.ts";
+import { spatial } from "../world-composition/spatial.ts";
 import type { PlanarPolygon, PlanarXY } from "../geometry/planar/types.ts";
 import { createField, reservedFieldKeys, type Field } from "./field.ts";
 import { gridIdentity, type GridMembership } from "./membership.ts";
@@ -87,7 +88,7 @@ export function createLayoutGrid<F extends object>(input: { layout: Layout; stat
     return cell;
   }
   function fieldAt(value: Position): LayoutField<F> | undefined {
-    const cell = layout.cellAt({ position: position(value, 2) });
+    const cell = layout.cellAt({ position: spatial.position(value, 2) });
     return cell === undefined ? undefined : fieldByCell.get(cell);
   }
   function locateAgent(agent: Agent): LayoutField<F> | undefined {

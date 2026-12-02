@@ -16,19 +16,11 @@ const root = resolve(import.meta.dir, "..");
 
 // Ratchet dependencies from core modules while they are decoupled.
 const allowedEdges = [
-  "agenda -> agent",
-  "agent -> geometry",
-  "agent -> world-composition",
-  "geometry -> agent",
   "geometry -> grid",
-  "graph -> agent",
-  "graph -> geometry",
-  "graph -> random",
   "grid -> agent",
   "grid -> geometry",
   "grid -> random",
   "grid -> world-composition",
-  "random -> agent",
 ] as const;
 
 function typescriptImports(source: Node): string[] {

@@ -1,5 +1,6 @@
 import { validateOptions } from "../validate-options.ts";
-import { finite, position, type Position } from "../../geometry/space.ts";
+import { finite, type Position } from "../../geometry/space.ts";
+import { spatial } from "../../world-composition/spatial.ts";
 import { classify, classifyMidpoint, hasSegmentContact, isEqualPoint, isOnSegment, point, type Point } from "../../geometry/planar/predicates.ts";
 import { array, field, polygon, record } from "../../geometry/planar/validation.ts";
 import type { PlanarPolygon, PlanarXY } from "../../geometry/planar/types.ts";
@@ -116,7 +117,7 @@ export function createLayout(polygons: readonly PlanarPolygon[], authored: boole
     polygon(options: { cell: number }) { const values = validateOptions(options, ["cell"]); return snapshots[cell(values.cell)]!; },
     neighbors(options: { cell: number }) { const values = validateOptions(options, ["cell"]); return neighbors[cell(values.cell)]!; },
     cellAt(options: { position: Position }) {
-      const values = validateOptions(options, ["position"]), query = position(values.position as Position, 2);
+      const values = validateOptions(options, ["position"]), query = spatial.position(values.position as Position, 2);
       if (Math.abs(query.x) > coordinateLimit || Math.abs(query.y) > coordinateLimit) throw new RangeError("Topology query magnitude exceeds 1e6.");
       const p = point(query.x, query.y);
       for (let i = 0; i < rings.length; i++) {

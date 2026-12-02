@@ -1,23 +1,23 @@
-import type { Agent } from "../agent/agent.ts";
+import type { Agent } from "./occupancy.ts";
 import { createOccupancyIndex, readAgentSource } from "./occupancy.ts";
 import { createField, reservedFieldKeys, type Field } from "./field.ts";
 import { gridIdentity, type GridMembership } from "./membership.ts";
 import { createLayoutGrid, type LayoutGrid } from "./layout-grid.ts";
 import { diffuseValues, type DiffusionSlots } from "./algorithms/diffusion.ts";
 import type { Layout } from "./topology/index.ts";
-import { frameworkRecord, registerFramework } from "../agent/lifecycle.ts";
-import { cloneModelState } from "../agent/state.ts";
+import { frameworkRecord, registerFramework } from "../world-composition/lifecycle.ts";
+import { cloneModelState } from "../world-composition/state.ts";
 import { validateOptions } from "./validate-options.ts";
 import {
   axes,
   finite,
   normalizeSpace,
-  position,
   wrap,
   type NormalizedSpace,
   type Position,
   type Space,
 } from "../geometry/space.ts";
+import { spatial } from "../world-composition/spatial.ts";
 export type { Field } from "./field.ts";
 export type { GridMembership } from "./membership.ts";
 export type { LayoutGrid, LayoutField } from "./layout-grid.ts";
@@ -226,7 +226,7 @@ function create<F extends object>(
     },
     fieldAt(value) {
       checkArguments(arguments, 1, 1);
-      const point = position(value, space.dimensions);
+      const point = spatial.position(value, space.dimensions);
       return fieldAtCoordinates(point.x, point.y, point.z);
     },
     neighbors(field, options = {}) {

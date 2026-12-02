@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import * as agenda from "../library/agenda/validate-options.ts";
-import * as agent from "../library/agent/state.ts";
+import * as agent from "../library/agent/validate-options.ts";
+import * as state from "../library/world-composition/state.ts";
 import * as continuous from "../library/continuous/validate-options.ts";
 import * as execution from "../library/execution/validate-options.ts";
 import * as geometry from "../library/geometry/validate-options.ts";
@@ -12,13 +13,14 @@ import * as random from "../library/random/validate-options.ts";
 import * as stats from "../library/stats/validate-options.ts";
 
 type RecordHelpers = {
-  isPlainRecord: typeof agent.isPlainRecord;
-  validateOptions: typeof agent.validateOptions;
+  isPlainRecord: typeof state.isPlainRecord;
+  validateOptions: typeof state.validateOptions;
 };
 
 const copies: Record<string, RecordHelpers> = {
   "library/agenda/validate-options.ts": agenda,
-  "library/agent/state.ts": agent,
+  "library/agent/validate-options.ts": agent,
+  "library/world-composition/state.ts": state,
   "library/continuous/validate-options.ts": continuous,
   "library/execution/validate-options.ts": execution,
   "library/geometry/validate-options.ts": geometry,

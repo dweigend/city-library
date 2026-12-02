@@ -1,4 +1,4 @@
-import type { World } from "../world-composition/world.ts";
+import type { World } from "./world.ts";
 /** Internal coordination: validation may reject; commits must not throw or reenter. */
 export interface DeletionParticipant {
   /** Attachment-only validation; detachment preserves external graph memberships. */
@@ -73,10 +73,25 @@ export function notifyMovement(agent: object): void {
     observer.movement(agent);
 }
 
-/** Resolve ownership from canonical component relations; fields and edges have no separate owner. */
+/** Fields and Edges attach through their canonical component. */
+export function frameworkComponent(value: object): object {
+  const kind = frameworkRecord(value)?.kind;
+  if (kind === "field") return (value as { grid: object }).grid;
+  if (kind === "edge") return (value as { graph: object }).graph;
+  return value;
+}
+
+/** Resolve ownership from canonical component relations. */
 export function frameworkOwner(value: object): World | undefined {
-  const record = frameworkRecord(value);
-  if (record?.kind === "field") return frameworkRecord((value as { grid: object }).grid)?.world;
-  if (record?.kind === "edge") return frameworkRecord((value as { graph: object }).graph)?.world;
-  return record?.world;
+  return frameworkRecord(frameworkComponent(value))?.world;
+}
+
+/** Validates all current participants before detaching or committing a deletion. */
+export function deleteAgent(record: FrameworkRecord): void {
+  if (!record.alive) return;
+  const participants = [...record.deletionParticipants];
+  for (const participant of participants) participant.validate();
+  record.detach?.();
+  for (const participant of participants) participant.commit();
+  record.alive = false;
 }

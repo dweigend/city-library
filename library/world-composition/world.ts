@@ -1,5 +1,5 @@
-import type { Agenda } from "../agenda/index.ts";
-import type { Graph } from "../graph/graph.ts";
+import type { Agenda } from "./agenda.ts";
+import type { Graph } from "./graph.ts";
 import {
   activate,
   select,
@@ -17,20 +17,20 @@ import type {
 import type { Grid, GridMembership, LayoutGrid } from "../grid/grid.ts";
 import {
   normalizeSpace,
-  dimension,
   axes,
   type Space,
   type NormalizedSpace,
 } from "../geometry/space.ts";
-import type { Agent } from "../agent/agent.ts";
+import type { Agent } from "./agent.ts";
 import {
   frameworkRecord,
   frameworkOwner,
   registerFramework,
   notifyMembership,
-} from "../agent/lifecycle.ts";
-import { validateOptions } from "../agent/state.ts";
-import { Random, isRandom } from "../random/random.ts";
+} from "./lifecycle.ts";
+import { validateOptions } from "./state.ts";
+import { spatial } from "./spatial.ts";
+import { Random, isRandom } from "./random.ts";
 import { createClock, type Clock, type Tick } from "./tick.ts";
 
 type WorldComponent = Agent | GridMembership | Graph | Agenda;
@@ -158,7 +158,7 @@ function componentSnapshot(value: unknown): {
 }
 
 function requireAgentInSpace(space: NormalizedSpace, agent: Agent): void {
-  if (dimension(agent) !== space.dimensions)
+  if (spatial.dimension(agent) !== space.dimensions)
     throw new TypeError("Agent dimensions disagree with World.");
   const outside = axes.slice(0, space.dimensions).some((axis) => {
     const coordinate = agent[axis]!;

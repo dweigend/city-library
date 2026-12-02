@@ -1,4 +1,8 @@
-import { isRandom, type Random } from "../../random/random.ts";
+export interface RandomSource {
+  number(): number;
+}
+
+export type IsRandom = (value: unknown) => value is RandomSource;
 
 /** Shared closed-data readers and budgets for generic and explicit topology profiles. */
 export const edgeLimit = 1_000_000;
@@ -49,7 +53,7 @@ export function readProbability(value: unknown): number {
   return probability;
 }
 
-export function readRandom(value: unknown): Random {
+export function readRandom(value: unknown, isRandom: IsRandom): RandomSource {
   if (!isRandom(value)) throw new TypeError("Generator requires a library Random.");
   return value;
 }

@@ -1,21 +1,6 @@
 import type { Agent } from "./agent.ts";
-import { notifyMovement, requireAgent, requireLivingAgent } from "./lifecycle.ts";
-import { validateOptions } from "./state.ts";
-import {
-  axes,
-  dimension,
-  displacement,
-  isEqualSpace,
-  finite,
-  normalizePosition,
-  normalizeSpace,
-  position,
-  relativePosition,
-  type NormalizedSpace,
-  type Position,
-  type Space,
-  type Vector,
-} from "../geometry/space.ts";
+import type { NormalizedSpace, Position, Space, Vector } from "./coordinates.ts";
+import { validateOptions } from "./validate-options.ts";
 import { basis, degrees, normalizeDegrees, type OrientationFrame } from "./orientation.ts";
 
 /** Absorbs rounding at the edge of a perception cone. */
@@ -26,7 +11,7 @@ export interface SpatialOptions {
   orientation?: { heading?: number; pitch?: number; roll?: number };
 }
 /** Spatial Agent methods; all reject deleted Agents and undefined placeholders. */
-export interface SpatialMethods {
+export interface SpatialMethods<W extends SpatialWorld> {
   /** Moves forward by `distance` (default 1), by a vector or to a position. */
   move(distance?: number, options?: { space?: Space }): void;
   move(
@@ -46,7 +31,7 @@ export interface SpatialMethods {
    * cone of `angle` degrees (default 360), excluding this Agent. Without
    * `source`, an attached Agent searches its World's agents.
    */
-  neighbors<T extends Agent>(options: {
+  neighbors<T extends Agent<{}, W>>(options: {
     source: Iterable<T>;
     radius?: number;
     angle?: number;
@@ -56,15 +41,45 @@ export interface SpatialMethods {
     radius?: number;
     angle?: number;
     space?: Space;
-  }): readonly Agent[];
+  }): readonly Agent<{}, W>[];
 }
+export interface SpatialWorld {
+  readonly space: NormalizedSpace | undefined;
+  readonly agents: Iterable<unknown>;
+}
+
+export interface SpatialOperations {
+  readonly axes: readonly ["x", "y", "z"];
+  dimension(value: Position): 2 | 3;
+  displacement(from: Position, to: Position, space?: NormalizedSpace): Position;
+  isEqualSpace(a: NormalizedSpace, b: NormalizedSpace): boolean;
+  finite(value: unknown, name?: string): number;
+  normalizePosition(value: Position, space: NormalizedSpace): Position;
+  normalizeSpace(value: unknown): NormalizedSpace;
+  position(value: Position, dimensions?: 2 | 3): Position;
+  relativePosition(from: Position, by: Position, space?: NormalizedSpace): Position;
+}
+
+export interface SpatialLifecycle {
+  notifyMovement(agent: object): void;
+  requireAgent(value: unknown): void;
+  requireLivingAgent(value: unknown): void;
+}
+
 /** Owns one Agent's coordinates and orientation frame. */
-export function createSpatial(agent: Agent, options: SpatialOptions, frame?: OrientationFrame) {
+export function createSpatial<W extends SpatialWorld>(
+  agent: Agent<{}, W>, options: SpatialOptions, operations: SpatialOperations, lifecycle: SpatialLifecycle,
+  frame?: OrientationFrame,
+) {
+  const { axes, dimension, displacement, isEqualSpace, finite, normalizePosition, normalizeSpace,
+    position, relativePosition } = operations;
+  const { notifyMovement, requireAgent, requireLivingAgent } = lifecycle;
   let coordinates = position(
     options.position === undefined ? { x: 0, y: 0 } : options.position,
   );
   const dim = dimension(coordinates);
   let orientation = frame ?? basis(
+    finite,
     validateOptions(
       options.orientation === undefined ? {} : options.orientation,
       ["heading", "pitch", "roll"],
@@ -114,7 +129,7 @@ export function createSpatial(agent: Agent, options: SpatialOptions, frame?: Ori
     const pitch = degrees(Math.atan2(offset.z!, Math.hypot(offset.x, offset.y)));
     return Object.freeze({ heading, pitch });
   }
-  const move: SpatialMethods["move"] = function move(
+  const move: SpatialMethods<W>["move"] = function move(
     input: number | { by?: Vector; to?: Position; space?: Space } = 1,
     extra: { space?: Space } = {},
   ) {
@@ -160,8 +175,8 @@ export function createSpatial(agent: Agent, options: SpatialOptions, frame?: Ori
       coordinates = to;
     }
     notifyMovement(agent);
-  } as SpatialMethods["move"];
-  const methods: SpatialMethods = {
+  } as SpatialMethods<W>["move"];
+  const methods: SpatialMethods<W> = {
     move,
     rotate: function rotate(
       input: number | { towards: Position; space?: Space } = 0,
@@ -183,9 +198,9 @@ export function createSpatial(agent: Agent, options: SpatialOptions, frame?: Ori
           settings.towards as Position,
           settings.space as Space | undefined,
         );
-        if (facing) orientation = basis(facing, dim);
+        if (facing) orientation = basis(finite, facing, dim);
       }
-    } as SpatialMethods["rotate"],
+    } as SpatialMethods<W>["rotate"],
     distanceTo(target, opts = {}) {
       checkArguments(arguments, 1, 2);
       const values = validateOptions(opts, ["space"]);
@@ -218,10 +233,10 @@ export function createSpatial(agent: Agent, options: SpatialOptions, frame?: Ori
       if (
         (typeof source !== "object" && typeof source !== "function") ||
         source === null ||
-        typeof (source as Iterable<Agent>)[Symbol.iterator] !== "function"
+        typeof (source as Iterable<Agent<{}, W>>)[Symbol.iterator] !== "function"
       )
         throw new TypeError("Expected an iterable Agent source.");
-      const population = [...new Set(source as Iterable<Agent>)];
+      const population = [...new Set(source as Iterable<Agent<{}, W>>)];
       for (const candidate of population) {
         requireAgent(candidate);
         position(candidate, dim);
@@ -230,7 +245,7 @@ export function createSpatial(agent: Agent, options: SpatialOptions, frame?: Ori
       // `angle` spans the whole cone, so its edge lies at half the angle from forward.
       const halfAngleRadians = (angle * Math.PI) / 360;
       const minimumCosine = Math.cos(halfAngleRadians) - perceptionConeTolerance;
-      function perceives(candidate: Agent): boolean {
+      function perceives(candidate: Agent<{}, W>): boolean {
         if (candidate === agent || !candidate.alive) return false;
         const offset = displacement(coordinates, candidate, space);
         const length = finite(Math.hypot(offset.x, offset.y, offset.z ?? 0));
@@ -241,7 +256,7 @@ export function createSpatial(agent: Agent, options: SpatialOptions, frame?: Ori
         return forwardProjection / length >= minimumCosine;
       }
       return Object.freeze(population.filter(perceives));
-    } as SpatialMethods["neighbors"],
+    } as SpatialMethods<W>["neighbors"],
   };
   return {
     methods,

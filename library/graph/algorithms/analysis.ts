@@ -7,12 +7,12 @@ import { one, plus, quotient, timesRatio, zero, type Rational } from "./rational
 type PathDirection = "out" | "in";
 type AnalysisDirection = PathDirection | "all";
 
-interface AnalysisParameters<N extends object, E extends object, M extends Measure = Measure> {
+interface AnalysisParameters<N extends object, E extends object, R, M extends Measure = Measure> {
   direction: M extends "closeness" ? PathDirection : AnalysisDirection;
   normalized: boolean;
   disconnected: "reachable" | "discount";
-  cost: (edge: Edge<N, E>) => number;
-  weight: (edge: Edge<N, E>) => number;
+  cost: (edge: Edge<N, E, R>) => number;
+  weight: (edge: Edge<N, E, R>) => number;
   damping: number;
   tolerance: number;
   maxIterationCount: number;
@@ -26,7 +26,7 @@ const optionsByMeasure = {
   "page-rank": ["measure", "weight", "damping", "tolerance", "maxIterationCount"],
 } as const;
 type Measure = keyof typeof optionsByMeasure;
-type Parameter = keyof AnalysisParameters<object, object>;
+type Parameter = keyof AnalysisParameters<object, object, unknown>;
 type ApplicableParameter<M extends Measure> = Exclude<typeof optionsByMeasure[M][number], "measure">;
 
 /**
@@ -34,10 +34,10 @@ type ApplicableParameter<M extends Measure> = Exclude<typeof optionsByMeasure[M]
  * Defaults: direction "out", normalized false, disconnected "reachable",
  * unit edge values, damping 0.85, tolerance 1e-9 and maxIterationCount 1000.
  */
-export type AnalysisOptions<N extends object, E extends object> = {
+export type AnalysisOptions<N extends object, E extends object, R> = {
   [M in Measure]: { measure: M } & {
     [K in Parameter]?: K extends ApplicableParameter<M>
-      ? AnalysisParameters<N, E, M>[K]
+      ? AnalysisParameters<N, E, R, M>[K]
       : never;
   };
 }[Measure];
@@ -56,7 +56,7 @@ function finite(value: number): number {
   if (!Number.isFinite(value)) throw new RangeError("Analysis arithmetic must remain finite.");
   return value;
 }
-function settings<N extends object, E extends object>(options: AnalysisOptions<N, E>) {
+function settings<N extends object, E extends object, R>(options: AnalysisOptions<N, E, R>) {
   const values = validateOptions(options, ["measure", "direction", "normalized", "disconnected", "cost", "weight", "damping", "tolerance", "maxIterationCount"]);
   const measure = values.measure;
   if (typeof measure !== "string" || !Object.hasOwn(optionsByMeasure, measure)) throw new TypeError("Invalid graph analysis measure.");
@@ -76,10 +76,10 @@ function settings<N extends object, E extends object>(options: AnalysisOptions<N
   if (tolerance <= 0 || maxIterationCount <= 0 || !Number.isInteger(maxIterationCount) || damping <= 0 || damping >= 1)
     throw new RangeError("Analysis iteration parameters are outside their supported range.");
   return { measure: measure as Measure, direction: direction as AnalysisDirection, normalized, disconnected,
-    callback: callback as ((edge: Edge<N, E>) => number) | undefined, tolerance, maxIterationCount, damping };
+    callback: callback as ((edge: Edge<N, E, R>) => number) | undefined, tolerance, maxIterationCount, damping };
 }
 
-function capture<N extends object, E extends object>(edges: Iterable<Edge<N, E>>, callback: ((edge: Edge<N, E>) => number) | undefined, positive: boolean): Captured<N>[] {
+function capture<N extends object, E extends object, R>(edges: Iterable<Edge<N, E, R>>, callback: ((edge: Edge<N, E, R>) => number) | undefined, positive: boolean): Captured<N>[] {
   const result: Captured<N>[] = [];
   // The actual graph iterable holds the structural guard across callbacks.
   for (const edge of edges) {
@@ -237,7 +237,7 @@ function pageRank<N>(graph: CostGraph<N>, damping: number, tolerance: number, ma
  * @throws RangeError for unsupported edge values, parameter ranges or non-finite results.
  * @throws Error when an iterative measure does not converge within maxIterationCount.
  */
-export function analyze<N extends object, E extends object>(nodes: readonly N[], edges: Iterable<Edge<N, E>>, options: AnalysisOptions<N, E>): ReadonlyMap<N, number> {
+export function analyze<N extends object, E extends object, R>(nodes: readonly N[], edges: Iterable<Edge<N, E, R>>, options: AnalysisOptions<N, E, R>): ReadonlyMap<N, number> {
   const config = settings(options);
   const captured = capture(edges, config.callback, config.measure === "closeness" || config.measure === "betweenness");
   if (!nodes.length) return new Map();

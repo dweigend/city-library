@@ -1,4 +1,4 @@
-import { frameworkRecord } from "../agent/lifecycle.ts";
+import { frameworkRecord } from "./lifecycle.ts";
 
 /** Block Agent deletion while one kernel owns its active participation. */
 export function retainParticipant(value: unknown): () => void {

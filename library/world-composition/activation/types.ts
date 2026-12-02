@@ -1,6 +1,6 @@
-import type { Agent } from "../../agent/agent.ts";
+import type { Agent } from "../agent.ts";
 import type { Field } from "../../grid/field.ts";
-import type { Edge } from "../../graph/edge.ts";
+import type { Edge } from "../graph.ts";
 import type { World } from "../world.ts";
 export type WorldMember = Agent | Field<object, object> | Edge;
 export type ActivationMembersByKind = {

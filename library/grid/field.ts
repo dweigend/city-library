@@ -1,5 +1,5 @@
-import { issueId, registerFramework } from "../agent/lifecycle.ts";
-import { cloneModelState } from "../agent/state.ts";
+import { issueId, registerFramework } from "../world-composition/lifecycle.ts";
+import { cloneModelState } from "../world-composition/state.ts";
 import type { Position } from "../geometry/space.ts";
 import type { Grid } from "./grid.ts";
 

@@ -1,5 +1,4 @@
 import { coordinateUnit, exactInteger, roundedRatio } from "./binary64.ts";
-import { frameworkRecord } from "../agent/lifecycle.ts";
 import { validateOptions } from "./validate-options.ts";
 export interface Position {
   readonly x: number;
@@ -89,31 +88,6 @@ export function normalizeSpace(
   Object.freeze(result.boundary);
   return Object.freeze(result);
 }
-function coordinateValues(value: Position): Record<string, unknown> {
-  const framework = frameworkRecord(value);
-  if (framework) {
-    if (framework.kind !== "agent" && framework.kind !== "field") {
-      throw new TypeError("Only Agent and Field identities are positions.");
-    }
-    return { x: value.x, y: value.y, z: value.z };
-  }
-  return validateOptions(value, ["x", "y", "z"]);
-}
-export function dimension(value: Position): 2 | 3 {
-  return coordinateValues(value).z === undefined ? 2 : 3;
-}
-export function position(value: Position, dimensions?: 2 | 3): Position {
-  const values = coordinateValues(value);
-  const dim = values.z === undefined ? 2 : 3;
-  if (dimensions !== undefined && dim !== dimensions)
-    throw new TypeError("Position dimensions disagree.");
-  const result: { x: number; y: number; z?: number } = {
-    x: finite(values.x),
-    y: finite(values.y),
-  };
-  if (dim === 3) result.z = finite(values.z);
-  return result;
-}
 export function isEqualSpace(a: NormalizedSpace, b: NormalizedSpace): boolean {
   return (
     a.dimensions === b.dimensions &&
@@ -137,27 +111,6 @@ export function wrap(value: number, extent: number): number {
     else if (doubledRemainder >= extent) result -= extent;
   }
   return Object.is(result, -0) ? 0 : result;
-}
-/** Normalizes a position into Space; throws when a hard-boundary coordinate lies outside. */
-export function normalizePosition(value: Position, space: NormalizedSpace): Position {
-  const normalized = tryNormalizePosition(value, space);
-  if (normalized === undefined) throw new RangeError("Position outside hard boundary.");
-  return normalized;
-}
-/** Wraps wrap-boundary axes; returns undefined when a hard-boundary coordinate lies outside. */
-export function tryNormalizePosition(value: Position, space: NormalizedSpace): Position | undefined {
-  const input = position(value, space.dimensions);
-  const output = { ...input };
-  for (const axis of axes.slice(0, space.dimensions)) {
-    const coordinate = input[axis]!;
-    const extent = space[axis]!;
-    if (space.boundary[axis] === "wrap") {
-      output[axis] = finite(wrap(coordinate, extent));
-      continue;
-    }
-    if (coordinate < -extent / 2 || coordinate > extent / 2) return undefined;
-  }
-  return output;
 }
 /** Reduce the exact difference when subtraction would discard coordinate bits. */
 function wrappedDisplacement(from: number, to: number, difference: number, extent: number): number {
@@ -185,42 +138,6 @@ function wrappedDisplacement(from: number, to: number, difference: number, exten
   if (2n * remainder < -period) remainder += period;
   else if (2n * remainder >= period) remainder -= period;
   return roundedRatio(remainder, coordinateUnit);
-}
-export function displacement(
-  from: Position,
-  to: Position,
-  space?: NormalizedSpace,
-): Position {
-  const dim = dimension(from);
-  const a = position(from, dim);
-  const b = position(to, dim);
-  const result = {
-    x: b.x - a.x,
-    y: b.y - a.y,
-    ...(dim === 3 ? { z: b.z! - a.z! } : {}),
-  };
-  for (const axis of axes.slice(0, dim)) {
-    // Keep rejecting an unrepresentable raw displacement, even on wrap axes.
-    const difference = finite(result[axis]);
-    if (space?.boundary[axis] === "wrap")
-      result[axis] = wrappedDisplacement(a[axis]!, b[axis]!, difference, space[axis]!);
-  }
-  return result;
-}
-/**
- * Moves `from` by `by`. With a Space, movement stops at the first hard boundary it
- * reaches and wrap axes are normalized; the start must lie inside hard bounds.
- */
-export function relativePosition(
-  from: Position,
-  by: Position,
-  space?: NormalizedSpace,
-): Position {
-  const start = position(from);
-  const dim = dimension(start);
-  const delta = position(by, dim);
-  if (!space) return moveBy(start, delta, 1, dim);
-  return normalizePosition(moveWithinHardBoundary(start, delta, dim, space), space);
 }
 function moveBy(
   start: Position,
@@ -270,4 +187,90 @@ function moveWithinHardBoundary(
         : Math.max(-half, Math.min(half, result[axis]!));
   }
   return result;
+}
+
+export type ReadPosition = (value: Position, dimensions?: 2 | 3) => Position;
+
+/** Only the supplied framework recognizer can bypass plain-record validation. */
+export function bindSpace(isFrameworkPosition: (value: unknown) => boolean) {
+  function coordinateValues(value: Position): Record<string, unknown> {
+    if (isFrameworkPosition(value)) return { x: value.x, y: value.y, z: value.z };
+    return validateOptions(value, ["x", "y", "z"]);
+  }
+  function dimension(value: Position): 2 | 3 {
+    return coordinateValues(value).z === undefined ? 2 : 3;
+  }
+  function position(value: Position, dimensions?: 2 | 3): Position {
+    const values = coordinateValues(value);
+    const dim = values.z === undefined ? 2 : 3;
+    if (dimensions !== undefined && dim !== dimensions)
+      throw new TypeError("Position dimensions disagree.");
+    const result: { x: number; y: number; z?: number } = {
+      x: finite(values.x),
+      y: finite(values.y),
+    };
+    if (dim === 3) result.z = finite(values.z);
+    return result;
+  }
+
+  /** Normalizes a position into Space; throws when a hard-boundary coordinate lies outside. */
+  function normalizePosition(value: Position, space: NormalizedSpace): Position {
+    const normalized = tryNormalizePosition(value, space);
+    if (normalized === undefined) throw new RangeError("Position outside hard boundary.");
+    return normalized;
+  }
+  /** Wraps wrap-boundary axes; returns undefined when a hard-boundary coordinate lies outside. */
+  function tryNormalizePosition(value: Position, space: NormalizedSpace): Position | undefined {
+    const input = position(value, space.dimensions);
+    const output = { ...input };
+    for (const axis of axes.slice(0, space.dimensions)) {
+      const coordinate = input[axis]!;
+      const extent = space[axis]!;
+      if (space.boundary[axis] === "wrap") {
+        output[axis] = finite(wrap(coordinate, extent));
+        continue;
+      }
+      if (coordinate < -extent / 2 || coordinate > extent / 2) return undefined;
+    }
+    return output;
+  }
+
+  function displacement(
+    from: Position,
+    to: Position,
+    space?: NormalizedSpace,
+  ): Position {
+    const dim = dimension(from);
+    const a = position(from, dim);
+    const b = position(to, dim);
+    const result = {
+      x: b.x - a.x,
+      y: b.y - a.y,
+      ...(dim === 3 ? { z: b.z! - a.z! } : {}),
+    };
+    for (const axis of axes.slice(0, dim)) {
+      // Keep rejecting an unrepresentable raw displacement, even on wrap axes.
+      const difference = finite(result[axis]);
+      if (space?.boundary[axis] === "wrap")
+        result[axis] = wrappedDisplacement(a[axis]!, b[axis]!, difference, space[axis]!);
+    }
+    return result;
+  }
+  /**
+   * Moves `from` by `by`. With a Space, movement stops at the first hard boundary it
+   * reaches and wrap axes are normalized; the start must lie inside hard bounds.
+   */
+  function relativePosition(
+    from: Position,
+    by: Position,
+    space?: NormalizedSpace,
+  ): Position {
+    const start = position(from);
+    const dim = dimension(start);
+    const delta = position(by, dim);
+    if (!space) return moveBy(start, delta, 1, dim);
+    return normalizePosition(moveWithinHardBoundary(start, delta, dim, space), space);
+  }
+
+  return { position, dimension, normalizePosition, tryNormalizePosition, displacement, relativePosition };
 }

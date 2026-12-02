@@ -1,5 +1,5 @@
-import { frameworkOwner, frameworkRecord } from "../../agent/lifecycle.ts";
-import { validateOptions } from "../../agent/state.ts";
+import { frameworkOwner, frameworkRecord } from "../lifecycle.ts";
+import { validateOptions } from "../state.ts";
 import type { World } from "../world.ts";
 import type { ActivationContext, ActivationOptions, ActivationSource, SelectionOptions, WorldMember } from "./types.ts";
 export type { ActivationContext, ActivationOptions, ActivationSource, SelectionOptions, WorldMember } from "./types.ts";

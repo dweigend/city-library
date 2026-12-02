@@ -1,9 +1,4 @@
 import { frameworkRecord } from "./lifecycle.ts";
-/** Framework member names that Agent model state must not define. */
-export const reservedAgentKeys = new Set([
-  "id", "alive", "world", "x", "y", "z", "heading", "pitch", "roll", "copy", "delete",
-  "move", "rotate", "distanceTo", "directionTo", "neighbors", "canMove", "gradient",
-]);
 /** Own string-keyed data descriptors; symbol keys and accessors reject. */
 function dataEntries(value: object): [string, PropertyDescriptor][] {
   return Reflect.ownKeys(value).map((key) => {
@@ -33,10 +28,6 @@ export function validateOptions(value: unknown, keys: readonly string[]): Record
     result[key] = descriptor.value;
   }
   return result;
-}
-/** Detached copy of Agent model state; rejects reserved Agent member names. */
-export function cloneState<S extends object>(state: S): S {
-  return cloneModelState(state, reservedAgentKeys, "Agent");
 }
 /** Shared supported-value copying; each domain supplies its own reserved root names. */
 export function cloneModelState<S extends object>(state: S, reserved: ReadonlySet<string>, domain: string): S {
