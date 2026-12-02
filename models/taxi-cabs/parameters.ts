@@ -15,7 +15,7 @@ export type TaxiParameters = Record<DemandKey, number> & {
   eachTickCost: number;
 };
 export const inputs: Inputs<TaxiParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   taxicabCount: { kind: "number", default: 25, min: 1, max: 50, integer: true },
   lengthOfGreenLight: {
     kind: "number",

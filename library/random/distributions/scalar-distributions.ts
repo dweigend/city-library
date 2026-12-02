@@ -35,12 +35,25 @@ export function triangularDraw(options: unknown, draw: () => number): number {
     ? min + width * Math.sqrt(uniform * split)
     : max - width * Math.sqrt((1 - uniform) * (1 - split));
   if (!Number.isFinite(result)) throw new RangeError("Triangular result must be finite.");
-  return result;
+  return Math.max(min, Math.min(max, result));
 }
 
 const rejectionLimit = 1_000_000;
 // Fast acceptance bound from the Marsaglia–Tsang gamma sampler.
 const squeezeCoefficient = 0.0331;
+const smallestNormalNumber = 2 ** -1022;
+
+function scaleGamma(shape: number, rate: number, d: number, volume: number, boostUniform: number): number {
+  const scaled = d * volume / rate;
+  const boost = shape < 1 ? Math.pow(boostUniform, 1 / shape) : 1;
+  if (Number.isFinite(scaled) && boost >= smallestNormalNumber) return scaled * boost;
+  if (boostUniform === 0) return 0;
+  const boosted = d * volume * boost;
+  if (Number.isFinite(boosted) && boosted >= smallestNormalNumber && boost >= smallestNormalNumber) return boosted / rate;
+  // The unboosted quotient can overflow even when the final draw is finite.
+  const logBoost = shape < 1 ? Math.log(boostUniform) / shape : 0;
+  return Math.exp(Math.log(d) + Math.log(volume) - Math.log(rate) + logBoost);
+}
 
 /** Marsaglia and Tsang (2000); standard-profile shape boosting below one. */
 export function gammaDraw(options: unknown, draw: () => number, gaussian: () => number): number {
@@ -60,8 +73,7 @@ export function gammaDraw(options: unknown, draw: () => number, gaussian: () => 
     const square = normal * normal;
     if (uniform >= 1 - squeezeCoefficient * square * square &&
         Math.log(uniform) >= square / 2 + d * (1 - volume + Math.log(volume))) continue;
-    let result = d * volume / rate;
-    if (shape < 1) result *= Math.pow(draw(), 1 / shape);
+    const result = scaleGamma(shape, rate, d, volume, shape < 1 ? draw() : 1);
     if (!Number.isFinite(result)) throw new RangeError("Gamma result must be finite.");
     return result;
   }

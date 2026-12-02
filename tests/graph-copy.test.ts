@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test, describe } from "bun:test";
 import { Agent, Graph, Random, World } from "city-library";
 import { frameworkRecord } from "../library/agent/lifecycle.ts";
 
@@ -116,14 +116,15 @@ test("final liveness validation catches foreign deletion from a later reflection
     expect(first.alive).toBe(true); expect(last.alive).toBe(true);
     source.delete();
   }
-  // Non-Agent framework nodes have no Graph deletion hook; a late external
-  // deletion must still be detected before any target owner is published.
+  // The external edge is a node of the source graph. The copy guard must
+  // reject its deletion before either graph changes.
   const outer = Graph.create(), x = outer.nodes.add({}), y = outer.nodes.add({});
   const external = outer.edges.add({ from: x, to: y });
   const source = Graph.create<object, { data: object }>({ edgeState: { data: {} } });
   source.nodes.add(external); const other = source.nodes.add({});
   source.edges.add({ from: external, to: other }).data = new Proxy({}, { ownKeys() { external.delete(); return []; } });
-  expect(() => source.copy()).toThrow(TypeError);
+  expect(() => source.copy()).toThrow("Graph structure cannot change during collection iteration.");
+  expect(external.alive).toBe(true);
   expect(source.nodes.size).toBe(2); expect(source.edges.size).toBe(1);
 });
 
@@ -196,4 +197,219 @@ test("a large generated edge batch copies through the owner without public add s
   expect(current[0]!).not.toBe(edges[0]); expect(current[0]!.key).toBe("0");
   expect(copied.distances({ from: nodes.at(-1)! }).get(nodes[0]!)).toBe(29999);
   copied.delete(); expect(source.edges.size).toBe(29999);
+});
+
+describe("detached graph contracts", () => {
+  test("closed options and state validation precede duplicate return without getters", () => {
+    let calls = 0;
+    expect(() => Graph.create({ get parallel() { calls += 1; return true; } })).toThrow();
+    expect(calls).toBe(0);
+    for (const edgeState of [null, undefined, [], new Date(), { id: "reserved" }, { tie: "reserved" }, { tieMode: "fixed" }]) {
+      expect(() => Graph.create({ edgeState } as never)).toThrow();
+    }
+    const graph = Graph.create<object, { weight: number }>({ edgeState: { weight: 1 } });
+    const a = graph.nodes.add({}); const b = graph.nodes.add({});
+    const edge = graph.edges.add({ from: a, to: b });
+    for (const options of [
+      { from: a, to: b, state: { weight: NaN } },
+      { from: a, to: b, state: { id: "reserved" } },
+      { from: a, to: b, path: [] },
+      { from: a, to: b, directed: 0 },
+      { from: a, to: b, get state() { calls += 1; return { weight: 2 }; } },
+    ]) expect(() => graph.edges.add(options as never)).toThrow();
+    expect(calls).toBe(0);
+    expect(graph.edges.size).toBe(1);
+    expect(edge.weight).toBe(1);
+  });
+
+  test("edge state keeps cyclic aliases, independent defaults and framework identities", () => {
+    const value: { nest: { value: number }; self?: unknown; alias?: unknown } = { nest: { value: 1 } };
+    value.self = value; value.alias = value.nest;
+    const graph = Graph.create<object, typeof value>({ edgeState: value });
+    const a = graph.nodes.add({}); const b = graph.nodes.add({}); const c = graph.nodes.add({});
+    const first = graph.edges.add({ from: a, to: b });
+    const second = graph.edges.add({ from: b, to: c });
+    // A copied state root becomes the Edge object, retaining its internal root cycles.
+    expect(first.self).toBe(first);
+    expect(first.alias).toBe(first.nest);
+    expect(second.nest).not.toBe(first.nest);
+    first.nest.value = 8;
+    expect(value.nest.value).toBe(1);
+    expect(second.nest.value).toBe(1);
+    const holder = Agent.create({ graph, first });
+    expect(holder.copy().graph).toBe(graph);
+    first.delete();
+    expect(() => holder.copy()).toThrow();
+  });
+
+  test("active collection guards reject both kinds of structural mutation and release", () => {
+    const graph = Graph.create();
+    const a = graph.nodes.add({}); const b = graph.nodes.add({});
+    const edge = graph.edges.add({ from: a, to: b });
+    const iterator = graph.nodes[Symbol.iterator]();
+    expect(iterator.next().value).toBe(a);
+    expect(graph.nodes.add(a)).toBe(a);
+    expect(graph.edges.add({ from: b, to: a })).toBe(edge);
+    expect(() => edge.delete()).toThrow();
+    expect(() => graph.delete()).toThrow();
+    expect(() => graph.nodes.delete(b)).toThrow();
+    expect(edge.alive).toBe(true);
+    iterator.return?.();
+    edge.delete();
+    expect(edge.alive).toBe(false);
+    const edgeIterator = graph.edges[Symbol.iterator]();
+    expect(edgeIterator.next().done).toBe(true);
+    graph.nodes.delete(b);
+    expect(graph.nodes.size).toBe(1);
+    for (const _node of graph.nodes) break;
+    graph.nodes.add({});
+    expect(graph.nodes.size).toBe(2);
+  });
+
+  test("Agent deletion preflights every graph before World detach or cleanup", () => {
+    const world = World.create();
+    const agent = world.add(Agent.create({ name: "deleted" }));
+    const other = world.add(Agent.create({ name: "survivor" }));
+    const first = Graph.create();
+    const second = Graph.create();
+    for (const graph of [first, second]) {
+      graph.nodes.add(agent);
+      graph.nodes.add(other);
+    }
+    const original = first.edges.add({ from: agent, to: other });
+    const blocked = second.edges.add({ from: agent, to: other });
+    const retainedNode = first.nodes.add({ name: "retained" });
+    const retained = first.edges.add({ from: other, to: retainedNode });
+
+    const iterator = second.edges[Symbol.iterator]();
+    expect(iterator.next().value).toBe(blocked);
+    try {
+      expect(() => agent.delete()).toThrow("Graph structure cannot change during collection iteration.");
+      expect(agent.alive).toBe(true);
+      expect(agent.world).toBe(world);
+      expect(participants(agent)).toBe(2);
+      expect([...first.edges]).toEqual([original, retained]);
+      expect([...second.edges]).toEqual([blocked]);
+    } finally {
+      iterator.return?.();
+    }
+
+    original.delete();
+    const replacement = first.edges.add({ from: agent, to: retainedNode });
+    const downstream = Graph.create();
+    downstream.nodes.add(replacement);
+    downstream.nodes.add(other);
+    const dependent = downstream.edges.add({ from: replacement, to: other });
+    agent.delete();
+
+    expect(agent.alive).toBe(false);
+    expect(agent.world).toBeUndefined();
+    expect([...world.agents]).toEqual([other]);
+    expect(participants(agent)).toBe(0);
+    expect(participants(replacement)).toBe(0);
+    expect([original.alive, replacement.alive, dependent.alive, blocked.alive]).toEqual([false, false, false, false]);
+    expect([...first.nodes]).toEqual([other, retainedNode]);
+    expect([...first.edges]).toEqual([retained]);
+    expect([...second.nodes]).toEqual([other]);
+    expect([...second.edges]).toEqual([]);
+    expect([...downstream.nodes]).toEqual([other]);
+    expect([...downstream.edges]).toEqual([]);
+  });
+
+  test("node removal unregisters lifecycle participation and leaves other graphs alone", () => {
+    const agent = Agent.create(); const other = Agent.create();
+    const first = Graph.create(); const second = Graph.create();
+    first.nodes.add(agent); first.nodes.add(other); second.nodes.add(agent);
+    first.nodes.delete(agent);
+    const iterator = first.nodes[Symbol.iterator](); iterator.next();
+    agent.delete();
+    expect(second.hasNode(agent)).toBe(false);
+    iterator.return?.();
+  });
+
+  test("direction queries preserve insertion, loops once and frozen snapshots", () => {
+    const graph = Graph.create({ parallel: true, selfLoops: true });
+    const a = graph.nodes.add({}); const b = graph.nodes.add({}); const c = graph.nodes.add({});
+    const inward = graph.edges.add({ from: b, to: a, directed: true });
+    const outward = graph.edges.add({ from: a, to: c, directed: true });
+    const loop = graph.edges.add({ from: a, to: a, directed: true });
+    graph.edges.add({ from: b, to: a });
+    expect(graph.neighbors(a)).toEqual([c, a, b]);
+    expect(graph.neighbors(a, { direction: "in" })).toEqual([b, a]);
+    expect(graph.edges.between(a, a, { direction: "all" })).toEqual([loop]);
+    const snapshot = graph.edges.between(a, b, { direction: "all" });
+    expect(Object.isFrozen(snapshot)).toBe(true);
+    inward.delete();
+    expect(snapshot).toHaveLength(2);
+    expect(graph.edges.has(inward)).toBe(false);
+    expect(graph.hasEdge({}, b)).toBe(false);
+    expect(() => graph.neighbors({})).toThrow();
+    expect(() => graph.neighbors(a, { direction: null } as never)).toThrow();
+    expect(outward.alive).toBe(true);
+  });
+
+  test("incident queries and node deletion preserve mixed-edge order after reinsertion", () => {
+    const graph = Graph.create<{ name: string }>({ parallel: true, selfLoops: true });
+    const center = graph.nodes.add({ name: "center" });
+    const first = graph.nodes.add({ name: "first" });
+    const second = graph.nodes.add({ name: "second" });
+    const inbound = graph.edges.add({ from: first, to: center, directed: true });
+    const retained = graph.edges.add({ from: first, to: second });
+    const outbound = graph.edges.add({ from: center, to: second, directed: true });
+    const loop = graph.edges.add({ from: center, to: center, directed: true });
+    const undirected = graph.edges.add({ from: first, to: center });
+    const reverse = graph.edges.add({ from: center, to: first, directed: true });
+
+    expect(graph.neighbors(center)).toEqual([second, center, first]);
+    expect(graph.neighbors(center, { direction: "in" })).toEqual([first, center]);
+    expect(graph.neighbors(center, { direction: "all" })).toEqual([first, second, center]);
+    expect(graph.edges.between(center, first)).toEqual([undirected, reverse]);
+    expect(graph.edges.between(center, first, { direction: "in" })).toEqual([inbound, undirected]);
+    expect(graph.edges.between(first, center, { direction: "all" })).toEqual([inbound, undirected, reverse]);
+    for (const direction of ["out", "in", "all"] as const) {
+      expect(graph.edges.between(center, center, { direction })).toEqual([loop]);
+    }
+    expect(graph.hasEdge(center, center)).toBe(true);
+    expect(graph.hasEdge(center, second)).toBe(true);
+    expect(graph.hasEdge(second, center)).toBe(false);
+
+    const oldNeighbors = graph.neighbors(center, { direction: "all" });
+    const oldEdges = graph.edges.between(center, first, { direction: "all" });
+    inbound.delete();
+    const reinserted = graph.edges.add({ from: first, to: center, directed: true });
+    expect(graph.edges.between(center, first, { direction: "all" })).toEqual([undirected, reverse, reinserted]);
+    expect(graph.neighbors(center, { direction: "all" })).toEqual([second, center, first]);
+
+    graph.nodes.delete(center);
+    expect([...graph.nodes]).toEqual([first, second]);
+    expect([...graph.edges]).toEqual([retained]);
+    expect([outbound, loop, undirected, reverse, reinserted].every(edge => !edge.alive)).toBe(true);
+    expect(graph.neighbors(first, { direction: "all" })).toEqual([second]);
+    expect(graph.edges.between(first, center, { direction: "all" })).toEqual([]);
+    expect(graph.hasEdge(first, center)).toBe(false);
+    expect(Object.isFrozen(oldNeighbors)).toBe(true);
+    expect(Object.isFrozen(oldEdges)).toBe(true);
+    expect(oldNeighbors).toEqual([first, second, center]);
+    expect(oldEdges).toEqual([inbound, undirected, reverse]);
+
+    graph.nodes.add(center);
+    expect(graph.neighbors(center)).toEqual([]);
+    const restored = graph.edges.add({ from: center, to: first });
+    expect([...graph.nodes]).toEqual([first, second, center]);
+    expect([...graph.edges]).toEqual([retained, restored]);
+    expect(graph.hasEdge(first, center)).toBe(true);
+    expect(graph.hasEdge(center, first)).toBe(true);
+  });
+
+  test("parallel key allocation is monotonic and rejected insertions consume no key", () => {
+    const graph = Graph.create({ parallel: true }); const a = graph.nodes.add({}); const b = graph.nodes.add({});
+    graph.edges.add({ from: a, to: b, key: "0" });
+    graph.edges.add({ from: a, to: b, key: "2" });
+    expect(() => graph.edges.add({ from: a, to: b, state: { weight: Infinity } })).toThrow();
+    const one = graph.edges.add({ from: a, to: b }); expect(one.key).toBe("1");
+    one.delete();
+    expect(graph.edges.add({ from: a, to: b }).key).toBe("3");
+    graph.delete({ edgesOnly: true });
+    expect(graph.edges.add({ from: a, to: b }).key).toBe("4");
+  });
 });

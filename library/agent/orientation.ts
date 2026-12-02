@@ -4,6 +4,13 @@ import { finite, type Orientation, type Position } from "../geometry/space.ts";
 type Vector3 = [number, number, number];
 type RotationAxis = "x" | "y" | "z";
 
+export interface OrientationFrame {
+  rotate(angle: number, axis: RotationAxis): void;
+  read(): Orientation;
+  forward(): Position;
+  copy(): OrientationFrame;
+}
+
 /** At or below this |cos(pitch)| the forward vector counts as vertical. */
 const gimbalLockTolerance = 1e-12;
 
@@ -41,11 +48,18 @@ function normalizeSignedDegrees(angle: number): number {
  * heading about z, then pitch about x and roll about y; XY frames support
  * only heading. `rotate` turns the current frame about one local axis.
  */
-export function basis(orientation: Partial<Orientation>, dimensions: 2 | 3) {
-  let right: Vector3 = [1, 0, 0];
-  let forward: Vector3 = [0, 1, 0];
-  let up: Vector3 = [0, 0, 1];
+export function basis(orientation: Partial<Orientation>, dimensions: 2 | 3): OrientationFrame {
+  const frame = orientationFrame(dimensions, [1, 0, 0], [0, 1, 0], [0, 0, 1]);
+  frame.rotate(orientation.heading ?? 0, "z");
+  if (dimensions === 3) {
+    frame.rotate(orientation.pitch ?? 0, "x");
+    frame.rotate(orientation.roll ?? 0, "y");
+  } else if (orientation.pitch !== undefined || orientation.roll !== undefined)
+    throw new TypeError("XY has no pitch or roll.");
+  return frame;
+}
 
+function orientationFrame(dimensions: 2 | 3, right: Vector3, forward: Vector3, up: Vector3): OrientationFrame {
   function rotate(angle: number, axis: RotationAxis) {
     finite(angle);
     if (dimensions === 2 && axis !== "z")
@@ -77,13 +91,6 @@ export function basis(orientation: Partial<Orientation>, dimensions: 2 | 3) {
     right = unit(cross(forward, up));
   }
 
-  rotate(orientation.heading ?? 0, "z");
-  if (dimensions === 3) {
-    rotate(orientation.pitch ?? 0, "x");
-    rotate(orientation.roll ?? 0, "y");
-  } else if (orientation.pitch !== undefined || orientation.roll !== undefined)
-    throw new TypeError("XY has no pitch or roll.");
-
   function read(): Orientation {
     const pitch = Math.asin(Math.max(-1, Math.min(1, forward[2])));
     const vertical = Math.abs(Math.cos(pitch)) <= gimbalLockTolerance;
@@ -108,5 +115,10 @@ export function basis(orientation: Partial<Orientation>, dimensions: 2 | 3) {
     return { x: forward[0], y: forward[1], z: forward[2] };
   }
 
-  return { rotate, read, forward: forwardDirection };
+  return {
+    rotate,
+    read,
+    forward: forwardDirection,
+    copy: () => orientationFrame(dimensions, [...right], [...forward], [...up]),
+  };
 }

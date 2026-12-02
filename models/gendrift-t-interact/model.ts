@@ -13,7 +13,7 @@ export const inputs: Inputs<Parameters> = {
     kind: "number",
     default: 1,
     integer: true,
-    min: -2147483648,
+    min: 0,
     max: 4294967295,
   },
   agentCount: { kind: "number", default: 300, min: 1, max: 1000, integer: true },

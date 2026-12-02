@@ -1,3 +1,5 @@
+import { coordinateUnit, roundedRatio } from "../binary64.ts";
+import { point } from "./predicates.ts";
 import type { PlanarGeometry, PlanarPolygon, PlanarXY } from "./types.ts";
 import { array, field, polygon, record, xy } from "./validation.ts";
 
@@ -64,26 +66,37 @@ export function readShape(value: unknown): PlanarPolygonShape {
   return Object.freeze({ type: "MultiPolygon", coordinates: Object.freeze(polygons.map(shape => shape.coordinates)) });
 }
 
-/** Translation before products avoids cancellation from a distant coordinate origin. */
-export function signedRingArea(ring: readonly PlanarXY[]): number {
-  const origin = ring[0]!;
-  let sum = 0;
-  for (let index = 1; index < ring.length - 1; index++) {
-    const first = ring[index]!;
-    const second = ring[index + 1]!;
-    sum += (first[0] - origin[0]) * (second[1] - origin[1]) -
-      (first[1] - origin[1]) * (second[0] - origin[0]);
+/** Exact twice-area in squared binary64 coordinate units. */
+export function signedTwiceArea(ring: readonly PlanarXY[]): bigint {
+  let sum = 0n;
+  let first = point(...ring[0]!);
+  for (let index = 1; index < ring.length; index++) {
+    const second = point(...ring[index]!);
+    sum += first.exactX * second.exactY - first.exactY * second.exactX;
+    first = second;
   }
-  return sum / 2;
+  return sum;
+}
+
+function absolute(value: bigint): bigint {
+  return value < 0n ? -value : value;
 }
 
 /** Positive shell area minus hole areas, independent of winding. */
-export function polygonArea(shape: PlanarPolygon): number {
-  const shellArea = Math.abs(signedRingArea(shape.coordinates[0]!));
-  const holeArea = shape.coordinates.slice(1).reduce((sum, ring) => sum + Math.abs(signedRingArea(ring)), 0);
-  const area = shellArea - holeArea;
+export function polygonTwiceArea(coordinates: PlanarPolygon["coordinates"]): bigint {
+  const [shell, ...holes] = coordinates;
+  return holes.reduce((area, hole) => area - absolute(signedTwiceArea(hole)), absolute(signedTwiceArea(shell!)));
+}
+
+const twiceAreaUnit = 2n * coordinateUnit * coordinateUnit;
+export function roundedArea(twiceArea: bigint): number {
+  const area = roundedRatio(twiceArea, twiceAreaUnit);
   if (!Number.isFinite(area) || area <= 0) {
     throw new RangeError("Polygon area cannot be represented as positive finite binary64.");
   }
   return area;
+}
+
+export function polygonArea(shape: PlanarPolygon): number {
+  return roundedArea(polygonTwiceArea(shape.coordinates));
 }

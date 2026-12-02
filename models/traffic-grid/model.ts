@@ -2,7 +2,7 @@
 import { Agent, Grid, Random, World, run } from "city-library";
 import type { Field, Position } from "city-library";
 import type { Definition, Inputs } from "../definition.ts";
-import { parseParameters, validateStepCount } from "../parameters.ts";
+import { parseParameters, updateParameters, validateStepCount } from "../parameters.ts";
 
 export interface TrafficParameters {
   seed: number;
@@ -16,7 +16,7 @@ export interface TrafficParameters {
   power: boolean;
 }
 export const inputs: Inputs<TrafficParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   gridSizeX: { kind: "number", default: 5, min: 1, max: 9, integer: true },
   gridSizeY: { kind: "number", default: 5, min: 1, max: 9, integer: true },
   carCount: { kind: "number", default: 200, min: 1, max: 400, integer: true },
@@ -161,13 +161,9 @@ export function create(options: Partial<TrafficParameters> = {}) {
   }
 
   function setupSignals() {
+    updateCurrent();
     for (const field of shuffled(intersections)) setSignalColors(field);
     grid.fieldAt({ x: current.x - 1, y: current.y + 1 })!.label = "current";
-    settings = parseParameters(inputs, {
-      ...settings,
-      currentPhase: current.phase,
-      currentAuto: current.auto,
-    });
   }
 
   function recordData(car: Car) {
@@ -297,16 +293,9 @@ export function create(options: Partial<TrafficParameters> = {}) {
     setSignalColors(current);
   }
   function setParameters(values: Partial<TrafficParameters>) {
-    if (
-      Reflect.ownKeys(values).some((key) =>
-        ["seed", "gridSizeX", "gridSizeY", "carCount"].includes(String(key)),
-      )
-    ) {
-      throw new TypeError(
-        "Seed, grid dimensions and population are setup-only.",
-      );
-    }
-    settings = parseParameters(inputs, { ...settings, ...values });
+    settings = updateParameters(inputs, settings, values, [
+      "speedLimit", "ticksPerCycle", "currentPhase", "currentAuto", "power",
+    ]);
   }
   function snapshot() {
     return {

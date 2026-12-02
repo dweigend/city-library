@@ -1,3 +1,4 @@
+import { coordinateUnit, exactInteger, roundedRatio } from "./binary64.ts";
 import { frameworkRecord } from "../agent/lifecycle.ts";
 import { validateOptions } from "../agent/state.ts";
 export interface Position {
@@ -126,8 +127,15 @@ export function isEqualSpace(a: NormalizedSpace, b: NormalizedSpace): boolean {
 export function wrap(value: number, extent: number): number {
   let result = value % extent;
   const half = extent / 2;
-  if (result < -half) result += extent;
-  else if (result >= half) result -= extent;
+  if (half * 2 === extent) {
+    if (result < -half) result += extent;
+    else if (result >= half) result -= extent;
+  } else {
+    // An inexact half only occurs near the subnormal range, where doubling is exact.
+    const doubledRemainder = result * 2;
+    if (doubledRemainder < -extent) result += extent;
+    else if (doubledRemainder >= extent) result -= extent;
+  }
   return Object.is(result, -0) ? 0 : result;
 }
 /** Normalizes a position into Space; throws when a hard-boundary coordinate lies outside. */
@@ -151,6 +159,33 @@ export function tryNormalizePosition(value: Position, space: NormalizedSpace): P
   }
   return output;
 }
+/** Reduce the exact difference when subtraction would discard coordinate bits. */
+function wrappedDisplacement(from: number, to: number, difference: number, extent: number): number {
+  const half = extent / 2;
+  if (half * 2 === extent) {
+    const magnitude = Math.abs(difference);
+    // A rounded difference strictly inside the seam needs no reduction.
+    if (magnitude < half) return difference === 0 ? 0 : difference;
+
+    const toHasLargerMagnitude = Math.abs(to) >= Math.abs(from);
+    const larger = toHasLargerMagnitude ? to : -from;
+    const smaller = toHasLargerMagnitude ? -from : to;
+    // FastTwoSum recovers the bits lost when computing to - from.
+    const error = smaller - (difference - larger);
+    if (error === 0) return wrap(difference, extent);
+    if (half < magnitude && magnitude < 1.5 * extent) {
+      // Sterbenz's lemma makes the single-period adjustment exact.
+      const reduced = difference > 0 ? difference - extent : difference + extent;
+      return reduced + error;
+    }
+  }
+
+  const period = exactInteger(extent);
+  let remainder = (exactInteger(to) - exactInteger(from)) % period;
+  if (2n * remainder < -period) remainder += period;
+  else if (2n * remainder >= period) remainder -= period;
+  return roundedRatio(remainder, coordinateUnit);
+}
 export function displacement(
   from: Position,
   to: Position,
@@ -165,9 +200,10 @@ export function displacement(
     ...(dim === 3 ? { z: b.z! - a.z! } : {}),
   };
   for (const axis of axes.slice(0, dim)) {
+    // Keep rejecting an unrepresentable raw displacement, even on wrap axes.
+    const difference = finite(result[axis]);
     if (space?.boundary[axis] === "wrap")
-      result[axis] = wrap(result[axis]!, space[axis]!);
-    finite(result[axis]);
+      result[axis] = wrappedDisplacement(a[axis]!, b[axis]!, difference, space[axis]!);
   }
   return result;
 }

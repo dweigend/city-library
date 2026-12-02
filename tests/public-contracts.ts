@@ -1,27 +1,43 @@
-const arguments_ = Bun.argv.slice(2);
-const targets = arguments_.includes("--targets");
-const city = arguments_.includes("--city");
-const quadLayouts = arguments_.includes("--quad-layouts");
-if (new Set(arguments_).size !== arguments_.length ||
-    arguments_.some(argument => !["--city", "--quad-layouts", "--targets"].includes(argument)) ||
-    (city && quadLayouts) || (quadLayouts && targets)) {
+const args = Bun.argv.slice(2);
+const targets = args.includes("--targets");
+const city = args.includes("--city");
+const quadLayouts = args.includes("--quad-layouts");
+if (new Set(args).size !== args.length ||
+    args.some(arg => !["--city", "--quad-layouts", "--targets"].includes(arg)) ||
+    (quadLayouts && (city || targets))) {
   throw new Error("Use --city, --quad-layouts, --targets or --city --targets.");
 }
 
 const patterns = targets
-  ? ["tests/targets/*/[0-9][0-9]-*.ts"]
-  : ["tests/public-contracts/*/[0-9][0-9]-*.ts", "tests/ui/*/[0-9][0-9]-*.ts"];
-const contracts = patterns.flatMap(pattern => [...new Bun.Glob(pattern).scanSync()]).sort();
-let executedCount = 0;
-for (const path of contracts) {
-  const group = path.split("/")[2];
-  if (city && group !== "city-simulation") continue;
-  if (quadLayouts && group !== "quad-layouts") continue;
-  executedCount += 1;
-  const child = Bun.spawn(["bun", path], { stdout: "inherit", stderr: "inherit" });
-  const exitCode = await child.exited;
-  if (exitCode !== 0) throw new Error(`Public contract failed: ${path} (exit ${exitCode}, signal ${child.signalCode ?? "none"})`);
-}
-console.log(`Public contracts passed (${contracts.filter(path => (!city || path.includes('/city-simulation/')) && (!quadLayouts || path.includes('/quad-layouts/'))).length} scripts).`);
+  ? [city ? "tests/targets/city-simulation/[0-9][0-9]-*.ts" : "tests/targets/*/[0-9][0-9]-*.ts"]
+  : ["tests/public-contracts/**/*.ts", "tests/ui/**/*.ts"];
+const scripts = patterns.flatMap(pattern => [...new Bun.Glob(pattern).scanSync()]).sort().filter(path => {
+  const name = path.split("/").at(-1)!;
+  // Shared fixtures, compile-only types and browser harnesses are not standalone scripts.
+  if (path.includes("/fixtures/") || /^(?:assertions|browser-harness|helpers?|types)\.ts$|(?:-types|\.(?:test|d))\.ts$/.test(name)) {
+    return false;
+  }
+  if (targets) return true;
+  if (city) return path === "tests/public-contracts/09-city-model-composition.ts";
+  if (quadLayouts) return path === "tests/public-contracts/06-planar-and-layouts.ts";
+  return true;
+});
+if (scripts.length === 0) throw new Error("No public contracts matched the requested capability.");
 
-if (executedCount === 0) throw new Error("No public contracts matched the requested capability.");
+const elapsed = (start: number) => `${((performance.now() - start) / 1000).toFixed(3)}s`;
+const start = performance.now();
+const failures: string[] = [];
+for (const path of scripts) {
+  const scriptStart = performance.now();
+  // Svelte session contracts exercise the client scheduler without mounting a browser.
+  const flags = path.startsWith("tests/ui/") ? ["--conditions=browser"] : [];
+  const child = Bun.spawn([process.execPath, ...flags, path], { stdout: "inherit", stderr: "inherit" });
+  const exitCode = await child.exited;
+  if (exitCode !== 0) failures.push(`${path} (exit ${exitCode}, signal ${child.signalCode ?? "none"})`);
+  console.log(`${exitCode === 0 ? "PASS" : "FAIL"} ${path} (${elapsed(scriptStart)})`);
+}
+console.log(`${scripts.length - failures.length}/${scripts.length} contracts passed in ${elapsed(start)}.`);
+if (failures.length > 0) {
+  console.error(failures.join("\n"));
+  process.exitCode = 1;
+}

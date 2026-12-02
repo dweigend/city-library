@@ -8,7 +8,7 @@ This reference defines how the City Library API should behave: inputs, results, 
 
 [Overview](README.md) · [API inventory](api-table.md)
 
-The `agent-loom` import paths are specification names. Their mapping to City Library package entries is unresolved; no package installation is available.
+Import the delivered headless API from the `city-library` package root.
 
 ## Contents
 
@@ -47,9 +47,9 @@ Domain-specific operations retain their own meaning: `random.reseed(seed)` selec
 
 ```ts
 import {
-  Agent, Grid, Graph, Input, Random, World, run, Agenda,
-  stats, geometry, studies, limits
-} from "agent-loom";
+  Agent, Grid, Graph, Random, World, run, Agenda,
+  stats, geometry, studies, storage,
+} from "city-library";
 ```
 
 | Type | Meaning |
@@ -61,7 +61,9 @@ import {
 
 **Behavior and errors**
 
-These are target runtime exports. Optional `storage` is loaded separately; its module specifier is agent-loom/storage. `Position`, `Vector`, `Component`, `Space`, `Tick`, `Agent<S>`, `Field<F>`, `Graph<N,E>`, `Edge<N,E>` and `Route<N,E>` are also usable as public TypeScript types. `Agent`/field/edge custom properties remain directly typed; collections and explicit query sources preserve those types.
+The root exports `storage.history` and the serial study operations. `Position`, `Vector`, `Space`, `Tick`, `Agent<S>`, `Field<F>`, `Graph<N,E>` and `Edge<N,E>` are public TypeScript types. Custom state properties remain directly typed, and collections and explicit query sources preserve those types.
+
+**Target:** headless `Input`, `limits`, the shared `Component` and `Route` types, and separate storage and Node worker subpaths. `city-library/storage` and `city-library/studies/node` denote target subpaths whose package mappings remain open. The package currently exposes only the root entry.
 
 <a id="space-type"></a>
 
@@ -69,7 +71,8 @@ These are target runtime exports. Optional `storage` is loaded separately; its m
 
 ```ts
 type Vector = { readonly x?: number; readonly y?: number; readonly z?: number };
-type Component = Agent | Grid | Graph | Input | Agenda;
+// Target shared type. Input membership is a target.
+type Component = Agent | Grid | LayoutGrid | Graph | Input | Agenda;
 interface Space {
   readonly x: number;
   readonly y: number;
@@ -101,7 +104,7 @@ Agent, Field and Edge expose the supplied state as ordinary typed properties. Ch
 The library supplies logic, identity, spatial state and data access. It supplies no built-in appearance properties, drawing commands or presentation defaults. Names such as color, size, shape, label, hidden and selected are available as custom model data with no special library meaning. A custom radius or size affects a physical calculation only when the model explicitly uses it. External applications decide how to display any property and may use Input for constrained edits.
 
 ```ts
-import { Agent } from "agent-loom";
+import { Agent } from "city-library";
 
 const person = Agent.create({
   name: "Anna",
@@ -226,12 +229,12 @@ History sample fields and model measurement keys use the numeric name tick; supp
 ### Attach and detach
 
 ```ts
-world.add<T extends Component>(component: T): T
-world.add<T extends Component>(components: Iterable<T>): readonly T[]
-world.delete(component: Component | Iterable<Component>): void
+world.add<T extends WorldComponent>(component: T): T
+world.add<T extends WorldComponent>(components: Iterable<T>): readonly T[]
+world.delete(component: WorldComponent | Iterable<WorldComponent>): void
 ```
 
-Accept an `Agent`, `Grid`, `Graph`, `Input` or `Agenda`. Passing an array, set or other iterable performs batch attachment/detachment of its current members, not a subscription. Duplicate references in the batch are handled once; editing the local collection later does not update attachment.
+Accept an `Agent`, `Grid`, `LayoutGrid`, `Graph` or `Agenda`. `Input` attachment is a target. Passing an array, set or other iterable performs batch attachment/detachment of its current members, not a subscription. Duplicate references in the batch are handled once; editing the local collection later does not update attachment.
 
 | Input | Default / required value | Meaning |
 | --- | --- | --- |
@@ -239,9 +242,9 @@ Accept an `Agent`, `Grid`, `Graph`, `Input` or `Agenda`. Passing an array, set o
 
 **Result and effects:** Attachment does not initialize, relocate, reseed or activate objects. Validate the complete batch before changes; a foreign `World` or incompatible spatial object is an error. Future population additions require another explicit `world.add` call. Deleting missing local `World` membership is a no-op. Deleting `World` membership preserves component state, graph memberships and caller-owned collections. `Agent` deletion is a separate operation.
 
-When `world.space` exists, spatial `Agent`/`Grid` components must match `world.space.dimensions` and fit its extents when attached. Grid compatibility is checked per axis: when both boundaries are hard, the Grid extent may be smaller but must fit inside the World extent. If either boundary wraps an axis, both must wrap that axis and have equal extents there. Reject a hard/wrap mismatch or a differing wrapped extent before attachment. All Grid dimensions must match `world.space.dimensions`.
+When `world.space` exists, agents and regular grids must match `world.space.dimensions` and fit its extents when attached. Grid compatibility is checked per axis: when both boundaries are hard, the Grid extent may be smaller but must fit inside the World extent. If either boundary wraps an axis, both must wrap that axis and have equal extents there. Reject a hard/wrap mismatch or a differing wrapped extent before attachment. A layout-backed grid can attach to a 2D hard-boundary World if all its polygon vertices fit within World space.
 
-A World without space imposes neither a shared dimension nor spatial boundaries: grids retain their own spatial contexts, and XY and XYZ agents can be registered together. Attaching a Grid never creates or changes World space, and a World never resizes a Grid. Attaching a Graph does not attach its agent nodes to the World, convert ordinary nodes into agents or infer space from node coordinates. Attach any agent nodes separately when World membership is needed. Graph connectivity, pure analysis and Input binding do not require spatial context. Detachment removes the default World context without making the component unusable.
+A World without space imposes neither a shared dimension nor spatial boundaries: grids retain their own spatial contexts, and XY and XYZ agents can be registered together. Attaching a Grid never creates or changes World space, and a World never resizes a Grid. Attaching a Graph does not attach its agent nodes to the World, convert ordinary nodes into agents or infer space from node coordinates. Attach any agent nodes separately when World membership is needed. Graph connectivity and pure analysis do not require spatial context. Detachment removes the default World context without making the component unusable.
 
 <a id="execution"></a>
 
@@ -271,23 +274,24 @@ The [execution contract](#complete-membership) specifies inferred return-type re
 ### World membership and execution
 
 ```ts
+// WorldComponent is an internal type.
+type WorldComponent = Agent | Grid | LayoutGrid | Graph | Agenda;
 world.agents: readonly Agent[]
-world.grids: readonly Grid[]
+world.grids: readonly (Grid | LayoutGrid)[]
 world.graphs: readonly Graph[]
-world.inputs: readonly Input[]
 world.agendas: readonly Agenda[]
-world.add<T extends Component>(component: T): T
-world.add<T extends Component>(components: Iterable<T>): readonly T[]
-world.delete(component: Component | Iterable<Component>): void
+world.add<T extends WorldComponent>(component: T): T
+world.add<T extends WorldComponent>(components: Iterable<T>): readonly T[]
+world.delete(component: WorldComponent | Iterable<WorldComponent>): void
 run<R>(world: World, step: (() => R) &
   ([Extract<R, PromiseLike<unknown>>] extends [never] ? unknown : never), stepCount?: number): void
 ```
 
 **Behavior and errors**
 
-Component means Agent, Grid, Graph, Input or Agenda. Readonly collections are insertion-order snapshots of original references, not writable membership views. Batch attachment first consumes the finite iterable into a duplicate-free snapshot, validates all objects and dependencies, then attaches all or none. Iteration errors occur before changes. A single add returns that component; a batch returns the normalized snapshot. A component has at most one World owner. Reattachment to the same World is a no-op and does not reorder it. Graph nodes do not become World agents by graph attachment.
+Delivered membership includes Agent, regular Grid, LayoutGrid, Graph and Agenda. Readonly collections are insertion-order snapshots of the original references. Batch attachment first consumes the finite iterable into a duplicate-free snapshot, validates all objects and dependencies, then attaches all or none. Iteration errors occur before changes. A single add returns that component; a batch returns the normalized snapshot. A component has at most one World owner. Reattachment to the same World is a no-op and does not reorder it. Graph nodes do not become World agents by graph attachment.
 
-World deletion only detaches; it does not delete the component. Batch detachment has the same validation rule. A missing unowned component or component already absent from this World is a no-op; a component belonging to another World rejects. Input bindings are explicit dependencies: an attached Input cannot point to a framework component owned by a different World. Detaching one side is allowed because absence of ownership is compatible; moving that side into another World rejects until the dependency is removed.
+World deletion only detaches; it does not delete the component. Batch detachment has the same validation rule. A missing unowned component or component already absent from this World is a no-op; a component belonging to another World rejects.
 
 Ordinary graph nodes may be shared by identity; framework component nodes attached elsewhere reject when graph or node ownership is changed. Validate these constraints across the resulting complete batch, allowing related components to transfer together only after explicit detach. No graph operation silently transfers ownership.
 
@@ -296,6 +300,8 @@ Ordinary graph nodes may be shared by identity; framework component nodes attach
 Declared async functions reject before invocation; callable callbacks returning a Promise/thenable reject after invocation and before tick advancement. Type checking excludes a statically known Promise return; untyped host input still requires the runtime checks. Nonthenable return values are ignored. Each successful callback increases world.tick.value by 1, counting one completed model update in the default clock convention. Explicit fractional clock advances outside run do not represent additional completed callbacks. Exceptions stop immediately, retain earlier model effects and successful ticks, and do not increment the failed step.
 
 Reentrant run on the same World rejects; separate Worlds can run synchronously. No implicit event dispatch, activation, measuring, saving, rendering or wall-clock waiting occurs. Async work already started by a misdeclared callback cannot be cancelled or rolled back.
+
+**Target:** `world.inputs: readonly Input[]` and `Input` attachment. Input bindings are explicit dependencies: an attached Input cannot point to a framework component owned by a different World. Detaching one side is allowed because absence of ownership is compatible; moving that side into another World rejects until the dependency is removed.
 
 <a id="identity-observation-contracts"></a>
 
@@ -314,33 +320,55 @@ Loading issues fresh opaque framework IDs and preserves explicitly captured mode
 ### Activation order and compatibility
 
 ```ts
-type WorldMember = Agent | Field | Edge;
-type ActivationSource<T extends WorldMember> = T | readonly T[]
-  | { readonly kind: "agents" | "fields" | "edges"; readonly group?: string };
+type WorldMember = Agent | Field | LayoutField | Edge;
+type ActivationMembersByKind = {
+  agents: Agent;
+  fields: Field | LayoutField;
+  edges: Edge;
+};
+type ActivationSelector<K extends keyof ActivationMembersByKind> = {
+  readonly kind: K;
+  readonly group?: string;
+};
+type ActivationSelectorFor<T extends WorldMember> = {
+  [K in keyof ActivationMembersByKind]: ActivationMembersByKind[K] extends T ? ActivationSelector<K> : never;
+}[keyof ActivationMembersByKind];
+type ActivationSource<T extends WorldMember = WorldMember> = T | Iterable<T> | ActivationSelectorFor<T>;
 interface ActivationContext<T extends WorldMember> {
   readonly world: World; readonly self: T;
   readonly caller: WorldMember | undefined;
   die(): never;
 }
-world.activate<T extends WorldMember,R>(source: T, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): R | undefined
-world.activate<T extends WorldMember,R>(source: readonly T[] | { kind: "agents" | "fields" | "edges"; group?: string }, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): readonly (R | undefined)[]
-world.activate<T extends WorldMember,R>(source: ActivationSource<T>, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): R | undefined | readonly (R | undefined)[]
+type SelectionOptions = Pick<ActivationOptions, "caller" | "groups">;
+world.activate<T extends WorldMember, R>(source: T, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined
+world.activate<T extends WorldMember, R>(source: Iterable<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): readonly (R | undefined)[]
+world.activate<K extends keyof ActivationMembersByKind, R>(source: ActivationSelector<K>,
+  callback: (context: ActivationContext<ActivationMembersByKind[K]>) => R,
+  options?: ActivationOptions<ActivationMembersByKind[K]>): readonly (R | undefined)[]
+world.activate<T extends WorldMember, R>(source: T | Iterable<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined | readonly (R | undefined)[]
+world.activate<T extends WorldMember, R>(source: ActivationSource<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined | readonly (R | undefined)[]
+world.select<T extends WorldMember>(source: T | Iterable<T>, predicate: (context: ActivationContext<T>) => boolean,
+  options?: SelectionOptions): readonly T[]
+world.select<K extends keyof ActivationMembersByKind>(source: ActivationSelector<K>,
+  predicate: (context: ActivationContext<ActivationMembersByKind[K]>) => boolean,
+  options?: SelectionOptions): readonly ActivationMembersByKind[K][]
 world.select<T extends WorldMember>(source: ActivationSource<T>, predicate: (context: ActivationContext<T>) => boolean,
-  options?: { caller?: ActivationContext<WorldMember>; groups?: ReadonlyMap<WorldMember,string> }): readonly T[]
+  options?: SelectionOptions): readonly T[]
 ```
 
 **Behavior and errors**
 
 Default scripts use ordinary arrays, loops, filtering, Set and Map. Array iteration consumes no RNG and does not acquire external engine ask semantics. Explicit World activation supplies the optional synchronous scheduling/context capability; it does not change the model language or replace independently created components. The compatibility profile targets external engine 7.0.0; it does not promise bit-for-bit compatibility with later releases.
 
-Sources are ordinary data and original object references. An array captures unique membership in first-occurrence order; global-kind selectors resolve current live World membership at invocation. A graph attachment does not attach its nodes; only registered World agents qualify as agents, while fields and edges must belong to attached owned components. Live-selector creation itself performs no traversal or random draw; reuse the same plain selector to see later births/deaths. Filtering with native TS captures an ordinary array; no library Population wrapper exists.
+An iterable such as an array, set or generator is captured once, with duplicates removed in first-occurrence order. A kind selector reads current World membership at invocation. The `agents`, `fields` and `edges` selectors infer `Agent`, `Field | LayoutField` and `Edge` respectively. Use an iterable of typed members or a single typed member to retain model-specific properties in the callback. A graph attachment does not attach its nodes; only registered World agents qualify as agents, while fields and edges must belong to attached owned components. Live-selector creation itself performs no traversal or random draw; reuse the same plain selector to see later births/deaths. Filtering with native TS captures an ordinary array; no library Population wrapper exists.
 
-The additive ordinary schedules `fixed` and `priority` preserve the same activation frames and lifecycle. Fixed visits entry order without random draws. Priority evaluates a pure synchronous numeric `priority(member)` once for each living entry before actions; lower finite values run first, with entry order resolving ties. Dead captured entries are excluded before projection. Living ownership remains checked at visit, retaining partial failure behavior. Unknown option keys reject.
+The additive ordinary schedules `fixed` and `priority` preserve the same activation frames and lifecycle. Fixed visits entry order without random draws. Priority evaluates a pure synchronous numeric `priority(member)` once for each living entry before actions; lower finite values run first, with entry order resolving ties. Dead captured entries are excluded before projection. Living ownership remains checked at visit, retaining partial failure behavior. Both methods validate options, the callback and the caller context before consuming an iterable. Activation also validates the order and rejects the reserved `ids` and `groupOrder` options before capture.
 
-order defaults shuffle: capture and identity-deduplicate at entry, run a complete descending Fisher–Yates copy through world.random before any callback, and skip members dead before their visit. Living ownership is validated at visit after shuffling, preserving partial failure: earlier callbacks and draws remain when a later foreign member fails. A one-element array still has no shuffle draw, whereas a native single source has no traversal at all.
+By default, activation uses `order: "shuffle"`. It will capture and identity-deduplicate at entry, run a complete descending Fisher–Yates copy through world.random before any callback, and skip members dead before their visit. Living ownership is validated at visit after shuffling, preserving partial failure: earlier callbacks and draws remain when a later foreign member fails. A one-element array still has no shuffle draw, whereas a native single source has no traversal at all.
 
 Births during callbacks never join an invocation. select never shuffles: visit entry membership in deterministic source order, evaluate Boolean predicates on still-live members, retain original references still alive after true. Nonboolean (including death-unwound undefined) rejects without undoing earlier effects. A predicate may deliberately mutate/draw, so select with a callback is not automatically a pure query.
 
@@ -348,7 +376,7 @@ The undelivered interleaved activation target requires a separately specified ra
 
 Captured/field sources filter dead values while prefetching; tree-like global-agent/edge/group sources defer that dead check until traversal. This prefetch timing is observable when callbacks draw or kill later members. A singleton direct member draws no traversal RNG. Delivered `activate` accepts the special global agents/fields selectors in nested calls, as both former methods (`activate` and `report`) did before they were merged. Whether the undelivered interleaved target limits them to observer calls is an [open decision](api-table.md#open-decisions). Declaration-ordered group selectors retain declaration provenance, never silently becoming a captured array.
 
-Core IDs are opaque strings and cannot supply native numeric ordering: for global agents/edges supply ids as a same-World identity-to-unique-nonnegative-safe-integer Map; group selectors use groups and groupOrder (distinct declared names) to recover model-owned role membership/order. Global field ordering needs coordinates only. Validate the complete mappings and ownership before drawing; absent required numeric IDs, unknown group names, duplicate IDs or a foreign map key reject. Captured arrays already retain their own order and may omit those maps.
+The interleaved target would need model-owned numeric IDs for global agents and edges, since core IDs are opaque strings. For that target, `ids` would map same-World identities to unique nonnegative safe integers, and `groups` and `groupOrder` would recover model-owned role membership and declaration order. Global field ordering needs coordinates only. Validate the complete mappings and ownership before drawing; absent required numeric IDs, unknown group names, duplicate IDs or a foreign map key reject. Captured arrays already retain their own order and may omit those maps.
 
 Imported versioned conversion metadata can provide these maps explicitly; no random or ID-allocation inference occurs.
 
@@ -768,7 +796,7 @@ graph.copy(options?: {
 }): Graph<N, E>
 type ReadonlyGraph<N extends object, E extends object> = Pick<Graph<N, E>,
   "hasNode" | "hasEdge" | "neighbors" | "traverse" | "reachable" |
-  "components" | "connected" | "bridges" | "articulations" |
+  "components" | "isConnected" | "bridges" | "articulations" |
   "route" | "distances" | "allDistances" | "routes" | "distanceSummary" |
   "analyze" | "triangles" | "clustering" | "communities" | "modularity" |
   "cliques" | "bipartition" | "matching" | "cycle" | "topological" |
@@ -904,19 +932,23 @@ distanceSummary uses nonnegative costs and ordered distinct reachable pairs. dis
 ### Centrality and ranking
 
 ```ts
-graph.analyze(options: {
-  measure: "degree" | "closeness" | "betweenness" | "eigenvector" | "page-rank";
-  direction?: "out" | "in" | "all"; normalized?: boolean;
-  disconnected?: "reachable" | "discount";
-  cost?: (edge: Edge<N, E>) => number;
-  weight?: (edge: Edge<N, E>) => number;
-  damping?: number; tolerance?: number; maxIterationCount?: number
-}): ReadonlyMap<N, number>
+graph.analyze(options: AnalysisOptions<N, E>): ReadonlyMap<N, number>
+
+type AnalysisOptions<N extends object, E extends object> =
+  | { measure: "degree"; direction?: "out" | "in" | "all"; normalized?: boolean;
+      weight?: (edge: Edge<N, E>) => number }
+  | { measure: "closeness"; direction?: "out" | "in"; disconnected?: "reachable" | "discount";
+      cost?: (edge: Edge<N, E>) => number }
+  | { measure: "betweenness"; normalized?: boolean; cost?: (edge: Edge<N, E>) => number }
+  | { measure: "eigenvector"; weight?: (edge: Edge<N, E>) => number;
+      tolerance?: number; maxIterationCount?: number }
+  | { measure: "page-rank"; weight?: (edge: Edge<N, E>) => number;
+      damping?: number; tolerance?: number; maxIterationCount?: number }
 ```
 
 **Behavior and errors**
 
-This replaces the bounded analysis candidate with exact target behavior. All results are pure insertion-ordered maps containing every node. degree accepts parallel edges and loops; direction defaults out, undirected edges contribute one at each endpoint for all three directions and an undirected loop contributes two; directed loops count once in each in/out and twice in all. Unnormalized degree is incidence count, or incidence-weight sum when weight is supplied; finite nonnegative weights are evaluated once per edge. normalized defaults false and divides by max(1,n−1), intentionally allowing multigraph/loop scores above one. It rejects cost, disconnected, damping, tolerance and maxIterationCount.
+The delivered call accepts only the options shown for the selected measure. The result is a pure insertion-ordered map containing every node. degree accepts parallel edges and loops; direction defaults out, undirected edges contribute one at each endpoint for all three directions and an undirected loop contributes two; directed loops count once in each in/out and twice in all. Unnormalized degree is incidence count, or incidence-weight sum when weight is supplied; finite nonnegative weights are evaluated once per edge. normalized defaults false and divides by max(1,n−1), intentionally allowing multigraph/loop scores above one. It rejects cost, disconnected, damping, tolerance and maxIterationCount.
 
 closeness permits direction out (default) or in, never all. It uses actual directed paths and optionally strictly positive cost; weight and iteration options reject. For r reachable other nodes and finite distance sum s, reachable returns r/s or 0 when r=0; discount multiplies by r/max(1,n−1). disconnected defaults reachable. normalized is rejected because the formula already normalizes by reachable count. Loops do not shorten a positive path; the cheapest parallel edge determines distance.
 
@@ -1263,7 +1295,7 @@ Read or assign the existing object's model properties directly. Adding or deleti
 ### Create and delete a connection
 
 ```ts
-graph.edges.add(options: { from: N; to: N; directed?: boolean; key?: string; state?: E; path?: readonly Position[] }): Edge<N, E>
+graph.edges.add(options: { from: N; to: N; directed?: boolean; key?: string; state?: E }): Edge<N, E>
 edge.delete(): void
 ```
 
@@ -1274,11 +1306,12 @@ Required endpoints are separate from optional edge settings.
 | `from / to` | Required admitted nodes | Read-only endpoint references. Self-edges require the explicit selfLoops creation option. |
 | `directed` | false | Read-only after creation. true allows travel from first to second only. |
 | `state` | `Graph`’s `edgeState` data | A direct data object containing the complete edge state. If supplied, it replaces the graph defaults rather than merging with them; it must match the graph’s edge-state type. Custom properties are directly read/write on the edge. Built-in names are reserved and conflicting keys are rejected. Scalar values initialize independently; nested values follow the [direct state copying contract](#complete-values). |
-| `path` | No path | Optional dimension-compatible immutable positions for spatial travel; no geometry required for connectivity. |
 
-**Result and effects:** By default, create one simple connection. Repeating same pair/direction returns the existing edge without overwriting state/`path`. Opposite directed edges may coexist. Undirected/directed overlap for the same pair is rejected in a simple graph; explicit parallel mode uses the [keyed edge contract](#graph-representations). `delete` is idempotent and preserves nodes. Edge id and graph are immutable identity/ownership reads; alive starts true and becomes false when the edge is deleted directly or through graph/node deletion. A deleted edge retains readable final custom state, endpoints, identity and graph reference.
+The target geometry contract adds `graph.edges.add({ from, to, path })` with optional immutable positions in the dimension of the positioned endpoints.
 
-Its library mutators reject, except repeated delete, which remains a no-op. Read `edge.directed`/`path`; mutate living model cost properties directly.
+**Result and effects:** By default, create one simple connection. Repeating same pair/direction returns the existing edge without overwriting state. Opposite directed edges may coexist. Undirected/directed overlap for the same pair is rejected in a simple graph; explicit parallel mode uses the [keyed edge contract](#graph-representations). `delete` is idempotent and preserves nodes. Edge id and graph are immutable identity/ownership reads; alive starts true and becomes false when the edge is deleted directly or through graph/node deletion. A deleted edge retains readable final custom state, endpoints, identity and graph reference.
+
+Its library mutators reject, except repeated delete, which remains a no-op. Mutate living model cost properties directly.
 
 <a id="edge-identity"></a>
 
@@ -1301,10 +1334,10 @@ edge.from: N
 edge.to: N
 edge.directed: boolean
 edge.key: string | undefined
-edge.path: readonly Position[] | undefined
+edge.path: undefined
 ```
 
-Read the stored endpoints, direction, graph-scoped optional key and path geometry. These creation properties are fixed; directly writable custom model properties use the shared supported-data contract.
+Read the fixed endpoints, direction and optional graph-scoped key. Delivered edges always return `undefined` for `path`. In the target geometry contract, `path` reads back the optional immutable coordinates supplied at creation. Directly writable custom model properties use the shared supported-data contract.
 
 <a id="edge-queries"></a>
 
@@ -1367,18 +1400,22 @@ These target rules preserve coupled-model motion in ordinary TypeScript. They do
 
 ### Create a generator
 
+**Delivered**
+
 ```ts
-Random.create(options?: { seed?: number | "random"; algorithm?: "mulberry32" | "mt-word-stream/1" }): Random
+Random.create(options?: { seed?: number; algorithm?: "mulberry32" }): Random
 ```
 
 `Random` is independently usable and may be explicitly passed to a `World`.
 
 | Input | Default / required value | Meaning |
 | --- | --- | --- |
-| `seed` | 1 | Mulberry signed/unsigned 32-bit integer normalized modulo 2³²; target MT profile signed 32-bit integer; or "random" for a fresh run seed. Read actual selected seed. |
-| `algorithm` | "mulberry32" | The mt-word-stream/1 profile preserves pinned versioned stream/distribution semantics; it does not change native TypeScript iteration. |
+| `seed` | 1 | Integer in [−2³¹, 2³²−1], normalized modulo 2³². Read the normalized value through `random.seed`. |
+| `algorithm` | "mulberry32" | The Mulberry32 stream profile. |
 
-**Result and effects:** Construction does not draw from an existing generator. Same algorithm revision, numeric seed and operation order reproduce the same sequence. Advanced in-place continuation is exposed through random.state and captured through supported storage codecs.
+**Result and effects:** Construction does not draw from an existing generator. Same algorithm revision, numeric seed and operation order reproduce the same sequence. Read or restore the continuation through `random.state`.
+
+**Target:** `seed: "random"` would obtain a fresh seed from host entropy. `algorithm: "mt-word-stream/1"` would select the compatibility profile with signed 32-bit construction seeds. Capturing continuation through storage codecs is also a target.
 
 A `World` supplies its own default generator. To choose a repeatable seed explicitly, create a generator with a chosen seed and define the options to pass during the model’s initial `World` creation:
 
@@ -1426,24 +1463,45 @@ Select members, choose by weights or generate a random order using the same oper
 
 ### In-place continuation
 
+**Delivered**
+
 ```ts
 type RandomState = {
-  readonly algorithm: "mulberry32" | "mt-word-stream/1";
+  readonly algorithm: "mulberry32";
   readonly seed: number;
-  readonly continuation:
-    | { readonly algorithm: "mulberry32"; readonly revision: "agent-loom-random/1";
-        readonly word: number; readonly gaussian: number | null }
-    | { readonly algorithm: "mt-word-stream/1"; readonly revision: 2;
-        readonly words: readonly number[]; readonly index: number; readonly gaussian: number | null };
+  readonly continuation: {
+    readonly algorithm: "mulberry32";
+    readonly revision: "agent-loom-random/1";
+    readonly word: number;
+    readonly gaussian: number | null;
+  };
 };
 random.state: RandomState // read/write validated continuation
 ```
 
 **Behavior and errors**
 
-Reading returns a detached deeply frozen continuation, including seed metadata and Gaussian cache, without a draw. Assigning validates the complete closed state schema and a matching immutable algorithm profile before atomically replacing continuation on this same Random object; every World or model reference retaining it therefore sees the restored stream. Mulberry word is uint32. MT requires exactly 624 uint32 words, not all zero, index in [0,624] and a finite cached Gaussian or null; outer/inner algorithm tags and seed domain must agree. Unknown revisions or malformed state reject without changing any field.
+Reading returns a detached deeply frozen continuation, including seed metadata and Gaussian cache, without a draw. Assigning validates the complete closed state schema and a matching immutable algorithm profile before atomically replacing continuation on this same Random object; every World or model reference retaining it therefore sees the restored stream. The Mulberry word is uint32 and the cached Gaussian is finite or null. Unknown revisions or malformed state reject without changing any field.
 
-No draw, World time or model effect occurs. This is continuation restoration, distinct from reseed, which deliberately resets the cache. Within random.local, reads/writes address the temporary stream and finally restores the prior complete state; no state assignment replaces the outermost main checkpoint. Snapshot RandomRecord embeds this same state shape. Public algorithm metadata stays fixed; seed metadata is restored together with continuation.
+No draw, World time or model effect occurs. This is continuation restoration, distinct from reseed, which deliberately resets the cache. Within random.local, reads/writes address the temporary stream and finally restores the prior complete state; no state assignment replaces the outermost main checkpoint. Public algorithm metadata stays fixed, and seed metadata is restored together with continuation.
+
+**Target:** an MT branch in `RandomState` would have the following shape.
+
+```ts
+type RandomState = {
+  readonly algorithm: "mt-word-stream/1";
+  readonly seed: number;
+  readonly continuation: {
+    readonly algorithm: "mt-word-stream/1";
+    readonly revision: 2;
+    readonly words: readonly number[];
+    readonly index: number;
+    readonly gaussian: number | null;
+  };
+};
+```
+
+The target branch requires exactly 624 uint32 words with at least one nonzero word, an index in [0,624] and a finite cached Gaussian or null. Both algorithm tags must agree, and the seed must fit the MT profile. The target snapshot `RandomRecord` would embed the stream state.
 
 <a id="complete-distributions"></a>
 
@@ -1457,7 +1515,6 @@ random.number(options: { distribution: "exponential" | "poisson", mean?: number 
 random.number(options: { distribution: "gamma", shape: number, rate: number }): number
 random.number(options: { distribution: "bernoulli", probability: number }): number
 random.number(options: { distribution: "triangular", min: number, mode: number, max: number }): number
-random.number(options: { distribution?: "uniform", bound: number, integer?: boolean }): number
 ```
 
 **Behavior and errors**
@@ -1468,7 +1525,13 @@ Standard Poisson requires mean in [0,100000], uses a product loop below 30 and t
 
 The delivered additive Bernoulli variant requires probability in [0,1], returns numeric 0 or 1, and consumes one standard-stream uniform draw except at probability 0 or 1, which return without drawing. The triangular variant requires all three finite values min ≤ mode ≤ max; a nonconstant range must have finite width. It uses one standard-stream uniform inverse-CDF draw; min = mode = max returns that constant without drawing. Unknown/distribution-inappropriate keys and invalid domains reject before draws. These additions do not establish external engine or external queue engine stream compatibility. See the [DES contract](../development/des-contract.md#observations-trace-data-and-random-draws) and its asserted public examples.
 
-The MT profile automatically keeps the old operation-specific semantics. Uniform accepts finite signed bound (default 1) and integer false by default; min/max form also remains available, applying the same double to its affine range, but cannot be combined with bound. Float returns bound × U and always consumes one MT double, including bound zero. Integer bound magnitude must be ≤ Number.MAX_SAFE_INTEGER; zero returns positive zero without draws; otherwise draw bounded-long with ceil(abs(bound)), applying the sign of bound to nonzero output.
+**Target:** the MT profile would provide the following overload and use the specified operation-specific draw schedules.
+
+```ts
+random.number(options: { distribution?: "uniform", bound: number, integer?: boolean }): number
+```
+
+Uniform accepts finite signed bound (default 1) and integer false by default; min/max form also remains available, applying the same double to its affine range, but cannot be combined with bound. Float returns bound × U and always consumes one MT double, including bound zero. Integer bound magnitude must be ≤ Number.MAX_SAFE_INTEGER; zero returns positive zero without draws; otherwise draw bounded-long with ceil(abs(bound)), applying the sign of bound to nonzero output.
 
 Normal requires finite mean and deviation ≥ 0 and requests a cached polar Gaussian even when deviation is zero. Exponential accepts any finite signed mean, always draws one double and returns −mean × log(U); endpoint/nonfinite arithmetic rejects after consumption. MT Poisson accepts finite mean ≤ 100000, including zero/negative values, and uses the pinned waiting-time loop with at least one double. MT gamma requires positive shape/rate and preserves the pinned CERN branch/rejection schedule. Shape is dimensionless; gamma mean is shape/rate. Every sampled output must be finite; overflow throws after draws without rollback.
 
@@ -1497,29 +1560,31 @@ For the old full Fisher–Yates schedule explicitly choose algorithm "fisher-yat
 
 ### Random streams and compatibility
 
+**Delivered**
+
 ```ts
 random.reseed(seed: number): void
 random.copy(): Random
 random.local<R>(action: () => R): R
+random.raw(options: { kind: "double" }): number
+```
+
+`reseed` validates the numeric seed before replacing continuation and clearing the Gaussian cache. `copy` returns an independent stream at the same continuation, including the cached Gaussian. Neither operation draws. `raw({ kind: "double" })` draws one unscaled Mulberry32 double in [0,1).
+
+`local` accepts a synchronous callback with a nonthenable result. Nested scopes start from the main-stream checkpoint captured by the outermost call. Each scope restores its immediate predecessor in `finally`, including when the callback throws. Model mutations remain. Runtime async rejection follows the synchronous execution rules for `run`.
+
+**Target:** the `mt-word-stream/1` profile would pin the MT19937 adaptation and draw semantics of external engine 7.0.0. It would leave ordinary TypeScript iteration and agent activation unchanged. The target `seed: "random"` would obtain one uint32 from host entropy, interpret it as signed for MT and expose the selected numeric seed through `random.seed`. Target MT reseeding would truncate finite numeric inputs toward zero and normalize them to signed 32 bits. Construction would still require an integer. The target snapshot codec would reject capture during a local scope.
+
+```ts
 random.raw(options: { kind: "int32" }): number
 random.raw(options: { kind: "int31", bound: number }): number
 random.raw(options: { kind: "int64", bound?: bigint }): bigint
-random.raw(options: { kind: "double" | "gaussian" }): number
+random.raw(options: { kind: "gaussian" }): number
 ```
 
-**Behavior and errors**
+In this target profile, `int32` consumes one MT word and returns signed 32 bits. `int31` requires a positive integer bound ≤ 2³¹−1, uses the pinned Java bounded-int rejection schedule and returns [0,bound). Unbounded `int64` returns a signed 64-bit bigint from two raw words. Bounded `int64` requires a bigint in [1,2⁶³−1], uses the pinned bounded-long rejection schedule and returns [0,bound). MT `double` combines the high 26 and 27 bits of two words into [0,1). `gaussian` uses the cached polar companion and its variable rejection schedule.
 
-`Random.create` defaults to algorithm "mulberry32" and seed 1. Its algorithms are versioned stream contracts: "mulberry32" is the Mulberry32 stream; "mt-word-stream/1" pins the MT19937 adaptation and draw semantics of external engine 7.0.0. Selecting the latter selects its pinned distribution/draw semantics below, while ordinary iteration and agent activation remain ordinary TypeScript. Numeric Mulberry seeds must be integers in [−2³¹,2³²−1] and normalize modulo 2³²; MT seeds must be signed 32-bit integers.
-
-Seed "random" obtains one unsigned 32-bit value from the host entropy source, interpreting it as signed for MT; record the actual numeric `random.seed` value. It draws from no model stream. The read-only `random.algorithm` exposes the selected identifier.
-
-`reseed` validates before replacing continuation and discarding any Gaussian cache; no draw occurs. For the MT profile, reseed accepts a finite number truncated toward zero into signed 32 bits, matching the old language-style seed operation; initial construction remains strict integer-only. `copy` returns a fully independent continuation including cached Gaussian; no draw. `local` accepts a synchronous nonthenable callback. Save the continuation and restore it in finally even if the callback throws.
-
-Nested local scopes start from the outermost main-stream checkpoint, not from the outer temporary continuation; each restores its immediate predecessor. Only randomness rolls back; model mutations remain. Capturing a stream during a local scope rejects because it is a temporary continuation. Runtime async rejection follows run's rules; the generic local signature relies on that runtime check.
-
-`raw` is an advanced compatibility operation requiring MT, except kind double which is also the selected Mulberry [0,1) draw. int32 consumes one MT word and returns signed 32 bits. int31 requires a positive integer bound ≤ 2³¹−1, uses the pinned Java bounded-int rejection schedule, and returns [0,bound). int64 without bound returns signed 64-bit bigint from two raw words; bounded int64 requires bigint in [1,2⁶³−1], uses the pinned bounded-long rejection schedule, and returns [0,bound). MT double combines the high 26 and 27 bits of two words into [0,1). Gaussian uses the cached polar companion and variable rejection schedule.
-
-Invalid parameters never consume draws. Every rejection loop has a 1,000,000-attempt cap; exhausting it throws after consumed draws, without rewinding. The pinned algorithm defines exact integer/word continuation; JavaScript Math transcendental results have floating tolerance rather than native StrictMath bit equality.
+Invalid parameters are rejected before drawing. The target rejection loops have a 1,000,000-attempt cap and throw after the consumed draws when exhausted. The pinned algorithm specifies exact integer and word continuation, with floating tolerance for JavaScript Math transcendental results.
 
 <a id="input-api"></a>
 
@@ -1846,7 +1911,7 @@ type WorkerStudyProvider<Parameters,Model extends StudyModel,Measurements> = (co
 
 **Behavior and errors**
 
-This overload is exported as studies from the explicit same-package host subpath agent-loom/studies/node, which also exposes the serial operation contracts. The root studies export is headless/serial and rejects executor options; it never eagerly loads Node modules. The host overload uses actual native Node workers; Bun/browser execution rejects explicitly. The trusted local compiled ESM .mjs/.js provider URL, named export and lowercase SHA-256 must match before executing provider bytes; .js requires type:module. Config defaults null and is bounded acyclic JSON-like data, never callbacks or live model state.
+**Target:** this overload would be exported as studies from the same-package host subpath city-library/studies/node, which also exposes the serial operation contracts. The root studies export is headless/serial and rejects executor options; it never eagerly loads Node modules. The host overload uses actual native Node workers; Bun/browser execution rejects explicitly. The trusted local compiled ESM .mjs/.js provider URL, named export and lowercase SHA-256 must match before executing provider bytes; .js requires type:module. Config defaults null and is bounded acyclic JSON-like data, never callbacks or live model state.
 
 The provider constructs the same create/model/measure callbacks inside each worker. Its per-run source callbacks are never serialized. Worker parameter plans use bounded finite scalar StudyParameters. timeoutMs is integer [1,3600000] wall-clock milliseconds, distinct from model ticks; concurrency defaults 1 and is integer [1,16]. Each worker executes one whole run with onError continue. Cancellation prevents new starts, terminates active workers and removes host listeners.
 
@@ -2282,9 +2347,11 @@ Save the data you choose. File and database access stays with the caller.
 
 #### Save and load a model
 
+**Target example**
+
 ```ts
-import { Agent, World, run } from "agent-loom";
-import { storage } from "agent-loom/storage";
+import { Agent, World, run } from "city-library";
+import { storage } from "city-library/storage";
 
 const person = Agent.create({ energy: 10 });
 const world = World.create();
@@ -2306,8 +2373,10 @@ console.log(world.tick.value, loadedWorld.tick.value); // 4, 3
 
 #### Save selected data
 
+**Target example**
+
 ```ts
-import { storage } from "agent-loom/storage";
+import { storage } from "city-library/storage";
 
 const measurement = { tick: 3, energy: 7 };
 const snapshot = storage.save(measurement);
@@ -2321,8 +2390,10 @@ console.log(loadedMeasurement.energy); // 7
 
 #### Encode and decode JSON
 
+**Target example**
+
 ```ts
-import { storage } from "agent-loom/storage";
+import { storage } from "city-library/storage";
 
 const measurement = { tick: 3, energy: 7 };
 const formatOptions = { format: "snapshot-json" } as const;
@@ -2338,8 +2409,10 @@ console.log(loadedMeasurement); // { tick: 3, energy: 7 }
 
 #### Keep a short history
 
+**Delivered example**
+
 ```ts
-import { storage } from "agent-loom/storage";
+import { storage } from "city-library";
 
 const history = storage.history({ capacity: 100 });
 history.add({ tick: 1, values: { energy: 9 } });

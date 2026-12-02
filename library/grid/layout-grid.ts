@@ -2,12 +2,12 @@ import type { Agent } from "../agent/agent.ts";
 import { frameworkRecord, registerFramework } from "../agent/lifecycle.ts";
 import { cloneModelState, validateOptions } from "../agent/state.ts";
 import { position, type Position } from "../geometry/space.ts";
-import type { PlanarPolygon } from "../geometry/planar/types.ts";
+import type { PlanarPolygon, PlanarXY } from "../geometry/planar/types.ts";
 import { createField, reservedFieldKeys, type Field } from "./field.ts";
 import { gridIdentity, type GridMembership } from "./membership.ts";
 import { createOccupancyIndex, readAgentSource } from "./occupancy.ts";
 import type { Layout } from "./topology/index.ts";
-import { requireLayout } from "./topology/layout.ts";
+import { coordinateLimit, requireLayout } from "./topology/layout.ts";
 
 export type LayoutField<F extends object = {}> = Field<F, LayoutGrid<F>>;
 
@@ -26,27 +26,38 @@ export interface LayoutGrid<F extends object = {}> extends GridMembership {
   agentsAt(field: LayoutField<F>): readonly Agent[];
 }
 
+/** Power-of-two scaling preserves binary64 significands during normalization. */
+function momentScale(ring: readonly PlanarXY[], axis: 0 | 1): number {
+  const origin = ring[0]![axis];
+  let extent = 0;
+  for (const pair of ring) extent = Math.max(extent, Math.abs(pair[axis] - origin));
+  return 2 ** Math.floor(Math.log2(extent));
+}
+
 /** Area centroid is an embedded position, not an address or interior-point guarantee. */
 function centroid(shape: PlanarPolygon): Position {
   const ring = shape.coordinates[0]!;
   const origin = ring[0]!;
+  // Normalize both local axes before forming products and cubic moments.
+  const scaleX = momentScale(ring, 0);
+  const scaleY = momentScale(ring, 1);
   let twiceArea = 0;
   let weightedX = 0;
   let weightedY = 0;
   for (let index = 0; index < ring.length - 1; index++) {
     const first = ring[index]!;
     const second = ring[index + 1]!;
-    const firstX = first[0] - origin[0];
-    const firstY = first[1] - origin[1];
-    const secondX = second[0] - origin[0];
-    const secondY = second[1] - origin[1];
+    const firstX = (first[0] - origin[0]) / scaleX;
+    const firstY = (first[1] - origin[1]) / scaleY;
+    const secondX = (second[0] - origin[0]) / scaleX;
+    const secondY = (second[1] - origin[1]) / scaleY;
     const cross = firstX * secondY - secondX * firstY;
     twiceArea += cross;
     weightedX += (firstX + secondX) * cross;
     weightedY += (firstY + secondY) * cross;
   }
-  const x = origin[0] + weightedX / (3 * twiceArea);
-  const y = origin[1] + weightedY / (3 * twiceArea);
+  const x = origin[0] + (weightedX / (3 * twiceArea)) * scaleX;
+  const y = origin[1] + (weightedY / (3 * twiceArea)) * scaleY;
   if (!Number.isFinite(x) || !Number.isFinite(y))
     throw new RangeError("Layout cell centroid is numerically unresolved.");
   return { x, y };
@@ -78,6 +89,11 @@ export function createLayoutGrid<F extends object>(input: { layout: Layout; stat
     const cell = layout.cellAt({ position: position(value, 2) });
     return cell === undefined ? undefined : fieldByCell.get(cell);
   }
+  function locateAgent(agent: Agent): LayoutField<F> | undefined {
+    // All layout coordinates are bounded, while canonical Agent positions are only finite.
+    if (Math.abs(agent.x) > coordinateLimit || Math.abs(agent.y) > coordinateLimit) return undefined;
+    return fieldAt(agent);
+  }
   const grid: LayoutGrid<F> = {
     [gridIdentity]: true,
     layout,
@@ -99,11 +115,11 @@ export function createLayoutGrid<F extends object>(input: { layout: Layout; stat
         const world = frameworkRecord(grid)?.world;
         if (!world) throw new TypeError("Detached Grid requires an explicit source.");
         if (!occupancy?.matches(world))
-          occupancy = createOccupancyIndex(world, grid, 2, fieldAt);
+          occupancy = createOccupancyIndex(world, grid, 2, locateAgent);
         return occupancy.query(field);
       }
       const candidates = readAgentSource(values.source, 2);
-      return Object.freeze(candidates.filter(agent => agent.alive && fieldAt(agent) === field));
+      return Object.freeze(candidates.filter(agent => agent.alive && locateAgent(agent) === field));
     } as LayoutGrid<F>["agentsAt"],
   };
   registerFramework(grid, "grid");

@@ -14,7 +14,7 @@ export interface SunflowerParameters {
   beta: number;
 }
 export const inputs: Inputs<SunflowerParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   ringDist: { kind: "number", default: 0.2, min: 0.01, max: 1 },
   particleSize: { kind: "number", default: 1.8, min: 0.1, max: 3 },
   fixedTemps: { kind: "boolean", default: false },

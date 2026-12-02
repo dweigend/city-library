@@ -23,7 +23,7 @@ export interface DNAParameters {
   showGenes: boolean;
 }
 export const inputs: Inputs<DNAParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   initialDNAString: {
     kind: "choice",
     default: "one-long-gene",

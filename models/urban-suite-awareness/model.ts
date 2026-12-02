@@ -14,7 +14,7 @@ export interface AwarenessParameters {
   nonUsageLimit: number;
 }
 export const inputs: Inputs<AwarenessParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   personCount: { kind: "number", default: 60, min: 0, max: 300, step: 10, integer: true },
   centerCount: { kind: "number", default: 20, min: 0, max: 100, step: 5, integer: true },
   nonUsageLimit: { kind: "number", default: 100, min: 0, max: 500, step: 5, integer: true },

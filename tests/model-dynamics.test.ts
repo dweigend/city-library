@@ -78,6 +78,7 @@ describe("two-phase and linear thresholds", () => {
     expect(() => continuous.linear({ value: Number.MAX_VALUE, rate: Number.MAX_VALUE, duration: 2 })).toThrow(RangeError);
     expect(continuous.crossing({ from: 2, to: 0, threshold: 1, duration: 0 })).toBeUndefined();
     expect(continuous.crossing({ from: 2, to: 0, threshold: 1, duration: 4 })).toEqual({ elapsed: 2, value: 1, direction: "falling" });
+    expect(continuous.crossing({ from: 40, to: 20, threshold: 30, duration: 4, direction: "rising" })).toBeUndefined();
     expect(continuous.crossing({ from: -1e308, to: 1e308, threshold: 0, duration: 2 })?.elapsed).toBe(1);
   });
 });

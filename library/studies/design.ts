@@ -2,6 +2,7 @@ import type { PlannedRun, StudyAxis, StudyAxisFor, StudyParameters, StudyParamet
 import {
   cloneData,
   isStudyScalar,
+  mapDenseArray,
   readParameterRecord,
   readSeeds,
   requireInteger,
@@ -40,13 +41,13 @@ export function design(input: {
   const usesDefaults = input.defaults !== undefined;
 
   const axisNames = new Set<string>();
-  const axes = input.axes.map((axis): CheckedAxis => {
+  const axes = mapDenseArray(input.axes, "Study axes", (axis): CheckedAxis => {
     validateOptions(axis, ["name", "values"]);
     requireStudyName(axis.name);
     if (axisNames.has(axis.name)) throw new TypeError("Study axis names must be unique.");
     axisNames.add(axis.name);
     if (!Array.isArray(axis.values)) throw new TypeError("Axis values must be an array.");
-    const values = axis.values.map((value: unknown) => checkAxisValue(value, axis.name, settings, usesDefaults));
+    const values = mapDenseArray(axis.values, "Axis values", value => checkAxisValue(value, axis.name, settings, usesDefaults));
     return { name: axis.name, values };
   });
   if (new Set([...Object.keys(settings), ...axisNames]).size > studyLimits.parameterCount) {
@@ -114,7 +115,7 @@ export function replicate<Parameters>(
 
   const identities = new Set<string>();
   const indices = new Set<number>();
-  const copies = scenarios.map(scenario => {
+  const copies = mapDenseArray(scenarios, "Scenarios", scenario => {
     validateOptions(scenario, ["id", "index", "parameters"]);
     requireStudyName(scenario.id);
     requireInteger(scenario.index, "Scenario index", Number.MAX_SAFE_INTEGER);

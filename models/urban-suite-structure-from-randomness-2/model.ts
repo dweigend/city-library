@@ -10,7 +10,7 @@ import { parseParameters, validateStepCount } from "../parameters.ts";
 
 export interface StructureParameters { seed: number; threshold: number }
 export const inputs: Inputs<StructureParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   threshold: { kind: "number", default: 4.5, min: 0, max: 10, step: 0.1 },
 };
 interface StructureSample {

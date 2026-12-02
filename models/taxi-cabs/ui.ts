@@ -261,10 +261,9 @@ export const ui = defineUI(model, {
 export { model };
 
 function histogram(values: readonly number[]) {
-  const maximum = Math.max(
-    300,
-    Math.ceil(Math.max(0, ...values) / 10) * 10 + 10,
-  );
+  let maximumValue = 0;
+  for (const value of values) maximumValue = Math.max(maximumValue, value);
+  const maximum = Math.max(300, Math.ceil(maximumValue / 10) * 10 + 10);
   const edges = Array.from(
     { length: 31 },
     (_, index) => (index * maximum) / 30,

@@ -8,7 +8,7 @@ import {
   polygonArea,
   polygonPositionCount,
   readPolygon,
-  signedRingArea,
+  signedTwiceArea,
 } from "./polygon-input.ts";
 import type { PlanarPolygon, PlanarXY } from "./types.ts";
 
@@ -120,7 +120,7 @@ function cancelSharedSegments(shapes: readonly PlanarPolygon[]): Map<string, Bou
   const segments = new Map<string, BoundarySegment>();
   for (const shape of shapes) {
     const raw = shape.coordinates[0]!;
-    const ring = signedRingArea(raw) > 0 ? raw : [...raw].reverse();
+    const ring = signedTwiceArea(raw) > 0n ? raw : [...raw].reverse();
     for (let index = 0; index < ring.length - 1; index++) {
       const first = ring[index]!;
       const second = ring[index + 1]!;

@@ -10,7 +10,7 @@ export interface Parameters {
   showEV: boolean;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   sampleSize: { kind: "number", default: 10, min: 1, max: 10, integer: true },
   maxValue: { kind: "number", default: 28, min: 0, max: 30, integer: true },
   alsoSums: { kind: "boolean", default: false },

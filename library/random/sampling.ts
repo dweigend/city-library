@@ -9,6 +9,7 @@ export interface SampleOptions<T> {
 }
 
 const nonSynchronousFunctionTags = ["[object AsyncFunction]", "[object GeneratorFunction]", "[object AsyncGeneratorFunction]"];
+const smallestNormalNumber = 2 ** -1022;
 
 function requireSynchronousWeight(value: unknown): asserts value is ((item: unknown) => number) | undefined {
   if (value === undefined) return;
@@ -104,11 +105,14 @@ function drawCandidates<T>(
     // Recompute from remaining positions rather than subtracting a dominant
     // weight: subtraction could erase a tiny but still eligible remainder.
     const total = eligible.reduce((sum, entry) => sum + entry.weight, 0);
-    const threshold = draw() * total;
+    // Work in units of the smallest positive weight representation when
+    // multiplying by the total would round the threshold to a subnormal.
+    const weightUnit = total < smallestNormalNumber ? Number.MIN_VALUE : 1;
+    const threshold = draw() * (total / weightUnit);
     let cumulative = 0;
     let chosen = eligible.length - 1;
     for (let candidate = 0; candidate < eligible.length; candidate += 1) {
-      cumulative += eligible[candidate]!.weight;
+      cumulative += eligible[candidate]!.weight / weightUnit;
       if (threshold < cumulative) {
         chosen = candidate;
         break;

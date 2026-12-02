@@ -272,7 +272,7 @@ export const inputs: Inputs<TijuanaParameters> = freeze({
   seed: {
     kind: "number",
     default: 1,
-    min: -2147483648,
+    min: 0,
     max: 4294967295,
     integer: true,
   },
@@ -452,6 +452,9 @@ function validatedRules(
   return value as Partial<TijuanaRules>;
 }
 
+const traceRetentionLimit = 10_000;
+const warningRetentionLimit = 1000;
+
 export function create(options: Partial<TijuanaParameters> = {}): TijuanaModel {
   // Public story: clear → advanceCityscape until ready → advance household/city dynamics.
   // Each requested call advances Tick before its procedure, including documented failures.
@@ -507,6 +510,7 @@ export function create(options: Partial<TijuanaParameters> = {}): TijuanaModel {
   );
   let globals = globalDefaults(),
     nextBirthOrdinal = 0,
+    nextTraceOrdinal = 0,
     epoch = 0;
   const history: CompletedCall[] = [],
     traces: PenTrace[] = [],
@@ -625,15 +629,17 @@ export function create(options: Partial<TijuanaParameters> = {}): TijuanaModel {
   function moveTo(a: ModelAgent, p: Position) {
     const from = { x: a.x, y: a.y };
     a.move({ to: p });
-    if (a.penDown)
+    if (a.penDown) {
       traces.push({
-        ordinal: traces.length,
+        ordinal: nextTraceOrdinal++,
         birthOrdinal: a.birthOrdinal,
         from,
         to: { x: a.x, y: a.y },
         colorNumber: a.colorNumber,
         width: a.penSize,
       });
+      if (traces.length > traceRetentionLimit) traces.shift();
+    }
   }
   const ahead = (a: ModelAgent, n: number) => {
     const p = pointAhead(a, n);
@@ -981,10 +987,12 @@ export function create(options: Partial<TijuanaParameters> = {}): TijuanaModel {
         roads.some((p) => distance(f, p) < 6) &&
         !roads.some((p) => distance(f, p) < 3),
     );
-    if (candidates.length < settings.maquiladoraCount)
+    if (candidates.length < settings.maquiladoraCount) {
       warnings.push(
         "Warning: unable to create all employment centers, insufficient candidate fields.",
       );
+      if (warnings.length > warningRetentionLimit) warnings.shift();
+    }
     batch("employment-center", settings.maquiladoraCount, { x: 0, y: 0 }, (a) => {
       Object.assign(a, {
         shape: "factory",
@@ -1455,6 +1463,7 @@ export function create(options: Partial<TijuanaParameters> = {}): TijuanaModel {
   function resetObservations() {
     history.length = 0;
     traces.length = 0;
+    nextTraceOrdinal = 0;
     warnings.length = 0;
     lastFailure = null;
   }

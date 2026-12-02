@@ -17,7 +17,7 @@ export interface Parameters {
   dieNums: boolean;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   ratio0: { kind: "number", default: 0, min: 0, max: 10, integer: true },
   ratio1: { kind: "number", default: 1, min: 0, max: 10, integer: true },
   ratio2: { kind: "number", default: 6, min: 0, max: 10, integer: true },

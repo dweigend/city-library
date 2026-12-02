@@ -10,7 +10,9 @@ Remove the historical references to NetLogo, Mesa, Salabim and other source proj
 
 ## Inventory: where the history lives
 
-The library code itself is clean:
+Historical survey from 2026-11-10. The branch and dependency observations in this section describe that baseline.
+
+The survey reported these source references:
 
 - `library/` and `index.ts` contain no references to NetLogo, Mesa, Salabim, `turtle`, `ask` or `sourceMarker`.
 - Some API names echo their source projects:
@@ -32,8 +34,7 @@ Most of the repository is parity and evidence material, roughly 60 of 85 MB:
   - 15 city models, such as `household-budget`, `neighborhood-heat`, `zoning-scenario-comparison`, `stormwater-retention` and `solar-battery-microgrid`;
   - 11 discrete-event city models, such as `des-emergency-dispatch`, `des-waste-collection` and `des-bus-interchange`.
 
-**Dependencies that block removal today:**
-- `bun run check` runs tests over the catalog ledger, `inventory.json`, `.nlogox` sources and the migration receipts (`check:migration`).
+**Dependencies recorded in the survey:**
 - `docs/NAMING_CONVENTIONS.md` forbids changing source records and frozen bytes. That rule must be amended first.
 - `PLAN.md`, `docs/development/model-acceptance.md` ("NetLogo is the functional baseline"), `README.md`, `docs/ARCHITECTURE.md`, `docs/README.md` and `CROSS-TRACK-CONTRACTS.md` carry source-tied acceptance rules.
 
@@ -42,7 +43,7 @@ Most of the repository is parity and evidence material, roughly 60 of 85 MB:
 - The giant-component `SHA256SUMS` lists retired paths.
 - `.github/workflows/check.yml` still triggers on the branch `experiment/netlogo-web-catalog`.
 
-**Licensing.** Some NetLogo sources are CC BY-NC-SA, which forbids commercial use, and the repository has no root license file. Adapted non-commercial models in the same package are a risk for a library that may end up in commercial games. This needs its own decision.
+**Licensing.** Original code now uses [MIT](../../LICENSE) and original content uses [CC BY-NC 4.0](../../LICENSE-CONTENT.md). Some adapted NetLogo sources carry noncommercial terms. The handling of those sources remains open under [Q2](roadmap.md#open-questions).
 
 ## Options for the historical material
 
@@ -67,10 +68,10 @@ Under the principle that the core says nothing about applications:
 The current per-slice process produces a lot of evidence: ledgers, receipts, reviews and browser records. Proposals:
 
 - **Keep:**
-  - the example-first gate, with 4–5 asserted public scripts per expansion;
+  - the [example-first gate](../../PLAN.md#example-first-delivery-gate) and its canonical public contracts;
   - behavior tests and `bun run typecheck`;
   - independent reviews for substantial design.
-- **Drop for city systems:** source audits, scientific baseline comparison, provenance receipts and the original 309-entry core inventory as binding scope. That inventory is now part of the whole-system [API specification](../agent-loom/README.md) with 450 entries, each marked delivered, target or planned.
+- **Scope city-system acceptance to its own contracts.** Source audits, scientific baseline comparison and provenance receipts apply where work relies on adapted sources. The [core acceptance scope](../../PLAN.md#scope-boundaries-and-unresolved-decisions) retains the original 16 reference areas. They grew from the historical 309 anchored entries (312 headings in older coverage) to 390 rows. The [whole-system inventory](../agent-loom/api-table.md) includes those rows in its 449 rows across 25 areas, including delivered extensions and target or planned entries.
 - **Simplify** `docs/development/` and `docs/execution-studies/` to current guides once the history is archived.
 
 ## Migration boundaries
@@ -84,18 +85,18 @@ Every refactoring step keeps what is already accepted. These rules come from bin
 
 ## Work at risk
 
-Input: read-only worktree survey of 2026-11-11 against the local `origin/main` (42a28978), without fetching.
+Historical input from a read-only worktree survey of 2026-11-11 against the local `origin/main` (42a28978). The city-model work has since been integrated through merge `e182848b`.
 
 | Rank | Work | Where | Risk |
 | --- | --- | --- | --- |
-| 1 | 15 city teaching models, their tests, UI evidence and research documents: **764 uncommitted files** | Worktree branch `t3/city-simulation-models` | Highest: nothing is committed or merged |
+| 1 | 15 city teaching models, their tests, UI evidence and research documents: **764 uncommitted files** | Worktree branch `t3/city-simulation-models` | Uncommitted at the time of the survey. Integrated through `e182848b`. |
 | 2 | 2 uncommitted UI files (automatic session initialization, removed manual step buttons) | Worktree branch `t3/tailscale-remote-server` | Resolved: committed there and carried into this branch on 2026-11-11 |
 | 3 | Unpushed documentation commits, including these evolution pages | This branch, `t3/explore-city-library` | Unpushed |
 | 4 | Unpublished commits on `docs/example-first-contracts`, `docs/model-research-integration` and `t3/repair-browser-evidence-doc` | Branches without a worktree, 219–518 commits behind | Unpublished, stale base |
 
 Other worktrees listed in the survey are integrated into `main`. The local main checkout was 17 commits behind `origin/main`.
 
-**Conflict risks:**
+**Conflict risks recorded in the survey:**
 
 - The city-models worktree and this branch both touch PLAN.md and `docs/ui/api-reference.md`.
 - The old example-first branches change PLAN.md from a base about 219 commits old.

@@ -10,7 +10,7 @@ import { parseParameters, validateStepCount } from "../parameters.ts";
 
 export interface StructureParameters { seed: number; keepAddingRandomness: boolean }
 export const inputs: Inputs<StructureParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   keepAddingRandomness: { kind: "boolean", default: false },
 };
 interface StructureSample { readonly tick: number; readonly totalActivity: number; readonly maxAbsoluteActivity: number }

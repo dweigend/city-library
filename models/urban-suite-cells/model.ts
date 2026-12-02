@@ -12,7 +12,7 @@ export type Neighborhood = "von-neumann" | "moore" | "displaced-von-n" | "h" | "
 export type CountRule = "positive" | "exactly-one" | "at-most-two";
 export interface CellsParameters { seed: number; neighborhood: Neighborhood; countRule: CountRule; probability: number; ageLimit: number }
 export const inputs: Inputs<CellsParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   neighborhood: { kind: "choice", default: "von-neumann", options: ["von-neumann", "moore", "displaced-von-n", "h", "moore-von-n"] },
   countRule: { kind: "choice", default: "exactly-one", options: ["positive", "exactly-one", "at-most-two"] },
   probability: { kind: "number", default: 100, min: 0, max: 100, integer: true },

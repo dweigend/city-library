@@ -14,7 +14,7 @@ export interface Parameters {
   randomness: number;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   middleOn: { kind: "boolean", default: true },
   spawnRate: { kind: "number", default: 10, min: 1, max: 10, integer: true },
   smoothing: { kind: "number", default: 10, min: 1, max: 10, integer: true },

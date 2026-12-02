@@ -22,7 +22,7 @@ export interface Parameters {
   visualization: Visualization;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   initialFruitBushCount: {
     kind: "number",
     default: 40,

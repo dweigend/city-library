@@ -1,4 +1,4 @@
-import { validateOptions } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 import { numericRecord } from "../measurement/numeric-record.ts";
 
 export interface Sample {

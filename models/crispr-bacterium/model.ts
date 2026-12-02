@@ -12,7 +12,7 @@ export interface CRISPRParameters {
   labels: boolean;
 }
 export const inputs: Inputs<CRISPRParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   initialArraySize: {
     kind: "number",
     default: 15,

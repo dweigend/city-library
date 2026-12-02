@@ -22,6 +22,21 @@ export function requireInteger(value: unknown, name: string, maximum: number, mi
   return value;
 }
 
+/** Maps explicit array entries in order and rejects missing indices. */
+export function mapDenseArray<Value, Result>(
+  values: readonly Value[],
+  name: string,
+  project: (value: Value, index: number) => Result,
+): Result[] {
+  const result: Result[] = [];
+  const length = values.length;
+  for (let index = 0; index < length; index += 1) {
+    if (!Object.hasOwn(values, index)) throw new TypeError(`${name} must not contain holes.`);
+    result.push(project(values[index] as Value, index));
+  }
+  return result;
+}
+
 /** Accepts ordinary functions only; async and generator functions have other tags. */
 export function requireCallback(value: unknown, name: string): void {
   if (typeof value !== "function" || Object.prototype.toString.call(value) !== "[object Function]") {
@@ -109,12 +124,12 @@ export function readParameterRecord(value: unknown): Readonly<Record<string, num
 export function readSeeds(value: unknown): readonly number[] {
   if (!Array.isArray(value)) throw new TypeError("Seeds must be an explicit array.");
   const seen = new Set<number>();
-  for (const seed of value) {
-    requireInteger(seed, "Seed", Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER);
+  return mapDenseArray(value as readonly unknown[], "Seeds", (entry) => {
+    const seed = requireInteger(entry, "Seed", Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER);
     if (seen.has(seed)) throw new RangeError("Study seeds must be distinct.");
     seen.add(seed);
-  }
-  return [...seen];
+    return seed === 0 ? 0 : seed;
+  });
 }
 
 export { validateOptions };

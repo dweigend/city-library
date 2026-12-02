@@ -1,23 +1,43 @@
 import type { Inputs } from "./definition.ts";
 
-/** Validate factory setup against the same canonical descriptors used by forms. */
-export function parseParameters<P extends object>(
-  inputs: Inputs<P>,
-  options: Partial<P> = {},
-): P {
+function parameterValues(
+  options: object,
+  label: "Options" | "Changes",
+  allows: (key: string) => boolean,
+) {
   if (
     typeof options !== "object" ||
     options === null ||
     ![Object.prototype, null].includes(Object.getPrototypeOf(options))
   )
-    throw new TypeError("Options must be a plain record.");
+    throw new TypeError(`${label} must be a plain record.`);
+  const values = new Map<string, unknown>();
   for (const key of Reflect.ownKeys(options)) {
-    if (typeof key !== "string" || !Object.hasOwn(inputs, key))
-      throw new TypeError("Unknown model option.");
-    if (!("value" in Object.getOwnPropertyDescriptor(options, key)!))
-      throw new TypeError("Options must contain data values.");
+    const descriptor = Object.getOwnPropertyDescriptor(options, key);
+    if (!descriptor) continue;
+    if (!("value" in descriptor))
+      throw new TypeError(`${label} must contain data values.`);
+    if (!descriptor.enumerable) continue;
+    if (typeof key !== "string" || !allows(key))
+      throw new TypeError(label === "Options" ? "Unknown model option." : "Unknown or setup-only change.");
+    if (label === "Changes" && descriptor.value === undefined)
+      throw new TypeError(`${key} must not be undefined.`);
+    values.set(key, descriptor.value);
   }
-  const result: Record<string, unknown> = {};
+  return values;
+}
+
+/** Validate factory setup against the same canonical descriptors used by forms. */
+export function parseParameters<P extends object>(
+  inputs: Inputs<P>,
+  options: Partial<P> = {},
+): P {
+  const values = parameterValues(options, "Options", (key) => Object.hasOwn(inputs, key));
+  return validateParameters(inputs, values);
+}
+
+function validateParameters<P extends object>(inputs: Inputs<P>, values: ReadonlyMap<string, unknown>): P {
+  const entries: [string, unknown][] = [];
   for (const [key, raw] of Object.entries(inputs)) {
     const input = raw as {
       kind: string;
@@ -28,7 +48,7 @@ export function parseParameters<P extends object>(
       integer?: boolean;
       options?: readonly unknown[];
     };
-    const provided = (options as Record<string, unknown>)[key];
+    const provided = values.get(key);
     const value = provided === undefined ? input.default : provided;
     if (input.kind === "number") {
       if (typeof value !== "number")
@@ -42,10 +62,8 @@ export function parseParameters<P extends object>(
         throw new RangeError(`${key} is outside its allowed range.`);
       if (input.step !== undefined) {
         const quotient = (value - (input.min ?? 0)) / input.step;
-        if (
-          Math.abs(quotient - Math.round(quotient)) >
-          1e-9 * Math.max(1, Math.abs(quotient))
-        )
+        const tolerance = Math.min(1e-6, Math.max(1e-9, 4 * Number.EPSILON * Math.abs(quotient)));
+        if (!Number.isFinite(quotient) || Math.abs(quotient - Math.round(quotient)) > tolerance)
           throw new RangeError(`${key} does not match its step.`);
       }
     } else if (input.kind === "boolean") {
@@ -57,9 +75,9 @@ export function parseParameters<P extends object>(
       if (input.kind === "choice" && !input.options!.includes(value))
         throw new RangeError(`${key} is not a supported choice.`);
     }
-    result[key] = value;
+    entries.push([key, value]);
   }
-  return Object.freeze(result) as P;
+  return Object.freeze(Object.fromEntries(entries)) as P;
 }
 
 export function validateStepCount(value: number): void {
@@ -78,20 +96,10 @@ export function updateParameters<P extends object, K extends keyof P & string>(
   changes: Partial<Pick<P, K>>,
   allowedKeys: readonly K[],
 ): P {
-  if (
-    typeof changes !== "object" ||
-    changes === null ||
-    ![Object.prototype, null].includes(Object.getPrototypeOf(changes))
-  )
-    throw new TypeError("Changes must be a plain record.");
-  for (const key of Reflect.ownKeys(changes)) {
-    if (typeof key !== "string" || !(allowedKeys as readonly string[]).includes(key))
-      throw new TypeError("Unknown or setup-only change.");
-    const descriptor = Object.getOwnPropertyDescriptor(changes, key)!;
-    if (!("value" in descriptor))
-      throw new TypeError("Changes must contain data values.");
-    if (descriptor.value === undefined)
-      throw new TypeError(`${key} must not be undefined.`);
-  }
-  return parseParameters<P>(inputs, { ...current, ...changes });
+  const updates = parameterValues(changes, "Changes", (key) =>
+    Object.hasOwn(inputs, key) && (allowedKeys as readonly string[]).includes(key),
+  );
+  const values = parameterValues(current, "Options", (key) => Object.hasOwn(inputs, key));
+  for (const [key, value] of updates) values.set(key, value);
+  return validateParameters(inputs, values);
 }

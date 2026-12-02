@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { model as heat } from "../../models/city-heat/model.ts";
+import { model as energy } from "../../models/city-energy/model.ts";
+
+const sunny = heat.create();
+const shaded = heat.create();
+const setup = shaded.read();
+const baselineSetup = structuredClone(setup);
+assert.equal(setup.blocks.length, 3);
+shaded.setPolicy({ shadeFraction: 0.4, waterAvailability: 0.5 });
+sunny.setPolicy({ shadeFraction: 0, waterAvailability: 0.5 });
+sunny.advance(40);
+shaded.advance(40);
+assert.deepEqual(shaded.read().blocks.map(block => Number(block.temperatureC.toFixed(2))), [35.39, 33.85, 32.11]);
+assert.ok(shaded.read().blocks.every((block, index) => block.temperatureC < sunny.read().blocks[index]!.temperatureC));
+assert.deepEqual(setup, baselineSetup);
+
+const baseline = energy.create();
+const shifted = energy.create();
+baseline.advance(24);
+shifted.advance(24);
+const firstDay = shifted.read();
+const recordedDay = structuredClone(firstDay);
+shifted.setFlexibleShare(0.25);
+assert.equal(shifted.read().demandProfile[17]!.electricityKwh, 9);
+assert.equal(shifted.read().demandProfile[11]!.electricityKwh, 9);
+baseline.advance(24);
+shifted.advance(24);
+assert.equal(baseline.read().lastDay.unmetKwh, 11);
+assert.equal(shifted.read().lastDay.unmetKwh, 4);
+assert.deepEqual(firstDay, recordedDay);

@@ -10,7 +10,7 @@ export interface Parameters {
   waitAtFull: boolean;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   targetTotal: { kind: "number", default: 72, min: 2, max: 100, integer: true },
   successCount: {
     kind: "number",

@@ -35,7 +35,31 @@ async function pin(file: string, url: string): Promise<Evidence> {
   await Bun.write(`${root}/pinned/${file}`, bytes);
   return { file: `pinned/${file}`, url, sha256: hash(bytes), bytes: bytes.length };
 }
-const tag = (xml: string, name: string) => xml.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`))?.[1]?.replace(/^<!\[CDATA\[|\]\]>$/g, "") ?? "";
+const xmlTagAttributes = /(?:[^"'<>]|"[^"]*"|'[^']*')*/.source;
+const xmlWidgetTag = new RegExp(`</?([a-zA-Z][\\w-]*)(?=\\s|/?>)${xmlTagAttributes}>`, "g");
+const xmlModelTag = new RegExp(`<model(?=\\s|/?>)(${xmlTagAttributes})>`);
+const xmlAttribute = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+
+function maskCdata(xml: string): string {
+  return xml.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, (block) => " ".repeat(block.length));
+}
+
+function tag(xml: string, name: string): string {
+  const element = new RegExp(`(<${name}(?=\\s|>)${xmlTagAttributes}(?<!/)>)([\\s\\S]*?)</${name}>`);
+  const match = element.exec(maskCdata(xml));
+  if (!match) return "";
+  const start = match.index + match[1]!.length;
+  const end = start + match[2]!.length;
+  return xml.slice(start, end).replace(/^<!\[CDATA\[|\]\]>$/g, "");
+}
+
+function netlogoVersion(xml: string): string | null {
+  const attributes = maskCdata(xml).match(xmlModelTag)?.[1] ?? "";
+  for (const [, name, doubleQuoted, singleQuoted] of attributes.matchAll(xmlAttribute)) {
+    if (name === "version") return doubleQuoted ?? singleQuoted ?? null;
+  }
+  return null;
+}
 const unique = (values: string[]) => [...new Set(values)].sort();
 const known: Record<string, string> = {
   "Sample Models/Networks/Preferential Attachment": "preferential-attachment", "Sample Models/Social Science/Voting": "voting",
@@ -45,7 +69,7 @@ export function widgetCounts(xml: string): Record<string, number> {
   const counts: Record<string, number> = {};
   const markup = xml.replace(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->/g, "");
   let depth = 0;
-  for (const match of markup.matchAll(/<\/?([a-zA-Z][\w-]*)\b[^>]*>/g)) {
+  for (const match of markup.matchAll(xmlWidgetTag)) {
     if (match[0].startsWith("</")) depth -= 1;
     else {
       if (depth === 0) counts[match[1]!] = (counts[match[1]!] ?? 0) + 1;
@@ -54,7 +78,9 @@ export function widgetCounts(xml: string): Record<string, number> {
   }
   return counts;
 }
-export function extract(xml: string) {
+export function extract(source: string) {
+  const xml = source.replace(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->/g,
+    text => text.startsWith("<!--") ? "" : text);
   const code = tag(xml, "code");
   // Signals are lexical candidates, not a semantic NetLogo parser or acceptance audit.
   const statements = code.replace(/;[^\n]*/g, "").replace(/"(?:\\.|[^"\\])*"/g, '""');
@@ -79,10 +105,10 @@ export function extract(xml: string) {
   };
   return {
     extraction: "static lexical/XML extraction; rules, defaults and host semantics require manual audit",
-    netlogoVersion: xml.match(/<model\s[^>]*version="([^"]+)"/)?.[1] ?? null,
+    netlogoVersion: netlogoVersion(xml),
     procedures: [...code.matchAll(/^\s*to(-report)?\s+([^\s\[]+)/gmi)].map(m => ({ name: m[2], reporter: Boolean(m[1]) })),
     extensions, includes,
-    mechanismSignals: Object.entries(signals).filter(([name, expression]) => expression.test(name === "systemDynamics" ? xml : statements)).map(([name]) => name),
+    mechanismSignals: Object.entries(signals).filter(([name, expression]) => expression.test(name === "systemDynamics" ? maskCdata(xml) : statements)).map(([name]) => name),
     widgetCounts: widgetCounts(widgets),
     widgetsXml: widgets,
     licenseNotice: info.split(/^## COPYRIGHT AND LICENSE\s*$/mi)[1]?.trim() ?? ([...code.matchAll(/^[ \t]*;[^\n]*(?:Public Domain|Copyright|license)[^\n]*(?:\n[ \t]*;[^\n]*)*/gmi)].map(match => match[0]).join("\n\n") || null),

@@ -1,6 +1,7 @@
 import { validateOptions } from "../../agent/state.ts";
 import { finite, position, type Position, type Vector } from "../space.ts";
-import { orient, point } from "./predicates.ts";
+import { coordinateUnit, roundedRatio } from "../binary64.ts";
+import { orient, point, type Point } from "./predicates.ts";
 import { freezePolygon, polygonArea, readPolygon } from "./polygon-input.ts";
 import type { PlanarPolygon, PlanarXY } from "./types.ts";
 
@@ -21,24 +22,26 @@ const relativeAreaTolerance = 1e-9;
 export function split(options: { shape: PlanarPolygon; point: Position; direction: Vector; minimumArea?: number }): SplitResult {
   const input = validateOptions(options, ["shape", "point", "direction", "minimumArea"]);
   const shape = readPolygon(input.shape);
-  const origin = position(input.point as Position, 2);
+  const anchor = position(input.point as Position, 2);
+  const origin = point(anchor.x, anchor.y);
   if (Math.abs(origin.x) > maximumSplitPointMagnitude || Math.abs(origin.y) > maximumSplitPointMagnitude) {
     throw new RangeError("Split point magnitude exceeds 1e6.");
   }
-  const { dx, dy } = readDirection(input.direction);
+  const direction = readDirection(input.direction);
   const minimumArea = finite(input.minimumArea ?? 0);
   if (minimumArea < 0) throw new RangeError("Minimum area must be nonnegative.");
   const originalArea = polygonArea(shape);
 
   if (shape.coordinates.length !== 1) return splitResult("unsupported", [shape], "Split supports hole-free polygons only.");
-  const vertices = shape.coordinates[0]!.slice(0, -1);
+  const vertices = shape.coordinates[0]!.slice(0, -1).map(pair => point(...pair));
   if (!isConvex(vertices)) return splitResult("unsupported", [shape], "Split supports convex polygons only.");
   // Signed cross product: positive left of the directed line, negative right of it.
-  const distances = vertices.map(pair => dx * (pair[1] - origin.y) - dy * (pair[0] - origin.x));
-  if (!distances.some(value => value > 0) || !distances.some(value => value < 0)) {
+  const sidesOfLine = vertices.map(vertex =>
+    direction.exactX * (vertex.exactY - origin.exactY) - direction.exactY * (vertex.exactX - origin.exactX));
+  if (!sidesOfLine.some(value => value > 0n) || !sidesOfLine.some(value => value < 0n)) {
     return splitResult("unchanged", [shape], "Line does not cross the polygon interior.");
   }
-  const sides = cutRing(vertices, distances);
+  const sides = cutRing(vertices, sidesOfLine);
 
   // Computed intersections can become unrepresentable or invalid; preserve the
   // original rather than silently publishing only the accepted half.
@@ -72,24 +75,22 @@ function splitResult(status: SplitResult["status"], parts: readonly PlanarPolygo
   });
 }
 
-/** Scales a nonzero direction so its largest component has magnitude one. */
-function readDirection(value: unknown): { dx: number; dy: number } {
+function readDirection(value: unknown): Point {
   const direction = validateOptions(value, ["x", "y"]);
   const x = finite(direction.x ?? 0);
   const y = finite(direction.y ?? 0);
-  const scale = Math.max(Math.abs(x), Math.abs(y));
-  if (scale === 0) throw new RangeError("Split direction must be nonzero.");
-  return { dx: x / scale, dy: y / scale };
+  if (x === 0 && y === 0) throw new RangeError("Split direction must be nonzero.");
+  return point(x, y);
 }
 
 /** Exact orientation of every vertex triple; collinear vertices are ignored. */
-function isConvex(vertices: readonly PlanarXY[]): boolean {
+function isConvex(vertices: readonly Point[]): boolean {
   let winding = 0;
   for (let index = 0; index < vertices.length; index++) {
     const first = vertices[index]!;
     const second = vertices[(index + 1) % vertices.length]!;
     const third = vertices[(index + 2) % vertices.length]!;
-    const turn = orient(point(...first), point(...second), point(...third));
+    const turn = orient(first, second, third);
     if (turn === 0) continue;
     if (winding !== 0 && turn !== winding) return false;
     winding = turn;
@@ -98,18 +99,24 @@ function isConvex(vertices: readonly PlanarXY[]): boolean {
 }
 
 /** Assigns vertices to the left [0] and right [1] side; on-line vertices and crossings join both. */
-function cutRing(vertices: readonly PlanarXY[], distances: readonly number[]): PlanarXY[][] {
+function cutRing(vertices: readonly Point[], sidesOfLine: readonly bigint[]): PlanarXY[][] {
   const sides: PlanarXY[][] = [[], []];
   for (let index = 0; index < vertices.length; index++) {
     const first = vertices[index]!;
     const second = vertices[(index + 1) % vertices.length]!;
-    const a = distances[index]!;
-    const b = distances[(index + 1) % vertices.length]!;
-    if (a >= 0) appendDistinct(sides[0]!, first);
-    if (a <= 0) appendDistinct(sides[1]!, first);
-    if ((a < 0 && b > 0) || (a > 0 && b < 0)) {
-      const t = a / (a - b);
-      const intersection: PlanarXY = [first[0] + t * (second[0] - first[0]), first[1] + t * (second[1] - first[1])];
+    const a = sidesOfLine[index]!;
+    const b = sidesOfLine[(index + 1) % vertices.length]!;
+    const vertex: PlanarXY = [first.x, first.y];
+    if (a >= 0n) appendDistinct(sides[0]!, vertex);
+    if (a <= 0n) appendDistinct(sides[1]!, vertex);
+    if ((a < 0n && b > 0n) || (a > 0n && b < 0n)) {
+      const firstWeight = b < 0n ? -b : b;
+      const secondWeight = a < 0n ? -a : a;
+      const denominator = (firstWeight + secondWeight) * coordinateUnit;
+      const intersection: PlanarXY = [
+        roundedRatio(first.exactX * firstWeight + second.exactX * secondWeight, denominator),
+        roundedRatio(first.exactY * firstWeight + second.exactY * secondWeight, denominator),
+      ];
       appendDistinct(sides[0]!, intersection);
       appendDistinct(sides[1]!, intersection);
     }

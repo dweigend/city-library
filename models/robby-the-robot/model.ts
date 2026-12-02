@@ -19,7 +19,7 @@ export interface RobbyParameters {
   generationCount: number;
 }
 export const inputs: Inputs<RobbyParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   populationSize: {
     kind: "number",
     default: 100,

@@ -6,7 +6,7 @@ export interface TreeParameters { treeCount: number; dailyLiters: number; seed: 
 export const inputs: Inputs<TreeParameters> = {
   treeCount: { kind: "number", default: 10, min: 2, max: 40, integer: true },
   dailyLiters: { kind: "number", default: 20, min: 0, max: 100, integer: true },
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
 };
 export function create(options: Partial<TreeParameters> = {}) {
   let settings = parseParameters(inputs, options);

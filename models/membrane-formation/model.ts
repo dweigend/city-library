@@ -13,7 +13,7 @@ export interface MembraneParameters {
   randomForce: number;
 }
 export const inputs: Inputs<MembraneParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   waterCount: { kind: "number", default: 750, min: 0, max: 1000, integer: true },
   lipidCount: { kind: "number", default: 250, min: 1, max: 500, integer: true },
   waterWaterForce: { kind: "number", default: 0.2, min: 0, max: 2 },

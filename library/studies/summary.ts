@@ -1,4 +1,5 @@
 import type { ReplicationSummary, StudyOutcome, StudyResult, StudyStatus } from "./types.ts";
+import { centeredSpread, compensatedSum } from "../stats/moments.ts";
 import { cloneData, requireCallback, requireSynchronous } from "./validation.ts";
 
 /**
@@ -61,14 +62,43 @@ function selectValue<Parameters, Measurements>(
   return selected;
 }
 
-/** Each term is divided before summing so large finite values do not overflow the total. */
 function replicationMean(observed: readonly number[]): number | null {
   if (!observed.length) return null;
-  return observed.reduce((total, value) => total + value / observed.length, 0);
+  const sum = compensatedSum(observed);
+  if (Number.isFinite(sum)) return sum / observed.length;
+  return exactMean(observed);
+}
+
+function exactMean(values: readonly number[]): number {
+  const bits = new DataView(new ArrayBuffer(8));
+  const implicitBit = 1n << 52n;
+  let sum = 0n;
+  // Every finite binary64 value is an exact integer multiple of 2^-1074.
+  for (const value of values) {
+    bits.setFloat64(0, value);
+    const encoding = bits.getBigUint64(0);
+    const exponent = Number((encoding >> 52n) & 0x7ffn);
+    const fraction = encoding & (implicitBit - 1n);
+    const units = exponent === 0 ? fraction : (implicitBit | fraction) << BigInt(exponent - 1);
+    sum += value < 0 ? -units : units;
+  }
+
+  const magnitude = sum < 0n ? -sum : sum;
+  const count = BigInt(values.length);
+  const quotientBits = (magnitude / count).toString(2).length;
+  const shift = Math.max(0, quotientBits - 53);
+  const divisor = count << BigInt(shift);
+  let significand = magnitude / divisor;
+  const twiceRemainder = 2n * (magnitude % divisor);
+  // Keep the full remainder until rounding the final quotient to nearest, ties to even.
+  if (twiceRemainder > divisor || (twiceRemainder === divisor && significand % 2n === 1n)) {
+    significand += 1n;
+  }
+  const mean = Number(significand) * 2 ** (shift - 1074);
+  return sum < 0n ? -mean : mean;
 }
 
 function computeSampleStandardDeviation(observed: readonly number[], mean: number | null): number | null {
   if (observed.length < 2 || mean === null) return null;
-  const variance = observed.reduce((total, value) => total + (value - mean) ** 2 / (observed.length - 1), 0);
-  return Math.sqrt(variance);
+  return centeredSpread(observed, mean, observed.length - 1).standardDeviation;
 }

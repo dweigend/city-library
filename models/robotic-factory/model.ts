@@ -19,7 +19,7 @@ export interface FactoryParameters {
   makeTrails: boolean;
 }
 export const inputs: Inputs<FactoryParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   robotCount: {
     kind: "number",
     default: 5,

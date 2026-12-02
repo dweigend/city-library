@@ -18,7 +18,7 @@ export interface Parameters {
   stars: boolean;
 }
 export const inputs: Inputs<Parameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   startingMoney: { kind: "number", default: 500, min: 0, max: 500, step: 25 },
   supplyAmount: { kind: "choice", default: "high", options: ["high", "low"] },
   supplyDistribution: {

@@ -32,10 +32,12 @@ export function modelLabCatalog(root: string): Plugin {
       const sourceRoots = ["ui", "models", "library"].map((path) =>
         `${normalizePath(resolve(root, path))}/`,
       );
-      server.watcher.add(sourceRoots.map((path) => path.slice(0, -1)));
+      const publicEntry = normalizePath(resolve(root, "index.ts"));
+      server.watcher.add([...sourceRoots.map((path) => path.slice(0, -1)), publicEntry]);
       server.watcher.on("all", (event, file) => {
         if (!["add", "change", "unlink"].includes(event)) return;
-        if (!sourceRoots.some((path) => normalizePath(file).startsWith(path))) return;
+        const source = normalizePath(file);
+        if (source !== publicEntry && !sourceRoots.some((path) => source.startsWith(path))) return;
         version = String(Date.now());
         const module = server.moduleGraph.getModuleById(resolvedId);
         if (module) server.moduleGraph.invalidateModule(module);

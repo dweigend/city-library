@@ -18,7 +18,7 @@ export interface SwarmParameters {
 export const inputs: Inputs<SwarmParameters> = {
   width: { kind: "number", default: 201, min: 3, max: 301, integer: true },
   height: { kind: "number", default: 201, min: 3, max: 301, integer: true },
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   landscapeSmoothness: {
     kind: "number",
     default: 20,

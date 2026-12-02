@@ -12,7 +12,7 @@ export interface EconomicParameters {
   richQualityPriority: number; maxJobCount: number; deathRate: number;
 }
 export const inputs: Inputs<EconomicParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   testCount: { kind: "number", default: 15, min: 0, max: 30, integer: true },
   residentsPerJob: { kind: "number", default: 100, min: 0, max: 500, step: 10, integer: true },
   poorPersonCountPerStep: { kind: "number", default: 5, min: 0, max: 15, integer: true },

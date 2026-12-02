@@ -14,11 +14,11 @@ Use this inventory to find an operation, read its signature and follow the link 
 
 **Target.** The line under each area heading names its folder in the accepted [target structure](../evolution/structure.md). No files have moved yet; public names stay unchanged when they do.
 
-The first 16 areas hold the original 309 anchored entries and three additive headings, now anchored as `api-random-number-additive`, `api-agenda-size` and `api-agenda-next`. Entries added to cover the whole system are numbered `api-380` to `api-517` in document order; existing numbers and anchors are unchanged. Since the 2026-11-11 naming migration, `store.cancel` carries both `api-439` and `api-440`. [Open decisions](#open-decisions) lists unresolved choices and known inconsistencies.
+The first 16 areas now contain 390 rows. The historical baseline had 309 anchored entries and three additive headings, now anchored as `api-random-number-additive`, `api-agenda-size` and `api-agenda-next`. Entries added to cover the whole system are numbered `api-380` to `api-517` in document order; existing numbers and anchors are unchanged. Since the 2026-11-11 naming migration, `store.cancel` carries both `api-439` and `api-440`. [Open decisions](#open-decisions) lists unresolved choices and known inconsistencies.
 
 [Overview](README.md) · [Detailed reference and examples](api-reference.md)
 
-Each entry lists its exact signature, compact contract and detailed reference. Overloads appear separately. The `agent-loom` import paths are specification names; City Library package entries remain unresolved.
+Each entry lists its exact signature, compact contract and detailed reference. Overloads appear separately. The delivered package entry is `city-library`. Target-only exports and subpaths are marked below.
 
 ## Contents
 
@@ -173,10 +173,10 @@ Read an insertion-order snapshot of registered Agent identities.
 Status: delivered
 
 ```ts
-world.grids: readonly Grid[]
+world.grids: readonly (Grid | LayoutGrid)[]
 ```
 
-Read an insertion-order snapshot of registered Grid identities.
+Read an insertion-order snapshot of registered regular and layout-backed Grid identities.
 
 [Details](api-reference.md#complete-membership)
 
@@ -233,10 +233,10 @@ Read an insertion-order snapshot of registered Agenda identities.
 Status: delivered
 
 ```ts
-world.add<T extends Component>(component: T): T
+world.add<T extends WorldComponent>(component: T): T
 ```
 
-Attach existing components; return the original component or a normalized batch snapshot. Validate the complete batch before changing ownership.
+Attach existing components; return the original component or a normalized batch snapshot. Delivered membership accepts Agent, Grid, LayoutGrid, Graph and Agenda. Validate the complete batch before changing ownership.
 
 [Details](api-reference.md#attach)
 
@@ -248,10 +248,10 @@ Attach existing components; return the original component or a normalized batch 
 Status: delivered
 
 ```ts
-world.add<T extends Component>(components: Iterable<T>): readonly T[]
+world.add<T extends WorldComponent>(components: Iterable<T>): readonly T[]
 ```
 
-Attach existing components; return the original component or a normalized batch snapshot. Validate the complete batch before changing ownership.
+Attach existing components; return the original component or a normalized batch snapshot. Delivered membership accepts Agent, Grid, LayoutGrid, Graph and Agenda. Validate the complete batch before changing ownership.
 
 [Details](api-reference.md#attach)
 
@@ -263,7 +263,7 @@ Attach existing components; return the original component or a normalized batch 
 Status: delivered
 
 ```ts
-world.delete(component: Component | Iterable<Component>): void
+world.delete(component: WorldComponent | Iterable<WorldComponent>): void
 ```
 
 Detach registered components without deleting them. Missing unowned components are a no-op; foreign ownership rejects.
@@ -294,11 +294,13 @@ Run synchronous model updates; stepCount defaults to 1. Each successful callback
 Status: delivered
 
 ```ts
-world.activate<T extends WorldMember,R>(source: ActivationSource<T>, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): R | undefined | readonly (R | undefined)[]
+world.activate<T extends WorldMember, R>(source: T | Iterable<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined | readonly (R | undefined)[]
+world.activate<T extends WorldMember, R>(source: ActivationSource<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined | readonly (R | undefined)[]
 ```
 
-Run a synchronous callback for selected World members under explicit scheduling and scoped self/caller contexts and return the results: one result for a single member, otherwise a frozen array in activation order. Skipped and dying members yield undefined. Never adds ticks.
+Run a synchronous callback for selected World members under explicit scheduling and scoped self/caller contexts and return the results: one result for a single member, otherwise a frozen array in activation order. Skipped and dying members yield undefined. The reserved options `ids` and `groupOrder` are rejected. Activation never adds ticks.
 
 [Details](api-reference.md#activation-contracts)
 
@@ -310,8 +312,8 @@ Run a synchronous callback for selected World members under explicit scheduling 
 Status: delivered
 
 ```ts
-world.activate<T extends WorldMember,R>(source: T, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): R | undefined
+world.activate<T extends WorldMember, R>(source: T, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): R | undefined
 ```
 
 Run a synchronous callback for one World member under explicit scheduling and scoped contexts and return its result; a skipped or dying member yields undefined. Never adds ticks.
@@ -326,8 +328,11 @@ Run a synchronous callback for one World member under explicit scheduling and sc
 Status: delivered
 
 ```ts
-world.activate<T extends WorldMember,R>(source: readonly T[] | { kind: "agents" | "fields" | "edges"; group?: string }, callback: (context: ActivationContext<T>) => R,
-  options?: { order?: "fixed" | "shuffle" | "priority" | "unsupported-interleaved-activation"; priority?: (member: T) => number; caller?: ActivationContext<WorldMember>; ids?: ReadonlyMap<WorldMember,number>; groups?: ReadonlyMap<WorldMember,string>; groupOrder?: readonly string[] }): readonly (R | undefined)[]
+world.activate<T extends WorldMember, R>(source: Iterable<T>, callback: (context: ActivationContext<T>) => R,
+  options?: ActivationOptions<T>): readonly (R | undefined)[]
+world.activate<K extends keyof ActivationMembersByKind, R>(source: ActivationSelector<K>,
+  callback: (context: ActivationContext<ActivationMembersByKind[K]>) => R,
+  options?: ActivationOptions<ActivationMembersByKind[K]>): readonly (R | undefined)[]
 ```
 
 Run a synchronous callback for each selected World member under explicit scheduling and scoped contexts and return a frozen array of results in activation order; skipped and dying members yield undefined. Never adds ticks.
@@ -342,11 +347,16 @@ Run a synchronous callback for each selected World member under explicit schedul
 Status: delivered
 
 ```ts
+world.select<T extends WorldMember>(source: T | Iterable<T>, predicate: (context: ActivationContext<T>) => boolean,
+  options?: SelectionOptions): readonly T[]
+world.select<K extends keyof ActivationMembersByKind>(source: ActivationSelector<K>,
+  predicate: (context: ActivationContext<ActivationMembersByKind[K]>) => boolean,
+  options?: SelectionOptions): readonly ActivationMembersByKind[K][]
 world.select<T extends WorldMember>(source: ActivationSource<T>, predicate: (context: ActivationContext<T>) => boolean,
-  options?: { caller?: ActivationContext<WorldMember>; groups?: ReadonlyMap<WorldMember,string> }): readonly T[]
+  options?: SelectionOptions): readonly T[]
 ```
 
-Evaluate the scoped predicate deterministically in captured source order and return matching member identities. Selection never shuffles and has no order option; it never adds ticks.
+Evaluate the scoped predicate in captured source order and return matching member identities. Iterable sources preserve their member type. A selector infers the full member type for its kind. Selection takes only `caller` and `groups` options and never shuffles or adds ticks.
 
 [Details](api-reference.md#activation-contracts)
 
@@ -377,10 +387,10 @@ World-owned model clock with a read-only numeric value and explicit advance/rese
 Status: delivered
 
 ```ts
-type WorldMember = Agent | Field | Edge;
+type WorldMember = Agent | Field | LayoutField | Edge;
 ```
 
-Agent, Field or Edge identity eligible for explicit World activation.
+Agent, Field, LayoutField or Edge identity eligible for explicit World activation.
 
 [Details](api-reference.md#activation-contracts)
 
@@ -392,11 +402,22 @@ Agent, Field or Edge identity eligible for explicit World activation.
 Status: delivered
 
 ```ts
-type ActivationSource<T extends WorldMember> = T | readonly T[]
-  | { readonly kind: "agents" | "fields" | "edges"; readonly group?: string };
+type ActivationMembersByKind = {
+  agents: Agent;
+  fields: Field | LayoutField;
+  edges: Edge;
+};
+type ActivationSelector<K extends keyof ActivationMembersByKind> = {
+  readonly kind: K;
+  readonly group?: string;
+};
+type ActivationSelectorFor<T extends WorldMember> = {
+  [K in keyof ActivationMembersByKind]: ActivationMembersByKind[K] extends T ? ActivationSelector<K> : never;
+}[keyof ActivationMembersByKind];
+type ActivationSource<T extends WorldMember = WorldMember> = T | Iterable<T> | ActivationSelectorFor<T>;
 ```
 
-One member, a captured member list or an explicit kind/group selector.
+Pass one member, an iterable of members or a live kind selector with an optional group. A selector is allowed for `T` only if every member of that kind fits `T`.
 
 [Details](api-reference.md#activation-contracts)
 
@@ -452,7 +473,7 @@ interface ActivationOptions<T extends WorldMember = WorldMember> {
 }
 ```
 
-Named options record of world.activate and select. order defaults to "shuffle"; "unsupported-interleaved-activation" always throws.
+Activation defaults to `order: "shuffle"`. The reserved `ids` and `groupOrder` options and the `"unsupported-interleaved-activation"` order throw. Selection accepts only `caller` and `groups`.
 
 [Details](api-reference.md#activation-contracts)
 
@@ -1666,17 +1687,21 @@ Summarize nonnegative shortest-path distances as mean, diameter, radius, eccentr
 Status: delivered
 
 ```ts
-graph.analyze(options: {
-  measure: "degree" | "closeness" | "betweenness" | "eigenvector" | "page-rank";
-  direction?: "out" | "in" | "all"; normalized?: boolean;
-  disconnected?: "reachable" | "discount";
-  cost?: (edge: Edge<N, E>) => number;
-  weight?: (edge: Edge<N, E>) => number;
-  damping?: number; tolerance?: number; maxIterationCount?: number
-}): ReadonlyMap<N, number>
+graph.analyze(options: AnalysisOptions<N, E>): ReadonlyMap<N, number>
+
+type AnalysisOptions<N extends object, E extends object> =
+  | { measure: "degree"; direction?: "out" | "in" | "all"; normalized?: boolean;
+      weight?: (edge: Edge<N, E>) => number }
+  | { measure: "closeness"; direction?: "out" | "in"; disconnected?: "reachable" | "discount";
+      cost?: (edge: Edge<N, E>) => number }
+  | { measure: "betweenness"; normalized?: boolean; cost?: (edge: Edge<N, E>) => number }
+  | { measure: "eigenvector"; weight?: (edge: Edge<N, E>) => number;
+      tolerance?: number; maxIterationCount?: number }
+  | { measure: "page-rank"; weight?: (edge: Edge<N, E>) => number;
+      damping?: number; tolerance?: number; maxIterationCount?: number }
 ```
 
-Compute the selected degree, closeness, betweenness, eigenvector or PageRank node scores. Costs, weights, direction, normalization and convergence limits follow the selected measure.
+Compute the selected degree, closeness, betweenness, eigenvector or PageRank node scores. Each measure accepts only the options shown for its variant.
 
 [Details](api-reference.md#graph-centrality-extended)
 
@@ -2004,7 +2029,7 @@ Status: target
 ```ts
 type ReadonlyGraph<N extends object, E extends object> = Pick<Graph<N, E>,
   "hasNode" | "hasEdge" | "neighbors" | "traverse" | "reachable" |
-  "components" | "connected" | "bridges" | "articulations" |
+  "components" | "isConnected" | "bridges" | "articulations" |
   "route" | "distances" | "allDistances" | "routes" | "distanceSummary" |
   "analyze" | "triangles" | "clustering" | "communities" | "modularity" |
   "cliques" | "bipartition" | "matching" | "cycle" | "topological" |
@@ -2257,12 +2282,11 @@ Status: delivered
 
 ```ts
 graph.edges.add(options: {
-  from: N; to: N; directed?: boolean; key?: string; state?: E;
-  path?: readonly Position[]
+  from: N; to: N; directed?: boolean; key?: string; state?: E
 }): Edge<N, E>
 ```
 
-Create or reuse an edge between existing graph nodes; directed defaults to false. A simple duplicate returns the existing edge without replacing its state or path.
+Create or reuse an edge between existing graph nodes; directed defaults to false. A simple duplicate returns the existing edge without replacing its state. The target geometry contract adds an optional `path` at creation.
 
 [Details](api-reference.md#edge-add)
 
@@ -2379,10 +2403,10 @@ Immutable graph-scoped key for a parallel edge; simple edges have no key. Deleti
 Status: delivered
 
 ```ts
-edge.path: readonly Position[] | undefined
+edge.path: undefined
 ```
 
-Read the optional stored path geometry. Its coordinate dimension must match its positioned endpoints; model cost remains separate from spatial distance.
+Delivered edges always return `undefined`. The target geometry contract makes this property `readonly Position[] | undefined`. Path positions must match the coordinate dimension of the endpoints. Model cost remains separate from spatial distance.
 
 [Details](api-reference.md#edge-properties)
 
@@ -2537,10 +2561,12 @@ Target: `library-core/random`.
 Status: delivered
 
 ```ts
-Random.create(options?: { seed?: number | "random"; algorithm?: "mulberry32" | "mt-word-stream/1" }): Random
+Random.create(options?: { seed?: number; algorithm?: "mulberry32" }): Random
 ```
 
-Create an independent Random; seed defaults to 1 and algorithm to mulberry32. Seed random obtains host entropy without drawing from a model stream; mt-word-stream/1 explicitly selects the pinned MT profile.
+Create an independent Mulberry32 stream with a numeric seed (default 1).
+
+**Target:** `seed: "random"` would obtain host entropy without drawing from a model stream. `algorithm: "mt-word-stream/1"` would select the pinned MT profile.
 
 [Details](api-reference.md#random-add)
 
@@ -2552,10 +2578,12 @@ Create an independent Random; seed defaults to 1 and algorithm to mulberry32. Se
 Status: delivered
 
 ```ts
-random.algorithm: "mulberry32" | "mt-word-stream/1"
+readonly random.algorithm: "mulberry32"
 ```
 
-Read-only selected stream profile. The target MT profile pins the documented compatibility algorithm and distribution semantics.
+Read the delivered stream profile.
+
+**Target:** `"mt-word-stream/1"` would identify the compatibility stream and its distribution semantics.
 
 [Details](api-reference.md#complete-random-general)
 
@@ -2567,10 +2595,12 @@ Read-only selected stream profile. The target MT profile pins the documented com
 Status: delivered
 
 ```ts
-random.seed: number
+readonly random.seed: number
 ```
 
-Read the actual numeric initial/reseed metadata, including the seed selected by the host entropy option. Restored Random state restores seed metadata.
+Read the normalized numeric seed from construction, reseeding or state restoration.
+
+**Target:** the host entropy option would expose its selected seed here.
 
 [Details](api-reference.md#complete-random-general)
 
@@ -2811,10 +2841,12 @@ Draw a signed 64-bit bigint from two MT words, or a bigint in [0,bound) when a b
 Status: delivered
 
 ```ts
-random.raw(options: { kind: "double" | "gaussian" }): number
+random.raw(options: { kind: "double" }): number
 ```
 
-Draw a double in [0,1) from the selected profile, or a cached/polar Gaussian from the mt-word-stream/1 profile. These operations advance only the Random stream.
+Draw an unscaled Mulberry32 double in [0,1).
+
+**Target:** `random.raw({ kind: "gaussian" })` would draw from the MT profile’s cached polar Gaussian.
 
 [Details](api-reference.md#complete-random-general)
 
@@ -2827,17 +2859,20 @@ Status: delivered
 
 ```ts
 type RandomState = {
-  readonly algorithm: "mulberry32" | "mt-word-stream/1";
+  readonly algorithm: "mulberry32";
   readonly seed: number;
-  readonly continuation:
-    | { readonly algorithm: "mulberry32"; readonly revision: "agent-loom-random/1";
-        readonly word: number; readonly gaussian: number | null }
-    | { readonly algorithm: "mt-word-stream/1"; readonly revision: 2;
-        readonly words: readonly number[]; readonly index: number; readonly gaussian: number | null };
+  readonly continuation: {
+    readonly algorithm: "mulberry32";
+    readonly revision: "agent-loom-random/1";
+    readonly word: number;
+    readonly gaussian: number | null;
+  };
 };
 ```
 
-Versioned RNG continuation containing algorithm, seed, internal words and Gaussian cache; assignments validate the selected immutable profile.
+The versioned Mulberry32 continuation holds the seed, one internal word and the Gaussian cache. Assignment validates the full state.
+
+**Target:** an MT branch in `RandomState` would retain 624 words, a word index and a Gaussian cache.
 
 [Details](api-reference.md#random-continuation)
 
@@ -4599,7 +4634,7 @@ studies.run<Parameters extends StudyParameters,Measurements>(options: {
 }): Promise<NodeStudyResult<Parameters,Measurements>>
 ```
 
-Available from agent-loom/studies/node. Execute whole independent runs in native Node workers through the optional Node host subpath. Validate the trusted provider module and preserve plan-order outcomes, including transport failures.
+The target Node worker subpath would expose this overload. Execute whole independent runs in native Node workers through the optional Node host subpath. Validate the trusted provider module and preserve plan-order outcomes, including transport failures.
 
 [Details](api-reference.md#study-worker-contract)
 
@@ -4679,7 +4714,7 @@ type WorkerStudyProvider<Parameters,Model extends StudyModel,Measurements> = (co
   Pick<StudyOptions<Parameters,Model,Measurements>,"create" | "measure" | "sampleWhen" | "stopWhen" | "host">;
 ```
 
-Synchronous Node worker provider factory that turns validated transport configuration into create/measure and optional sampling, stopping and host callbacks. Exported through agent-loom/studies/node.
+Synchronous Node worker provider factory that turns validated transport configuration into create/measure and optional sampling, stopping and host callbacks. The target Node worker subpath would expose this type.
 
 [Details](api-reference.md#study-worker-contract)
 
@@ -6446,45 +6481,50 @@ Read deeply frozen finite-study bounds for parameter axes, scenarios, runs, comp
 
 Target: package root `index.ts`; shared coordinate types are declared structurally where needed.
 
+<a id="agent-loom"></a>
 <a id="exports-agent-loom"></a>
 <a id="api-1"></a>
 
-### agent-loom
+### city-library
 
-Status: target
+Status: delivered
 
 ```ts
-agent-loom
+import { Agent, Grid, Graph, Random, World, run, Agenda, stats, geometry, studies, storage } from "city-library";
 ```
 
-Exports Agent, Grid, Graph, Input, Random, World, run, Agenda, stats, geometry, studies and limits.
+The root export includes bounded `storage.history` and serial `studies`.
+
+**Target:** the headless `Input` and `limits` exports.
 
 [Details](api-reference.md#public-imports)
 
+<a id="agent-loomstorage"></a>
 <a id="exports-agent-loom-storage"></a>
 <a id="api-8"></a>
 
-### agent-loom/storage
+### city-library/storage
 
 Status: target
 
 ```ts
-agent-loom/storage
+city-library/storage
 ```
 
 Exports storage and the associated persistence types; file/database access remains caller-owned.
 
 [Details](api-reference.md#public-imports)
 
+<a id="agent-loomstudiesnode"></a>
 <a id="exports-agent-loom-studies-node"></a>
 <a id="api-9"></a>
 
-### agent-loom/studies/node
+### city-library/studies/node
 
 Status: target
 
 ```ts
-agent-loom/studies/node
+city-library/studies/node
 ```
 
 Exports studies with the native Node worker overload and the serial study contracts. Node-only execution is explicit.
@@ -6539,10 +6579,10 @@ Structural x/y/z displacement data. Supported omitted components mean zero; supp
 Status: target
 
 ```ts
-type Component = Agent | Grid | Graph | Input | Agenda;
+type Component = Agent | Grid | LayoutGrid | Graph | Input | Agenda;
 ```
 
-World membership accepts Agent, Grid, Graph, Input or Agenda. Each component has at most one World owner.
+This target type includes future Input membership alongside delivered Agent, Grid, LayoutGrid, Graph and Agenda membership. Each component has at most one World owner.
 
 [Details](api-reference.md#space-type)
 
@@ -7638,6 +7678,6 @@ These differences were found while checking the specification against `index.ts`
 - Resolved: `StudyAxis` had two incompatible forms under one name. Both [api-277](#api-277) and [api-294](#api-294) now follow the delivered export (`name` with scalar values).
 - Resolved: `agent.pitch` and `agent.roll` ([api-57](#api-57), [api-58](#api-58)) now follow the source type `number | undefined`; they apply only to XYZ agents.
 - Resolved: the [api-157](#api-157) heading now reads `Input.create`, matching its signature and the static-factory rule.
-- [api-1](#api-1) lists `Input` and `limits` as package exports; the delivered root `city-library` exports neither, and the `agent-loom` package paths remain unresolved.
+- [api-1](#api-1) records the delivered `city-library` root and marks `Input` and `limits` as targets. Storage and Node worker subpath mappings remain open.
 - UI-001 shows one `defineUI` signature; the source declares four overloads.
 - 57 delivered entries in the first 16 areas differ in spelling from their source declaration (parameter names, aliases, defaults or overload split); [coverage](../development/coverage.md) owns that comparison.

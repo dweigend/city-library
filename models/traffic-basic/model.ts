@@ -10,7 +10,7 @@ export interface TrafficBasicParameters {
   deceleration: number;
 }
 export const inputs: Inputs<TrafficBasicParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   carCount: { kind: "number", default: 20, min: 1, max: 51, integer: true },
   acceleration: { kind: "number", default: 0.0045, min: 0, max: 0.0099 },
   deceleration: { kind: "number", default: 0.026, min: 0, max: 0.099 },

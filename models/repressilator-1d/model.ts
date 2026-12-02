@@ -18,7 +18,7 @@ export interface RepressilatorParameters {
   signalDecayProb: number;
 }
 export const inputs: Inputs<RepressilatorParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   initialTf0Count: { kind: "number", default: 0, min: 0, max: 200, integer: true },
   initialTf1Count: { kind: "number", default: 0, min: 0, max: 200, integer: true },
   initialTf2Count: { kind: "number", default: 0, min: 0, max: 200, integer: true },

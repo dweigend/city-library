@@ -13,7 +13,7 @@ export interface SandParameters {
 export const inputs: Inputs<SandParameters> = {
   width: { kind: "number", default: 81, min: 5, max: 201, integer: true },
   height: { kind: "number", default: 81, min: 5, max: 201, integer: true },
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   releaseChance: { kind: "number", default: 100, min: 0, max: 100 },
   spacing: { kind: "number", default: 3, min: 2, max: 15, integer: true },
   density: { kind: "number", default: 10, min: 0, max: 50 },

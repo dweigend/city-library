@@ -112,12 +112,12 @@ test("all five measures capture once, allow nested observations and preserve can
     const callback = (edge: typeof edges[number]) => {
       seen.push(edge); expect(graph.distances({ from: a }).size).toBe(3); return edge.value;
     };
-    const result = graph.analyze({ measure, ...((measure === "closeness" || measure === "betweenness") ? { cost: callback } : { weight: callback }) });
+    const result = graph.analyze((measure === "closeness" || measure === "betweenness") ? { measure, cost: callback } : { measure, weight: callback });
     expect(seen).toEqual(edges); expect([...result.keys()]).toEqual([a, b, c]);
     snapshots.push(result);
     for (const mutate of [() => b.delete(), () => edges[0]!.delete(), () => graph.nodes.add(Agent.create({ energy: 5 })), () => graph.edges.add({ from: a, to: c })]) {
       const callback = () => { mutate(); return 1; };
-      expect(() => graph.analyze({ measure, ...((measure === "closeness" || measure === "betweenness") ? { cost: callback } : { weight: callback }) })).toThrow();
+      expect(() => graph.analyze((measure === "closeness" || measure === "betweenness") ? { measure, cost: callback } : { measure, weight: callback })).toThrow();
       expect(b.alive).toBe(true); expect(graph.edges.size).toBe(2); expect(graph.nodes.size).toBe(3);
     }
   }
@@ -146,7 +146,7 @@ test("measure-specific own-data validation executes before callbacks even on emp
     let calls = 0, reads = 0;
     for (const measure of Object.keys(allowed) as (keyof typeof allowed)[]) {
       const callback = () => { calls++; return 1; };
-      const options = { measure, ...((measure === "closeness" || measure === "betweenness") ? { cost: callback } : { weight: callback }) };
+      const options = (measure === "closeness" || measure === "betweenness") ? { measure, cost: callback } : { measure, weight: callback };
       for (const key of keys) if (!(allowed[measure] as readonly string[]).includes(key))
         expect(() => graph.analyze({ ...options, [key]: undefined } as never)).toThrow(TypeError);
       expect(() => graph.analyze({ ...options, get unknown() { reads++; return 1; } } as never)).toThrow(TypeError);
@@ -156,7 +156,7 @@ test("measure-specific own-data validation executes before callbacks even on emp
       expect(() => graph.analyze(invalid as never)).toThrow(TypeError);
     expect(calls).toBe(0); expect(reads).toBe(0);
     expect(() => graph.analyze({ measure: "degree", normalized: 1 as never })).toThrow(TypeError);
-    expect(() => graph.analyze({ measure: "closeness", direction: "all" })).toThrow(TypeError);
+    expect(() => graph.analyze({ measure: "closeness", direction: "all" as never })).toThrow(TypeError);
     expect(() => graph.analyze({ measure: "closeness", disconnected: null as never })).toThrow(TypeError);
     for (const measure of ["eigenvector", "page-rank"] as const) {
       for (const value of [NaN, Infinity, "1", null]) {
@@ -175,7 +175,8 @@ test("callback exceptions retain identity, malformed values reject and weights r
   const edge = graph.edges.add({ from: a, to: b });
   for (const measure of ["degree", "closeness", "betweenness", "eigenvector", "page-rank"] as const) {
     const positive = measure === "closeness" || measure === "betweenness";
-    const query = (callback: (current: typeof edge) => number) => graph.analyze({ measure, ...(positive ? { cost: callback } : { weight: callback }) });
+    const query = (callback: (current: typeof edge) => number) =>
+      graph.analyze(positive ? { measure, cost: callback } : { measure, weight: callback });
     for (const invalid of [NaN, Infinity, -Infinity, null, undefined, "1", 1n, Promise.resolve(1), { then() {} }])
       expect(() => query(() => invalid as number)).toThrow(TypeError);
     expect(() => query(() => -1)).toThrow(RangeError);

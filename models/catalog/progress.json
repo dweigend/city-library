@@ -51,7 +51,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/netlogo-reference-models.test.ts",
+            "tests/reference-models.test.ts",
             "models/catalog/acceptance/netlogo-web-catalog-evidence.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -137,7 +137,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/netlogo-reference-models.test.ts",
+            "tests/reference-models.test.ts",
             "models/catalog/acceptance/netlogo-web-catalog-evidence.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -223,7 +223,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/netlogo-reference-models.test.ts",
+            "tests/reference-models.test.ts",
             "models/catalog/acceptance/netlogo-web-catalog-evidence.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -309,7 +309,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/netlogo-reference-models.test.ts",
+            "tests/reference-models.test.ts",
             "models/catalog/acceptance/netlogo-web-catalog-evidence.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -379,7 +379,6 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "tests/public-contracts/segregation/SHA256SUMS",
             "models/segregation/contract.md"
           ],
           "basis": "2682bfa precedes runtime"
@@ -395,7 +394,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/segregation.test.ts",
+            "tests/reference-models.test.ts",
             "tests/segregation-continuation.test.ts",
             "models/catalog/acceptance/netlogo-web-catalog-evidence.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
@@ -594,8 +593,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "docs/development/selected-network-contracts.md",
-            "tests/public-contracts/selected-network/SHA256SUMS"
+            "docs/development/selected-network-contracts.md"
           ],
           "basis": "9d713fa precedes runtime"
         },
@@ -604,8 +602,7 @@
           "evidence": [
             "models/diffusion-on-a-directed-network/model.ts",
             "models/diffusion-on-a-directed-network/ui.ts",
-            "tests/selected-network-models.test.ts",
-            "tests/public-contracts/selected-network/SHA256SUMS"
+            "tests/models-computing-networks.test.ts"
           ],
           "basis": "2fab83b real public-library composition; integrated type/tests/examples/build/consumer passed"
         },
@@ -614,8 +611,7 @@
           "evidence": [
             "models/diffusion-on-a-directed-network/model.ts",
             "models/diffusion-on-a-directed-network/ui.ts",
-            "tests/selected-network-models.test.ts",
-            "tests/public-contracts/selected-network/SHA256SUMS",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -679,8 +675,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "docs/development/selected-network-contracts.md",
-            "tests/public-contracts/selected-network/SHA256SUMS"
+            "docs/development/selected-network-contracts.md"
           ],
           "basis": "9d713fa precedes runtime"
         },
@@ -689,8 +684,7 @@
           "evidence": [
             "models/virus-on-a-network/model.ts",
             "models/virus-on-a-network/ui.ts",
-            "tests/selected-network-models.test.ts",
-            "tests/public-contracts/selected-network/SHA256SUMS"
+            "tests/models-computing-networks.test.ts"
           ],
           "basis": "2fab83b real public-library composition; integrated type/tests/examples/build/consumer passed"
         },
@@ -699,8 +693,7 @@
           "evidence": [
             "models/virus-on-a-network/model.ts",
             "models/virus-on-a-network/ui.ts",
-            "tests/selected-network-models.test.ts",
-            "tests/public-contracts/selected-network/SHA256SUMS",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -835,8 +828,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-social-first.test.ts",
-            "tests/selected-social-last.test.ts",
+            "tests/models-economics-social.test.ts",
+            "tests/models-economics-social.test.ts",
             "models/catalog/acceptance/selected-social-evidence/frozen-examples.log",
             "models/catalog/acceptance/selected-social-integration.md",
             "models/catalog/acceptance/selected-social-format-report.md",
@@ -925,8 +918,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-social-first.test.ts",
-            "tests/selected-social-last.test.ts",
+            "tests/models-economics-social.test.ts",
+            "tests/models-economics-social.test.ts",
             "models/catalog/acceptance/selected-social-evidence/frozen-examples.log",
             "models/catalog/acceptance/selected-social-integration.md",
             "models/catalog/acceptance/selected-social-format-report.md",
@@ -1015,8 +1008,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-social-first.test.ts",
-            "tests/selected-social-last.test.ts",
+            "tests/models-economics-social.test.ts",
+            "tests/models-economics-social.test.ts",
             "models/catalog/acceptance/selected-social-evidence/frozen-examples.log",
             "models/catalog/acceptance/selected-social-integration.md",
             "models/catalog/acceptance/selected-social-format-report.md",
@@ -1105,8 +1098,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-social-first.test.ts",
-            "tests/selected-social-last.test.ts",
+            "tests/models-economics-social.test.ts",
+            "tests/models-economics-social.test.ts",
             "models/catalog/acceptance/selected-social-evidence/frozen-examples.log",
             "models/catalog/acceptance/selected-social-integration.md",
             "models/catalog/acceptance/selected-social-format-report.md",
@@ -1195,8 +1188,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-social-first.test.ts",
-            "tests/selected-social-last.test.ts",
+            "tests/models-economics-social.test.ts",
+            "tests/models-economics-social.test.ts",
             "models/catalog/acceptance/selected-social-evidence/frozen-examples.log",
             "models/catalog/acceptance/selected-social-integration.md",
             "models/catalog/acceptance/selected-social-format-report.md",
@@ -1285,8 +1278,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-social-first.test.ts",
-            "tests/selected-social-last.test.ts",
+            "tests/models-economics-social.test.ts",
+            "tests/models-economics-social.test.ts",
             "models/catalog/acceptance/selected-social-evidence/frozen-examples.log",
             "models/catalog/acceptance/selected-social-integration.md",
             "models/catalog/acceptance/selected-social-format-report.md",
@@ -1375,8 +1368,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-social-first.test.ts",
-            "tests/selected-social-last.test.ts",
+            "tests/models-economics-social.test.ts",
+            "tests/models-economics-social.test.ts",
             "models/catalog/acceptance/selected-social-evidence/frozen-examples.log",
             "models/catalog/acceptance/selected-social-integration.md",
             "models/catalog/acceptance/selected-social-format-report.md",
@@ -1465,8 +1458,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-social-first.test.ts",
-            "tests/selected-social-last.test.ts",
+            "tests/models-economics-social.test.ts",
+            "tests/models-economics-social.test.ts",
             "models/catalog/acceptance/selected-social-evidence/frozen-examples.log",
             "models/catalog/acceptance/selected-social-integration.md",
             "models/catalog/acceptance/selected-social-format-report.md",
@@ -1555,8 +1548,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-social-first.test.ts",
-            "tests/selected-social-last.test.ts",
+            "tests/models-economics-social.test.ts",
+            "tests/models-economics-social.test.ts",
             "models/catalog/acceptance/selected-social-evidence/frozen-examples.log",
             "models/catalog/acceptance/selected-social-integration.md",
             "models/catalog/acceptance/selected-social-format-report.md",
@@ -1645,8 +1638,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-social-first.test.ts",
-            "tests/selected-social-last.test.ts",
+            "tests/models-economics-social.test.ts",
+            "tests/models-economics-social.test.ts",
             "models/catalog/acceptance/selected-social-evidence/frozen-examples.log",
             "models/catalog/acceptance/selected-social-integration.md",
             "models/catalog/acceptance/selected-social-format-report.md",
@@ -2534,8 +2527,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-transport-roads.test.ts",
-            "tests/selected-transport-city.test.ts",
+            "tests/models-transport-urban.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/selected-transport-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -2619,8 +2612,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-transport-roads.test.ts",
-            "tests/selected-transport-city.test.ts",
+            "tests/models-transport-urban.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/selected-transport-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -2705,8 +2698,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-transport-roads.test.ts",
-            "tests/selected-transport-city.test.ts",
+            "tests/models-transport-urban.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/selected-transport-grid-goal-remediation.md",
             "models/catalog/acceptance/selected-transport-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -2793,8 +2786,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-transport-roads.test.ts",
-            "tests/selected-transport-city.test.ts",
+            "tests/models-transport-urban.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/selected-transport-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -2878,8 +2871,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-transport-roads.test.ts",
-            "tests/selected-transport-city.test.ts",
+            "tests/models-transport-urban.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/selected-transport-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -2963,8 +2956,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-transport-roads.test.ts",
-            "tests/selected-transport-city.test.ts",
+            "tests/models-transport-urban.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/selected-transport-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -3031,7 +3024,6 @@
           "done": true,
           "evidence": [
             "docs/development/selected-urban-remaining-contracts.md",
-            "tests/public-contracts/selected-urban-remaining/SHA256SUMS",
             "models/catalog/acceptance/urban-remaining-four-reference-browser.md"
           ],
           "basis": "Five public asserted scripts frozen f308faf before scoped implementation, with executed original boundary decisions."
@@ -3048,8 +3040,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/urban-structure.test.ts",
-            "tests/urban-economy-sprawl.test.ts",
+            "tests/models-transport-urban.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/urban-landscape-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -3134,8 +3126,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-transport-roads.test.ts",
-            "tests/selected-transport-city.test.ts",
+            "tests/models-transport-urban.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/selected-transport-grid-goal-remediation.md",
             "models/catalog/acceptance/selected-transport-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -3204,8 +3196,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "docs/development/selected-urban-feedback-contracts.md",
-            "tests/public-contracts/selected-urban-feedback/SHA256SUMS"
+            "docs/development/selected-urban-feedback-contracts.md"
           ],
           "basis": "five amended public model scripts frozenee77056 before runtime, after actually executed original edge cases; sourcecolor UI five examples frozen533210c"
         },
@@ -3220,8 +3211,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-urban-feedback-models.test.ts",
-            "tests/public-contracts/selected-urban-feedback/SHA256SUMS",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/urban-cells-browser-report.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -3286,8 +3276,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "docs/development/selected-urban-feedback-contracts.md",
-            "tests/public-contracts/selected-urban-feedback/SHA256SUMS"
+            "docs/development/selected-urban-feedback-contracts.md"
           ],
           "basis": "five amended public model scripts frozenee77056 before runtime, after actually executed original edge cases; sourcecolor UI five examples frozen533210c"
         },
@@ -3302,8 +3291,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-urban-feedback-models.test.ts",
-            "tests/public-contracts/selected-urban-feedback/SHA256SUMS",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/urban-cells-browser-report.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -3368,8 +3356,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "docs/development/selected-urban-feedback-contracts.md",
-            "tests/public-contracts/selected-urban-feedback/SHA256SUMS"
+            "docs/development/selected-urban-feedback-contracts.md"
           ],
           "basis": "five amended public model scripts frozenee77056 before runtime, after actually executed original edge cases; sourcecolor UI five examples frozen533210c"
         },
@@ -3384,8 +3371,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-urban-feedback-models.test.ts",
-            "tests/public-contracts/selected-urban-feedback/SHA256SUMS",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/urban-cells-browser-report.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -3451,7 +3437,6 @@
           "done": true,
           "evidence": [
             "docs/development/selected-urban-remaining-contracts.md",
-            "tests/public-contracts/selected-urban-remaining/SHA256SUMS",
             "models/catalog/acceptance/urban-remaining-four-reference-browser.md"
           ],
           "basis": "Five public asserted scripts frozen f308faf before scoped implementation, with executed original boundary decisions."
@@ -3468,8 +3453,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/urban-structure.test.ts",
-            "tests/urban-economy-sprawl.test.ts",
+            "tests/models-transport-urban.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/urban-landscape-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -3536,7 +3521,6 @@
           "done": true,
           "evidence": [
             "models/urban-suite-tijuana-bordertowns/contract.md",
-            "tests/public-contracts/selected-tijuana/SHA256SUMS",
             "models/catalog/acceptance/tijuana-reference-browser.md"
           ],
           "basis": "Five full lifecycle/diagnostic scripts and helper frozen62d9816 before runtime; source birth, coincident-face, raw fractional shortage and partial-error boundaries actually checked."
@@ -3553,7 +3537,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/tijuana.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/tijuana-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -3619,8 +3603,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "docs/development/selected-urban-contracts.md",
-            "tests/public-contracts/selected-urban/SHA256SUMS"
+            "docs/development/selected-urban-contracts.md"
           ],
           "basis": "five public asserted examples frozen at a394b5b before scoped runtime; no new library expansion"
         },
@@ -3635,8 +3618,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-urban-models.test.ts",
-            "tests/public-contracts/selected-urban/SHA256SUMS",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/urban-pollution-browser-report.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -3702,7 +3684,6 @@
           "done": true,
           "evidence": [
             "docs/development/selected-urban-remaining-contracts.md",
-            "tests/public-contracts/selected-urban-remaining/SHA256SUMS",
             "models/catalog/acceptance/urban-remaining-four-reference-browser.md"
           ],
           "basis": "Five public asserted scripts frozen f308faf before scoped implementation, with executed original boundary decisions."
@@ -3719,8 +3700,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/urban-structure.test.ts",
-            "tests/urban-economy-sprawl.test.ts",
+            "tests/models-transport-urban.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/urban-landscape-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -3786,8 +3767,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "docs/development/selected-urban-contracts.md",
-            "tests/public-contracts/selected-urban/SHA256SUMS"
+            "docs/development/selected-urban-contracts.md"
           ],
           "basis": "five public asserted examples frozen at a394b5b before scoped runtime; no new library expansion"
         },
@@ -3802,8 +3782,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-urban-models.test.ts",
-            "tests/public-contracts/selected-urban/SHA256SUMS",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/urban-pollution-browser-report.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -3872,8 +3851,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "docs/development/selected-urban-contracts.md",
-            "tests/public-contracts/selected-urban/SHA256SUMS"
+            "docs/development/selected-urban-contracts.md"
           ],
           "basis": "five public asserted examples frozen at a394b5b before scoped runtime; no new library expansion"
         },
@@ -3888,8 +3866,7 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-urban-models.test.ts",
-            "tests/public-contracts/selected-urban/SHA256SUMS",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/urban-pollution-browser-report.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -3959,7 +3936,6 @@
           "done": true,
           "evidence": [
             "docs/development/selected-urban-remaining-contracts.md",
-            "tests/public-contracts/selected-urban-remaining/SHA256SUMS",
             "models/catalog/acceptance/urban-remaining-four-reference-browser.md"
           ],
           "basis": "Five public asserted scripts frozen f308faf before scoped implementation, with executed original boundary decisions."
@@ -3976,8 +3952,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/urban-structure.test.ts",
-            "tests/urban-economy-sprawl.test.ts",
+            "tests/models-transport-urban.test.ts",
+            "tests/models-transport-urban.test.ts",
             "models/catalog/acceptance/urban-landscape-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -4149,7 +4125,6 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-ecology-source-audit.md",
-            "tests/public-contracts/selected-ecology/SHA256SUMS",
             "models/catalog/acceptance/selected-ecology-source-integration.md"
           ],
           "basis": "Five asserted public scripts froze before scoped runtime at078c2da, hashes preserved; no runtime/target acceptance inferred."
@@ -4166,8 +4141,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-ecology-population.test.ts",
-            "tests/selected-ecology-collective.test.ts",
+            "tests/models-biology-ecology.test.ts",
+            "tests/models-biology-ecology.test.ts",
             "models/catalog/acceptance/selected-ecology-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -4234,7 +4209,6 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-ecology-source-audit.md",
-            "tests/public-contracts/selected-ecology/SHA256SUMS",
             "models/catalog/acceptance/selected-ecology-source-integration.md"
           ],
           "basis": "Five asserted public scripts froze before scoped runtime at078c2da, hashes preserved; no runtime/target acceptance inferred."
@@ -4251,8 +4225,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-ecology-population.test.ts",
-            "tests/selected-ecology-collective.test.ts",
+            "tests/models-biology-ecology.test.ts",
+            "tests/models-biology-ecology.test.ts",
             "models/catalog/acceptance/selected-ecology-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -4319,7 +4293,6 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-ecology-source-audit.md",
-            "tests/public-contracts/selected-ecology/SHA256SUMS",
             "models/catalog/acceptance/selected-ecology-source-integration.md"
           ],
           "basis": "Five asserted public scripts froze before scoped runtime at078c2da, hashes preserved; no runtime/target acceptance inferred."
@@ -4336,8 +4309,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-ecology-population.test.ts",
-            "tests/selected-ecology-collective.test.ts",
+            "tests/models-biology-ecology.test.ts",
+            "tests/models-biology-ecology.test.ts",
             "models/catalog/acceptance/selected-ecology-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -4405,7 +4378,6 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-ecology-source-audit.md",
-            "tests/public-contracts/selected-ecology/SHA256SUMS",
             "models/catalog/acceptance/selected-ecology-source-integration.md"
           ],
           "basis": "Five asserted public scripts froze before scoped runtime at078c2da, hashes preserved; no runtime/target acceptance inferred."
@@ -4422,8 +4394,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-ecology-population.test.ts",
-            "tests/selected-ecology-collective.test.ts",
+            "tests/models-biology-ecology.test.ts",
+            "tests/models-biology-ecology.test.ts",
             "models/catalog/acceptance/selected-ecology-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -4490,7 +4462,6 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-ecology-source-audit.md",
-            "tests/public-contracts/selected-ecology/SHA256SUMS",
             "models/catalog/acceptance/selected-ecology-source-integration.md"
           ],
           "basis": "Five asserted public scripts froze before scoped runtime at078c2da, hashes preserved; no runtime/target acceptance inferred."
@@ -4507,8 +4478,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-ecology-population.test.ts",
-            "tests/selected-ecology-collective.test.ts",
+            "tests/models-biology-ecology.test.ts",
+            "tests/models-biology-ecology.test.ts",
             "models/catalog/acceptance/selected-ecology-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -4575,7 +4546,6 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-ecology-source-audit.md",
-            "tests/public-contracts/selected-ecology/SHA256SUMS",
             "models/catalog/acceptance/selected-ecology-source-integration.md"
           ],
           "basis": "Five asserted public scripts froze before scoped runtime at078c2da, hashes preserved; no runtime/target acceptance inferred."
@@ -4592,8 +4562,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-ecology-population.test.ts",
-            "tests/selected-ecology-collective.test.ts",
+            "tests/models-biology-ecology.test.ts",
+            "tests/models-biology-ecology.test.ts",
             "models/catalog/acceptance/selected-ecology-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -4660,7 +4630,6 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-ecology-source-audit.md",
-            "tests/public-contracts/selected-ecology/SHA256SUMS",
             "models/catalog/acceptance/selected-ecology-source-integration.md"
           ],
           "basis": "Five asserted public scripts froze before scoped runtime at078c2da, hashes preserved; no runtime/target acceptance inferred."
@@ -4677,8 +4646,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-ecology-population.test.ts",
-            "tests/selected-ecology-collective.test.ts",
+            "tests/models-biology-ecology.test.ts",
+            "tests/models-biology-ecology.test.ts",
             "models/catalog/acceptance/selected-ecology-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -4745,7 +4714,6 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-ecology-source-audit.md",
-            "tests/public-contracts/selected-ecology/SHA256SUMS",
             "models/catalog/acceptance/selected-ecology-source-integration.md"
           ],
           "basis": "Five asserted public scripts froze before scoped runtime at078c2da, hashes preserved; no runtime/target acceptance inferred."
@@ -4762,8 +4730,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-ecology-population.test.ts",
-            "tests/selected-ecology-collective.test.ts",
+            "tests/models-biology-ecology.test.ts",
+            "tests/models-biology-ecology.test.ts",
             "models/catalog/acceptance/selected-ecology-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -4830,7 +4798,6 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-ecology-source-audit.md",
-            "tests/public-contracts/selected-ecology/SHA256SUMS",
             "models/catalog/acceptance/selected-ecology-source-integration.md"
           ],
           "basis": "Five asserted public scripts froze before scoped runtime at078c2da, hashes preserved; no runtime/target acceptance inferred."
@@ -4847,8 +4814,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-ecology-population.test.ts",
-            "tests/selected-ecology-collective.test.ts",
+            "tests/models-biology-ecology.test.ts",
+            "tests/models-biology-ecology.test.ts",
             "models/catalog/acceptance/selected-ecology-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -4915,7 +4882,6 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-ecology-source-audit.md",
-            "tests/public-contracts/selected-ecology/SHA256SUMS",
             "models/catalog/acceptance/selected-ecology-source-integration.md"
           ],
           "basis": "Five asserted public scripts froze before scoped runtime at078c2da, hashes preserved; no runtime/target acceptance inferred."
@@ -4932,8 +4898,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-ecology-population.test.ts",
-            "tests/selected-ecology-collective.test.ts",
+            "tests/models-biology-ecology.test.ts",
+            "tests/models-biology-ecology.test.ts",
             "models/catalog/acceptance/selected-ecology-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -5242,7 +5208,7 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-biology-examples.sha256",
-            "tests/public-contracts/selected-biology/03-homeostasis-and-exercise.ts"
+            "models/blood-sugar-regulation/README.md"
           ],
           "basis": "Actual ten-original/ten-target Chromium delivery; root validated ten exact source/inventory/native hashes, all78PNGs/30source-runtime hashes/193artifacts, reran16modeltests126assertions and four unchanged scripts. Full03 remains blocked by source-rounding conflict; independent approval pending."
         },
@@ -5728,7 +5694,7 @@
           "done": true,
           "evidence": [
             "models/catalog/acceptance/selected-biology-examples.sha256",
-            "tests/public-contracts/selected-biology/03-homeostasis-and-exercise.ts"
+            "models/muscle-development/README.md"
           ],
           "basis": "Actual ten-original/ten-target Chromium delivery; root validated ten exact source/inventory/native hashes, all78PNGs/30source-runtime hashes/193artifacts, reran16modeltests126assertions and four unchanged scripts. Full03 remains blocked by source-rounding conflict; independent approval pending."
         },
@@ -7487,8 +7453,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-materials-a.test.ts",
-            "tests/selected-materials-b.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-materials-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -7570,8 +7536,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-materials-a.test.ts",
-            "tests/selected-materials-b.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-materials-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -7653,8 +7619,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-materials-a.test.ts",
-            "tests/selected-materials-b.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-materials-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -7736,8 +7702,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-materials-a.test.ts",
-            "tests/selected-materials-b.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-materials-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -7819,8 +7785,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-materials-a.test.ts",
-            "tests/selected-materials-b.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-materials-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -7902,8 +7868,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-materials-a.test.ts",
-            "tests/selected-materials-b.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-materials-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -7988,8 +7954,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-materials-a.test.ts",
-            "tests/selected-materials-b.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-materials-integration.md",
             "models/catalog/acceptance/catalog-integration-reconciliation.md"
           ],
@@ -8071,8 +8037,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-materials-a.test.ts",
-            "tests/selected-materials-b.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-materials-integration.md",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-105-integration-evidence/checks.json"
@@ -8137,7 +8103,7 @@
           "done": true,
           "evidence": [
             "docs/development/netlogo-grid-batch-contract.md",
-            "tests/public-contracts/netlogo-grid-batch/SHA256SUMS"
+            "models/fire/README.md"
           ],
           "basis": "242cc12 precedes runtime"
         },
@@ -8242,7 +8208,7 @@
           "done": true,
           "evidence": [
             "docs/development/netlogo-grid-batch-contract.md",
-            "tests/public-contracts/netlogo-grid-batch/SHA256SUMS"
+            "models/percolation/README.md"
           ],
           "basis": "242cc12 precedes runtime"
         },
@@ -10947,7 +10913,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "tests/public-contracts/selected-probability/SHA256SUMS",
+            "models/birthdays/README.md",
             "docs/development/selected-probability-first-contract.md"
           ],
           "basis": "Five asserted scripts frozen160db6d before runtime, unchanged through remediation/integration."
@@ -10964,8 +10930,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-probability-first.test.ts",
-            "tests/selected-probability-last.test.ts",
+            "tests/models-probability.test.ts",
+            "tests/models-probability.test.ts",
             "models/catalog/acceptance/selected-probability-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -11033,7 +10999,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "tests/public-contracts/selected-probability/SHA256SUMS",
+            "models/galton-box/README.md",
             "docs/development/selected-probability-first-contract.md"
           ],
           "basis": "Five asserted scripts frozen160db6d before runtime, unchanged through remediation/integration."
@@ -11050,8 +11016,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-probability-first.test.ts",
-            "tests/selected-probability-last.test.ts",
+            "tests/models-probability.test.ts",
+            "tests/models-probability.test.ts",
             "models/catalog/acceptance/selected-probability-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -11119,7 +11085,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "tests/public-contracts/selected-probability/SHA256SUMS",
+            "models/binomial-rabbits/README.md",
             "docs/development/selected-probability-first-contract.md"
           ],
           "basis": "Five asserted scripts frozen160db6d before runtime, unchanged through remediation/integration."
@@ -11136,8 +11102,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-probability-first.test.ts",
-            "tests/selected-probability-last.test.ts",
+            "tests/models-probability.test.ts",
+            "tests/models-probability.test.ts",
             "models/catalog/acceptance/selected-probability-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -11205,7 +11171,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "tests/public-contracts/selected-probability/SHA256SUMS",
+            "models/three-doors/README.md",
             "docs/development/selected-probability-first-contract.md"
           ],
           "basis": "Five asserted scripts frozen160db6d before runtime, unchanged through remediation/integration."
@@ -11222,8 +11188,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-probability-first.test.ts",
-            "tests/selected-probability-last.test.ts",
+            "tests/models-probability.test.ts",
+            "tests/models-probability.test.ts",
             "models/catalog/acceptance/selected-probability-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -11291,7 +11257,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "tests/public-contracts/selected-probability/SHA256SUMS",
+            "models/stochastic-patchwork/README.md",
             "docs/development/selected-probability-first-contract.md"
           ],
           "basis": "Five asserted scripts frozen160db6d before runtime, unchanged through remediation/integration."
@@ -11308,8 +11274,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-probability-first.test.ts",
-            "tests/selected-probability-last.test.ts",
+            "tests/models-probability.test.ts",
+            "tests/models-probability.test.ts",
             "models/catalog/acceptance/selected-probability-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -11377,7 +11343,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "tests/public-contracts/selected-probability/SHA256SUMS",
+            "models/expected-value/README.md",
             "docs/development/selected-probability-last-contract.md"
           ],
           "basis": "Five asserted scripts frozen160db6d before runtime, unchanged through remediation/integration."
@@ -11394,8 +11360,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-probability-first.test.ts",
-            "tests/selected-probability-last.test.ts",
+            "tests/models-probability.test.ts",
+            "tests/models-probability.test.ts",
             "models/catalog/acceptance/selected-probability-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -11463,7 +11429,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "tests/public-contracts/selected-probability/SHA256SUMS",
+            "models/partition-permutation-distribution/README.md",
             "docs/development/selected-probability-last-contract.md"
           ],
           "basis": "Five asserted scripts frozen160db6d before runtime, unchanged through remediation/integration."
@@ -11480,8 +11446,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-probability-first.test.ts",
-            "tests/selected-probability-last.test.ts",
+            "tests/models-probability.test.ts",
+            "tests/models-probability.test.ts",
             "models/catalog/acceptance/selected-probability-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -11549,7 +11515,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "tests/public-contracts/selected-probability/SHA256SUMS",
+            "models/central-limit-theorem/README.md",
             "docs/development/selected-probability-last-contract.md"
           ],
           "basis": "Five asserted scripts frozen160db6d before runtime, unchanged through remediation/integration."
@@ -11566,8 +11532,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-probability-first.test.ts",
-            "tests/selected-probability-last.test.ts",
+            "tests/models-probability.test.ts",
+            "tests/models-probability.test.ts",
             "models/catalog/acceptance/selected-probability-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -11635,7 +11601,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "tests/public-contracts/selected-probability/SHA256SUMS",
+            "models/random-combinations-and-permutations/README.md",
             "docs/development/selected-probability-last-contract.md"
           ],
           "basis": "Five asserted scripts frozen160db6d before runtime, unchanged through remediation/integration."
@@ -11652,8 +11618,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-probability-first.test.ts",
-            "tests/selected-probability-last.test.ts",
+            "tests/models-probability.test.ts",
+            "tests/models-probability.test.ts",
             "models/catalog/acceptance/selected-probability-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -11721,7 +11687,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "tests/public-contracts/selected-probability/SHA256SUMS",
+            "models/mandelbrot/README.md",
             "docs/development/selected-probability-last-contract.md"
           ],
           "basis": "Five asserted scripts frozen160db6d before runtime, unchanged through remediation/integration."
@@ -11738,8 +11704,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-probability-first.test.ts",
-            "tests/selected-probability-last.test.ts",
+            "tests/models-probability.test.ts",
+            "tests/models-probability.test.ts",
             "models/catalog/acceptance/selected-probability-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -11810,7 +11776,6 @@
           "evidence": [
             "docs/development/selected-computing-contract.md",
             "models/catalog/acceptance/selected-computing-freeze.md",
-            "tests/public-contracts/selected-computing/SHA256SUMS",
             "models/catalog/acceptance/selected-computing-source-integration.md"
           ],
           "basis": "Five full mechanisms scripts4b42914 and explicit RNG pre-runtime correction0efdab3 preceded scoped runtime delegation; hashes verified unchanged at root. No runtime acceptance inferred."
@@ -11827,8 +11792,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-computing-network.test.ts",
-            "tests/selected-computing-spatial.test.ts",
+            "tests/models-computing-networks.test.ts",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-computing-headless-integration.md",
             "models/catalog/acceptance/selected-computing-headless-evidence/checks.json",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
@@ -11900,7 +11865,6 @@
           "evidence": [
             "docs/development/selected-computing-contract.md",
             "models/catalog/acceptance/selected-computing-freeze.md",
-            "tests/public-contracts/selected-computing/SHA256SUMS",
             "models/catalog/acceptance/selected-computing-source-integration.md"
           ],
           "basis": "Five full mechanisms scripts4b42914 and explicit RNG pre-runtime correction0efdab3 preceded scoped runtime delegation; hashes verified unchanged at root. No runtime acceptance inferred."
@@ -11917,8 +11881,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-computing-network.test.ts",
-            "tests/selected-computing-spatial.test.ts",
+            "tests/models-computing-networks.test.ts",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-computing-headless-integration.md",
             "models/catalog/acceptance/selected-computing-headless-evidence/checks.json",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
@@ -11990,7 +11954,6 @@
           "evidence": [
             "docs/development/selected-computing-contract.md",
             "models/catalog/acceptance/selected-computing-freeze.md",
-            "tests/public-contracts/selected-computing/SHA256SUMS",
             "models/catalog/acceptance/selected-computing-source-integration.md"
           ],
           "basis": "Five full mechanisms scripts4b42914 and explicit RNG pre-runtime correction0efdab3 preceded scoped runtime delegation; hashes verified unchanged at root. No runtime acceptance inferred."
@@ -12007,8 +11970,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-computing-network.test.ts",
-            "tests/selected-computing-spatial.test.ts",
+            "tests/models-computing-networks.test.ts",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-computing-headless-integration.md",
             "models/catalog/acceptance/selected-computing-headless-evidence/checks.json",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
@@ -12080,7 +12043,6 @@
           "evidence": [
             "docs/development/selected-computing-contract.md",
             "models/catalog/acceptance/selected-computing-freeze.md",
-            "tests/public-contracts/selected-computing/SHA256SUMS",
             "models/catalog/acceptance/selected-computing-source-integration.md"
           ],
           "basis": "Five full mechanisms scripts4b42914 and explicit RNG pre-runtime correction0efdab3 preceded scoped runtime delegation; hashes verified unchanged at root. No runtime acceptance inferred."
@@ -12097,8 +12059,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-computing-network.test.ts",
-            "tests/selected-computing-spatial.test.ts",
+            "tests/models-computing-networks.test.ts",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-computing-headless-integration.md",
             "models/catalog/acceptance/selected-computing-headless-evidence/checks.json",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
@@ -12170,7 +12132,6 @@
           "evidence": [
             "docs/development/selected-computing-contract.md",
             "models/catalog/acceptance/selected-computing-freeze.md",
-            "tests/public-contracts/selected-computing/SHA256SUMS",
             "models/catalog/acceptance/selected-computing-source-integration.md"
           ],
           "basis": "Five full mechanisms scripts4b42914 and explicit RNG pre-runtime correction0efdab3 preceded scoped runtime delegation; hashes verified unchanged at root. No runtime acceptance inferred."
@@ -12187,8 +12148,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-computing-network.test.ts",
-            "tests/selected-computing-spatial.test.ts",
+            "tests/models-computing-networks.test.ts",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-computing-headless-integration.md",
             "models/catalog/acceptance/selected-computing-headless-evidence/checks.json",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
@@ -12260,7 +12221,6 @@
           "evidence": [
             "docs/development/selected-computing-contract.md",
             "models/catalog/acceptance/selected-computing-freeze.md",
-            "tests/public-contracts/selected-computing/SHA256SUMS",
             "models/catalog/acceptance/selected-computing-source-integration.md"
           ],
           "basis": "Five full mechanisms scripts4b42914 and explicit RNG pre-runtime correction0efdab3 preceded scoped runtime delegation; hashes verified unchanged at root. No runtime acceptance inferred."
@@ -12277,8 +12237,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-computing-network.test.ts",
-            "tests/selected-computing-spatial.test.ts",
+            "tests/models-computing-networks.test.ts",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-computing-headless-integration.md",
             "models/catalog/acceptance/selected-computing-headless-evidence/checks.json",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
@@ -12350,7 +12310,6 @@
           "evidence": [
             "docs/development/selected-computing-contract.md",
             "models/catalog/acceptance/selected-computing-freeze.md",
-            "tests/public-contracts/selected-computing/SHA256SUMS",
             "models/catalog/acceptance/selected-computing-source-integration.md"
           ],
           "basis": "Five full mechanisms scripts4b42914 and explicit RNG pre-runtime correction0efdab3 preceded scoped runtime delegation; hashes verified unchanged at root. No runtime acceptance inferred."
@@ -12367,8 +12326,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-computing-network.test.ts",
-            "tests/selected-computing-spatial.test.ts",
+            "tests/models-computing-networks.test.ts",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-computing-headless-integration.md",
             "models/catalog/acceptance/selected-computing-headless-evidence/checks.json",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
@@ -12440,7 +12399,6 @@
           "evidence": [
             "docs/development/selected-computing-contract.md",
             "models/catalog/acceptance/selected-computing-freeze.md",
-            "tests/public-contracts/selected-computing/SHA256SUMS",
             "models/catalog/acceptance/selected-computing-source-integration.md"
           ],
           "basis": "Five full mechanisms scripts4b42914 and explicit RNG pre-runtime correction0efdab3 preceded scoped runtime delegation; hashes verified unchanged at root. No runtime acceptance inferred."
@@ -12457,8 +12415,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-computing-network.test.ts",
-            "tests/selected-computing-spatial.test.ts",
+            "tests/models-computing-networks.test.ts",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-computing-headless-integration.md",
             "models/catalog/acceptance/selected-computing-headless-evidence/checks.json",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
@@ -12530,7 +12488,6 @@
           "evidence": [
             "docs/development/selected-computing-contract.md",
             "models/catalog/acceptance/selected-computing-freeze.md",
-            "tests/public-contracts/selected-computing/SHA256SUMS",
             "models/catalog/acceptance/selected-computing-source-integration.md"
           ],
           "basis": "Five full mechanisms scripts4b42914 and explicit RNG pre-runtime correction0efdab3 preceded scoped runtime delegation; hashes verified unchanged at root. No runtime acceptance inferred."
@@ -12547,8 +12504,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-computing-network.test.ts",
-            "tests/selected-computing-spatial.test.ts",
+            "tests/models-computing-networks.test.ts",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-computing-headless-integration.md",
             "models/catalog/acceptance/selected-computing-headless-evidence/checks.json",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
@@ -12620,7 +12577,6 @@
           "evidence": [
             "docs/development/selected-computing-contract.md",
             "models/catalog/acceptance/selected-computing-freeze.md",
-            "tests/public-contracts/selected-computing/SHA256SUMS",
             "models/catalog/acceptance/selected-computing-source-integration.md"
           ],
           "basis": "Five full mechanisms scripts4b42914 and explicit RNG pre-runtime correction0efdab3 preceded scoped runtime delegation; hashes verified unchanged at root. No runtime acceptance inferred."
@@ -12637,8 +12593,8 @@
         "headless-verified": {
           "done": true,
           "evidence": [
-            "tests/selected-computing-network.test.ts",
-            "tests/selected-computing-spatial.test.ts",
+            "tests/models-computing-networks.test.ts",
+            "tests/models-computing-networks.test.ts",
             "models/catalog/acceptance/selected-computing-headless-integration.md",
             "models/catalog/acceptance/selected-computing-headless-evidence/checks.json",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
@@ -12706,8 +12662,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "models/catalog/acceptance/selected-cellular-plan.md",
-            "tests/public-contracts/selected-cellular/SHA256SUMS"
+            "models/catalog/acceptance/selected-cellular-plan.md"
           ],
           "basis": "Five complete asserted public scripts froze all nine scientific mechanisms before runtime at f926a58; unchanged hashes verified by root."
         },
@@ -12724,8 +12679,8 @@
           "done": true,
           "evidence": [
             "tests/selected-cellular-original.test.ts",
-            "tests/selected-cellular-spatial.test.ts",
-            "tests/selected-cellular-rules.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-cellular-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -12790,8 +12745,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "models/catalog/acceptance/selected-cellular-plan.md",
-            "tests/public-contracts/selected-cellular/SHA256SUMS"
+            "models/catalog/acceptance/selected-cellular-plan.md"
           ],
           "basis": "Five complete asserted public scripts froze all nine scientific mechanisms before runtime at f926a58; unchanged hashes verified by root."
         },
@@ -12808,8 +12762,8 @@
           "done": true,
           "evidence": [
             "tests/selected-cellular-original.test.ts",
-            "tests/selected-cellular-spatial.test.ts",
-            "tests/selected-cellular-rules.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-cellular-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -12874,8 +12828,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "models/catalog/acceptance/selected-cellular-plan.md",
-            "tests/public-contracts/selected-cellular/SHA256SUMS"
+            "models/catalog/acceptance/selected-cellular-plan.md"
           ],
           "basis": "Five complete asserted public scripts froze all nine scientific mechanisms before runtime at f926a58; unchanged hashes verified by root."
         },
@@ -12892,8 +12845,8 @@
           "done": true,
           "evidence": [
             "tests/selected-cellular-original.test.ts",
-            "tests/selected-cellular-spatial.test.ts",
-            "tests/selected-cellular-rules.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-cellular-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -12958,8 +12911,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "models/catalog/acceptance/selected-cellular-plan.md",
-            "tests/public-contracts/selected-cellular/SHA256SUMS"
+            "models/catalog/acceptance/selected-cellular-plan.md"
           ],
           "basis": "Five complete asserted public scripts froze all nine scientific mechanisms before runtime at f926a58; unchanged hashes verified by root."
         },
@@ -12976,8 +12928,8 @@
           "done": true,
           "evidence": [
             "tests/selected-cellular-original.test.ts",
-            "tests/selected-cellular-spatial.test.ts",
-            "tests/selected-cellular-rules.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-cellular-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -13043,7 +12995,7 @@
           "done": true,
           "evidence": [
             "docs/development/netlogo-grid-batch-contract.md",
-            "tests/public-contracts/netlogo-grid-batch/SHA256SUMS"
+            "models/life/README.md"
           ],
           "basis": "242cc12 precedes runtime"
         },
@@ -13147,8 +13099,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "models/catalog/acceptance/selected-cellular-plan.md",
-            "tests/public-contracts/selected-cellular/SHA256SUMS"
+            "models/catalog/acceptance/selected-cellular-plan.md"
           ],
           "basis": "Five complete asserted public scripts froze all nine scientific mechanisms before runtime at f926a58; unchanged hashes verified by root."
         },
@@ -13165,8 +13116,8 @@
           "done": true,
           "evidence": [
             "tests/selected-cellular-original.test.ts",
-            "tests/selected-cellular-spatial.test.ts",
-            "tests/selected-cellular-rules.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-cellular-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -13231,8 +13182,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "models/catalog/acceptance/selected-cellular-plan.md",
-            "tests/public-contracts/selected-cellular/SHA256SUMS"
+            "models/catalog/acceptance/selected-cellular-plan.md"
           ],
           "basis": "Five complete asserted public scripts froze all nine scientific mechanisms before runtime at f926a58; unchanged hashes verified by root."
         },
@@ -13249,8 +13199,8 @@
           "done": true,
           "evidence": [
             "tests/selected-cellular-original.test.ts",
-            "tests/selected-cellular-spatial.test.ts",
-            "tests/selected-cellular-rules.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-cellular-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -13315,8 +13265,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "models/catalog/acceptance/selected-cellular-plan.md",
-            "tests/public-contracts/selected-cellular/SHA256SUMS"
+            "models/catalog/acceptance/selected-cellular-plan.md"
           ],
           "basis": "Five complete asserted public scripts froze all nine scientific mechanisms before runtime at f926a58; unchanged hashes verified by root."
         },
@@ -13333,8 +13282,8 @@
           "done": true,
           "evidence": [
             "tests/selected-cellular-original.test.ts",
-            "tests/selected-cellular-spatial.test.ts",
-            "tests/selected-cellular-rules.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-cellular-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -13399,8 +13348,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "models/catalog/acceptance/selected-cellular-plan.md",
-            "tests/public-contracts/selected-cellular/SHA256SUMS"
+            "models/catalog/acceptance/selected-cellular-plan.md"
           ],
           "basis": "Five complete asserted public scripts froze all nine scientific mechanisms before runtime at f926a58; unchanged hashes verified by root."
         },
@@ -13417,8 +13365,8 @@
           "done": true,
           "evidence": [
             "tests/selected-cellular-original.test.ts",
-            "tests/selected-cellular-spatial.test.ts",
-            "tests/selected-cellular-rules.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-cellular-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",
@@ -13483,8 +13431,7 @@
         "contract-frozen": {
           "done": true,
           "evidence": [
-            "models/catalog/acceptance/selected-cellular-plan.md",
-            "tests/public-contracts/selected-cellular/SHA256SUMS"
+            "models/catalog/acceptance/selected-cellular-plan.md"
           ],
           "basis": "Five complete asserted public scripts froze all nine scientific mechanisms before runtime at f926a58; unchanged hashes verified by root."
         },
@@ -13501,8 +13448,8 @@
           "done": true,
           "evidence": [
             "tests/selected-cellular-original.test.ts",
-            "tests/selected-cellular-spatial.test.ts",
-            "tests/selected-cellular-rules.test.ts",
+            "tests/models-materials-cellular.test.ts",
+            "tests/models-materials-cellular.test.ts",
             "models/catalog/acceptance/selected-cellular-integration.md",
             "models/catalog/acceptance/selected-ecology-integration-evidence/checks.json",
             "models/catalog/acceptance/selected-95-integration-evidence/checks.json",

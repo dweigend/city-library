@@ -16,7 +16,7 @@ export interface PollutionParameters {
   pollutingRate: number;
 }
 export const inputs: Inputs<PollutionParameters> = {
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967295, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   initialPersonCount: { kind: "number", default: 30, min: 0, max: 100, step: 10, integer: true },
   powerPlantCount: { kind: "number", default: 2, min: 0, max: 20, integer: true },
   birthRate: { kind: "number", default: 0.10, min: 0, max: 0.20, step: 0.01 },

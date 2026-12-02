@@ -96,7 +96,7 @@ Target-only folders (`library-city/`, `library-generative-design/`, `ui-3d/`) ar
 
 ## Development
 
-`bun run check` runs TypeScript/Svelte checks, tests, public examples, the library build and a packed Bun/Node/TypeScript consumer. The consumer requires Node 26.8.2. `bun run build:ui` builds the Vite host.
+`bun run check` typechecks TypeScript and Svelte, runs tests and the lean public contracts, builds the library and checks a packed consumer in Bun, Node and TypeScript. CI tests with Node 26.8.2. Use `bun run test:reference` for long-running reference replays and `bun run build:ui` to build the Vite host.
 
 New capabilities start with asserted public examples. [Architecture](docs/ARCHITECTURE.md), [naming conventions](docs/NAMING_CONVENTIONS.md) and [UI design](docs/DESIGN.md) define the binding rules; the [contributor section](docs/README.md#contribute) lists the rest.
 

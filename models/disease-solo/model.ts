@@ -12,7 +12,7 @@ export interface DiseaseParameters {
   avoid: boolean;
 }
 export const inputs: Inputs<DiseaseParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   androidCount: { kind: "number", default: 60, min: 1, max: 300, integer: true },
   infectionChance: { kind: "number", default: 100, min: 0, max: 100 },
   stepSize: { kind: "number", default: 1, min: 1, max: 5, integer: true },

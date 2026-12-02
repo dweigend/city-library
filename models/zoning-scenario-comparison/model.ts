@@ -13,7 +13,7 @@ export interface ZoningParameters {
 export const inputs: Inputs<ZoningParameters> = {
   parcelCount: { kind: "number", default: 12, min: 1, max: 100, integer: true },
   baseCap: { kind: "number", default: 2, min: 1, max: 10, integer: true },
-  seed: { kind: "number", default: 1, min: -2147483648, max: 4294967293, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967293, integer: true },
 };
 
 export const capacityMeasurement = measurements.define((state: { slotCount: number; evaluatedParcelCount: number }) => ({

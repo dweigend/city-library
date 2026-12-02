@@ -16,7 +16,7 @@ export interface SwitchParameters {
   lacZDegradationChance: number;
 }
 export const inputs: Inputs<SwitchParameters> = {
-  seed: { kind: "number", default: 1, integer: true },
+  seed: { kind: "number", default: 1, min: 0, max: 4294967295, integer: true },
   lacICount: { kind: "number", default: 25, min: 1, max: 50, integer: true },
   rnapCount: { kind: "number", default: 25, min: 0, max: 50, integer: true },
   lactose: { kind: "boolean", default: false },

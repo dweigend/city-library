@@ -1,18 +1,20 @@
 # Mesa / Salabim integration contracts
 
-## Current integration status
+<a id="current-integration-status"></a>
 
-The coordination-only commit is `91e4c11`. The public-example freeze commits are `1570b64` (five DES scripts), `0ea94f1` (five phase-A city pairs) and `73a3bf9` (five phase-B city pairs). Additive APIs below are now frozen and implemented through `e624416`; Mesa World attachment is normally merged from `69ed507`. Native pre-freeze logic review passed; Gemini requested contract clarifications, responses are recorded in `docs/development/des-design-review.md`, and the final Gemini DES design/source review is approved (docs/development/des-gemini-final-review.md); the late shared canvas resize correction passed its separate source/browser gates (docs/development/des-canvas-resize-review.md and docs/development/des-integration-evidence.md). The original coordination baseline below explains the delivery boundary.
+## Recorded integration status
+
+The coordination-only commit is `91e4c11`. The public-example freeze commits are `1570b64` (five DES scripts), `0ea94f1` (five phase-A city pairs) and `73a3bf9` (five phase-B city pairs). The integration implemented these additive APIs through `e624416`; Mesa World attachment was merged from `69ed507`. Native pre-freeze logic review passed; Gemini requested contract clarifications, responses are recorded in `docs/development/des-design-review.md`, and the final Gemini DES design/source review is approved (docs/development/des-gemini-final-review.md); the late shared canvas resize correction passed its separate source/browser gates (docs/development/des-canvas-resize-review.md and docs/development/des-integration-evidence.md). The original coordination baseline below explains the delivery boundary.
 
 ## Status and ownership
 
 
-The original coordination commit preceded example freeze and runtime. At baseline the public exports were Agent, World, run, Random, Graph, Grid, topology, stats and geometry and their existing types, with no Agenda, History, Resource or Process export. The current signatures below are frozen and implemented; the current integration status above identifies the commits. Implementation and passing target checks remain separate from final independent acceptance. Later recorded naming migrations renamed several of these signatures (static `Type.add` → `Type.create`; Store `put`/`get`/`cancelPut`/`cancelGet`/`waitingPuts`/`waitingGets` → `add`/`request`/`cancel`/`waitingAdditions`/`waitingRequests`; `EventTrace.record` → `add`); the [API specification](docs/agent-loom/api-table.md) and [DES contract](docs/development/des-contract.md) hold the current names, and [PLAN](PLAN.md#naming-migration-contracts) records the migrations.
+This document records the original integration boundary. The older signature blocks below preserve pre-2026-11-11 spellings. Use the [current DES contract](docs/development/des-contract.md) for executable signatures. Factories use `Resource.create`, `Store.create` and `EventTrace.create`. Store uses `add`, `request` and `cancel`. EventTrace instances use `add`. [PLAN](PLAN.md#naming-migration-contracts) records the migrations.
 
 | Owner | Scope |
 | --- | --- |
 | Salabim | Agenda, ServiceQueue, Resource, Store, explicit wait conditions, TimeWeighted and event diagnostics |
-| Mesa | Measurement definitions, storage.history / History, parameter studies, existing World activation/report/select, two-phase updates, global execution budgets, continuous thresholds, groups and Graph membership |
+| Mesa | Measurement definitions, storage.history / History, parameter studies, World activation and selection (including the historical `report` method), two-phase updates, global execution budgets, continuous thresholds, groups and Graph membership |
 
 There is one capacity owner: Resource. Mesa composes Resource rather than implementing another reservation counter. No duplicate History, activation scheduler or global budget API is introduced. Each track owns its files; no edits are made in the counterpart checkout. Integrate through normal merges preserving example-first history. Each track adds only its own root exports; the Mesa integration coordinator resolves textual export conflicts.
 
@@ -47,6 +49,8 @@ No public `Process`, `ProcessEvent` or `Process.activate` scheduler is frozen or
 
 ## Resource and capacity: frozen public surface
 
+**Historical signatures (pre-2026-11-11).** See [current Resource signatures](docs/development/des-contract.md#service-queue-and-resources).
+
 ```ts
 Resource.add<T>(options: { capacity: number; policy?: "fifo" | "priority" }): Resource<T>
 resource.request(options: { owner: T; units?: number; priority?: number }): ResourceRequest<T>
@@ -70,6 +74,8 @@ Release of a granted ticket synchronously grants eligible waiters; repeated rele
 Shrink defaults to reject below used units atomically. Explicit retain preserves existing claims without preemption, allows temporary overcapacity, and reports zero available until releases catch up. Previously valid oversized waiting requests can block until growth/cancellation. Growth admits waiters. No callback or activation occurs automatically.
 
 ## Queue, Store and wait conditions: frozen surface
+
+**Historical signatures (pre-2026-11-11).** See [current queue](docs/development/des-contract.md#service-queue-and-resources), [Store](docs/development/des-contract.md#bounded-stores) and [Signal](docs/development/des-contract.md#state-conditions-process-interaction-and-timeouts) signatures.
 
 ```ts
 ServiceQueue.add<T>(options?: { policy?: "fifo" | "priority" }): ServiceQueue<T>
@@ -102,6 +108,8 @@ Canonical Agent references are retained. Queue entries, resource owners and stor
 Salabim may add a focused private helper using `frameworkRecord`/`requireLivingAgent`; Mesa activation uses the existing hooks. Any needed change to `library/agent/lifecycle.ts` must be communicated before integration. Salabim currently needs no change to that file for queue/resource/store participation. World Agenda attachment would need the `agenda` framework kind and is coordinated with Mesa rather than edited concurrently.
 
 ## Time-weighted measurement and History bridge
+
+**Historical signatures (pre-2026-11-11).** See [current EventTrace and TimeWeighted signatures](docs/development/des-contract.md#observations-trace-data-and-random-draws).
 
 ```ts
 TimeWeighted.add(options: { at?: number; value: number }): TimeWeighted

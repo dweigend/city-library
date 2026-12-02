@@ -16,7 +16,7 @@ import {
   type Space,
   type Vector,
 } from "../geometry/space.ts";
-import { basis, degrees, normalizeDegrees } from "./orientation.ts";
+import { basis, degrees, normalizeDegrees, type OrientationFrame } from "./orientation.ts";
 
 /** Absorbs rounding at the edge of a perception cone. */
 const perceptionConeTolerance = 1e-12;
@@ -59,12 +59,12 @@ export interface SpatialMethods {
   }): readonly Agent[];
 }
 /** Owns one Agent's coordinates and orientation frame. */
-export function createSpatial(agent: Agent, options: SpatialOptions) {
+export function createSpatial(agent: Agent, options: SpatialOptions, frame?: OrientationFrame) {
   let coordinates = position(
     options.position === undefined ? { x: 0, y: 0 } : options.position,
   );
   const dim = dimension(coordinates);
-  let orientation = basis(
+  let orientation = frame ?? basis(
     validateOptions(
       options.orientation === undefined ? {} : options.orientation,
       ["heading", "pitch", "roll"],
@@ -247,6 +247,7 @@ export function createSpatial(agent: Agent, options: SpatialOptions) {
     methods,
     position: () => ({ ...coordinates }),
     orientation: () => orientation.read(),
+    copyOrientation: () => orientation.copy(),
     dimension: dim,
   };
 }
