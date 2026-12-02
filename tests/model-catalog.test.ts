@@ -32,6 +32,7 @@ test("catalog XML ignores markup in comments and preserves comment syntax inside
       <!-- <code>to also-wrong</code> -->
       <code><![CDATA[to setup
   let xml "<widgets><slider/></widgets>"
+  let sd "<systemDynamics>"
 end
 ]]></code>
       <info><![CDATA[## COPYRIGHT AND LICENSE
@@ -44,6 +45,7 @@ end
   expect(metadata.procedures).toEqual([{ name: "setup", reporter: false }]);
   expect(metadata.licenseNotice).toBe("<!-- license text -->");
   expect(metadata.widgetCounts).toEqual({ button: 1 });
+  expect(metadata.mechanismSignals).not.toContain("systemDynamics");
 });
 
 test("capture refuses to overwrite the accepted snapshot before network access", async () => {
@@ -128,7 +130,13 @@ test("model source alone cannot establish audit, contract, comparison or review 
     row.stages[stage] = { done: true, evidence: ["models/segregation/model.ts"] };
     expect(() => validateProgressRow(row)).toThrow(`${stage} requires non-source evidence`);
   }
-  const sourceOnlyReview = structuredClone(segregation);
-  sourceOnlyReview.stages.reviewed = { done: true, evidence: ["models/segregation/source.nlogox"] };
-  expect(() => validateProgressRow(sourceOnlyReview)).toThrow("Unrelated evidence for reviewed: models/segregation/source.nlogox");
+  for (const file of [
+    "models/segregation/source.nlogox",
+    "models/segregation/evidence/segregation-target-setup.png",
+    "models/segregation/evidence/research/segregation.nlogox",
+  ]) {
+    const invalidReview = structuredClone(segregation);
+    invalidReview.stages.reviewed = { done: true, evidence: [file] };
+    expect(() => validateProgressRow(invalidReview)).toThrow(`Unrelated evidence for reviewed: ${file}`);
+  }
 });

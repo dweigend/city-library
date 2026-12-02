@@ -240,7 +240,7 @@ function supportsStage(file: string, row: ProgressRow, stage: Stage): boolean {
   }
   if (file.startsWith(owningModel)) {
     if (stage === "research-verified") return file === `${owningModel}research.json`;
-    if (stage === "reviewed") return file.startsWith(`${owningModel}evidence/`);
+    if (stage === "reviewed") return file.startsWith(`${owningModel}evidence/`) && file.endsWith(".md");
     return true;
   }
   if (stage === "research-verified") {

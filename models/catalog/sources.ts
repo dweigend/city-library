@@ -108,7 +108,7 @@ export function extract(source: string) {
     netlogoVersion: netlogoVersion(xml),
     procedures: [...code.matchAll(/^\s*to(-report)?\s+([^\s\[]+)/gmi)].map(m => ({ name: m[2], reporter: Boolean(m[1]) })),
     extensions, includes,
-    mechanismSignals: Object.entries(signals).filter(([name, expression]) => expression.test(name === "systemDynamics" ? xml : statements)).map(([name]) => name),
+    mechanismSignals: Object.entries(signals).filter(([name, expression]) => expression.test(name === "systemDynamics" ? maskCdata(xml) : statements)).map(([name]) => name),
     widgetCounts: widgetCounts(widgets),
     widgetsXml: widgets,
     licenseNotice: info.split(/^## COPYRIGHT AND LICENSE\s*$/mi)[1]?.trim() ?? ([...code.matchAll(/^[ \t]*;[^\n]*(?:Public Domain|Copyright|license)[^\n]*(?:\n[ \t]*;[^\n]*)*/gmi)].map(match => match[0]).join("\n\n") || null),
