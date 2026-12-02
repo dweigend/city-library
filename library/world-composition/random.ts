@@ -5,7 +5,7 @@ export type Random = RandomStream;
 export type { RandomOptions } from "../random/random.ts";
 export type { RandomState } from "../random/continuation.ts";
 
-export const Random = bindRandom(random => registerFramework(random, "random"));
+export const Random = /*#__PURE__*/ bindRandom(random => registerFramework(random, "random"));
 
 /** Recognizes a canonical stream created or copied by this library instance. */
 export function isRandom(value: unknown): value is Random {

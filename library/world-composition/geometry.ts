@@ -19,19 +19,19 @@ export type {
   PlanarXY, PlanarPolygon, PlanarGeometry, PlanarJson, PlanarFeature, PlanarDataset,
 } from "../polygon-layout/planar/types.ts";
 
-const displacement = bindDisplacement(spatial);
+const displacement = /*#__PURE__*/ bindDisplacement(spatial);
 
 /** Headless geometry and spatial calculations. */
-export const geometry = Object.freeze({
+export const geometry = /*#__PURE__*/ Object.freeze({
   direction,
-  normalize: bindNormalize(spatial.tryNormalizePosition),
+  normalize: /*#__PURE__*/ bindNormalize(spatial.tryNormalizePosition),
   displacement,
-  distance: bindDistance(displacement),
-  bearing: bindBearing(displacement),
-  map: bindMap(spatial.position),
-  contains: bindContains(spatial.position),
+  distance: /*#__PURE__*/ bindDistance(displacement),
+  bearing: /*#__PURE__*/ bindBearing(displacement),
+  map: /*#__PURE__*/ bindMap(spatial.position),
+  contains: /*#__PURE__*/ bindContains(spatial.position),
   bounds,
   area,
-  merge: bindMerge(spatial.position),
-  split: bindSplit(spatial.position),
+  merge: /*#__PURE__*/ bindMerge(spatial.position),
+  split: /*#__PURE__*/ bindSplit(spatial.position),
 });

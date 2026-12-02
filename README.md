@@ -81,7 +81,7 @@ The core names no application: a graph needs no coordinates, an agent model need
 
 ## Repository structure
 
-The repository groups files by responsibility. The [accepted target structure](docs/evolution/structure.md) renames and splits folders later; no files have moved yet, so today's paths stay valid.
+The repository groups files by responsibility. Core modules under `library/` are already autonomous with `library/world-composition/` as the only aggregator; the [accepted target structure](docs/evolution/structure.md) renames top-level folders (`library/` → `library-core/`, `ui/` → `ui-web/`) later, so today's root paths stay valid.
 
 ```text
 library/            Headless core modules; build tools in library/development/  → library-core/

@@ -14,8 +14,8 @@ export type { LayoutGrid, LayoutField } from "./layout-grid.ts";
 export type Grid<F extends object = {}> = CoreGrid<F, Agent>;
 export type Field<F extends object = {}, Owner extends object = Grid<F>> = CoreField<F, Owner>;
 
-const defaultSpace: Space = Object.freeze({ x: 40, y: 40 });
-const fields = bindFields({
+const defaultSpace: Space = /*#__PURE__*/ Object.freeze({ x: 40, y: 40 });
+const fields = /*#__PURE__*/ bindFields({
   issueId,
   registerField: field => registerFramework(field, "field"),
   cloneState: cloneModelState,
@@ -62,4 +62,4 @@ function create<F extends object>(
   const initial = (Object.hasOwn(opts, "state") ? opts.state : {}) as F;
   return createRegularGrid<F, Agent>(space, initial, opts.cellSize, regularGridCapabilities);
 }
-export const Grid = Object.freeze({ create });
+export const Grid = /*#__PURE__*/ Object.freeze({ create });

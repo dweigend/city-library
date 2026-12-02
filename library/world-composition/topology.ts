@@ -4,4 +4,4 @@ import { spatial } from "./spatial.ts";
 
 export type { Layout, BoundarySegment } from "../polygon-layout/topology/layout.ts";
 
-export const topology = bindTopology(spatial.position, isRandom);
+export const topology = /*#__PURE__*/ bindTopology(spatial.position, isRandom);

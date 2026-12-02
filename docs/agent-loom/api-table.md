@@ -12,7 +12,7 @@ Use this inventory to find an operation, read its signature and follow the link 
 - `target`: a specified contract without a public export. Do not call it.
 - `planned`: a proposed addition justified by [evolution](../evolution/README.md) or a clear system need. It is not an accepted contract and must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate) before implementation.
 
-**Target.** The line under each area heading names its folder in the accepted [target structure](../evolution/structure.md). No files have moved yet; public names stay unchanged when they do.
+**Target.** The line under each area heading names its folder in the accepted [target structure](../evolution/structure.md). Core modules are already organized under `library/`; top-level folder renames (`library/` → `library-core/`, `ui/` → `ui-web/`) remain pending, and public names stay unchanged when they move.
 
 The first 16 areas now contain 390 rows. The historical baseline had 309 anchored entries and three additive headings, now anchored as `api-random-number-additive`, `api-agenda-size` and `api-agenda-next`. Entries added to cover the whole system are numbered `api-380` to `api-517` in document order; existing numbers and anchors are unchanged. Since the 2026-11-11 naming migration, `store.cancel` carries both `api-439` and `api-440`. [Open decisions](#open-decisions) lists unresolved choices and known inconsistencies.
 

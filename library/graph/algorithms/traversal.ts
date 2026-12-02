@@ -37,17 +37,24 @@ function walk<N extends object, E extends object, R>(
   const seen = new Set<N>();
   const breadth = order === "breadth";
   const bestDepth = !breadth && limit < Infinity ? new Map<N, number>() : undefined;
+  const recordIndex = bestDepth && new Map<N, number>();
   if (breadth) seen.add(from);
   let cursor = 0;
 
   while (cursor < pending.length) {
     const record = breadth ? pending[cursor++]! : pending.pop()!;
     // DFS discovers on pop, so the first branch can discover a queued sibling.
-    if (bestDepth) {
+    if (bestDepth && recordIndex) {
       const previousDepth = bestDepth.get(record.node);
       if (previousDepth !== undefined && record.depth >= previousDepth) continue;
       bestDepth.set(record.node, record.depth);
-      if (previousDepth === undefined) records.push(record);
+      const existingIndex = recordIndex.get(record.node);
+      if (existingIndex === undefined) {
+        recordIndex.set(record.node, records.length);
+        records.push(record);
+      } else {
+        records[existingIndex] = record;
+      }
     } else {
       if (!breadth && seen.has(record.node)) continue;
       seen.add(record.node);
@@ -60,10 +67,12 @@ function walk<N extends object, E extends object, R>(
     const nextDepth = record.depth + 1;
     for (const edge of edges) {
       const node = opposite(edge, record.node, direction);
-      if (node === undefined || seen.has(node)) continue;
+      if (node === undefined) continue;
       if (bestDepth) {
         const known = bestDepth.get(node);
         if (known !== undefined && nextDepth >= known) continue;
+      } else if (seen.has(node)) {
+        continue;
       }
       pending.push({ node, parent: record.node, edge, depth: nextDepth });
       if (breadth) seen.add(node);
