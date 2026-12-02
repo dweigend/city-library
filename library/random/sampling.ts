@@ -1,4 +1,4 @@
-import { validateOptions } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 
 export interface SampleOptions<T> {
   sampleCount?: number;

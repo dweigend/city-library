@@ -1,6 +1,7 @@
 import type { Agent } from "../agent/agent.ts";
 import { frameworkRecord, registerFramework } from "../agent/lifecycle.ts";
-import { cloneModelState, validateOptions } from "../agent/state.ts";
+import { cloneModelState } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 import { position, type Position } from "../geometry/space.ts";
 import type { PlanarPolygon, PlanarXY } from "../geometry/planar/types.ts";
 import { createField, reservedFieldKeys, type Field } from "./field.ts";

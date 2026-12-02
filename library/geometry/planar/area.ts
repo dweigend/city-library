@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 import { polygonTwiceArea, readShape, roundedArea, type PlanarPolygonShape } from "./polygon-input.ts";
 
 /** Net area, independent of winding; holes subtract and components add. */

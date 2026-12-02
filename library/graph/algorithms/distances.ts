@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 import type { Edge } from "../edge.ts";
 import { addCosts, dyadic, roundedCost, unitCost } from "./dyadic-costs.ts";
 

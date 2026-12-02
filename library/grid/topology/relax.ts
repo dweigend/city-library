@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 import type { PlanarXY } from "../../geometry/planar/types.ts";
 import { createLayout, requireLayout, type Layout } from "./layout.ts";
 import { canonicalQuad, coordinateKey, quadPolygons, startAtLowestCorner } from "./quad-validation.ts";

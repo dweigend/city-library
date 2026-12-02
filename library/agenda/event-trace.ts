@@ -1,4 +1,5 @@
-import { cloneSupported, validateOptions } from "../agent/state.ts";
+import { cloneSupported } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 
 export interface TraceEvent<T> {
   readonly at: number;

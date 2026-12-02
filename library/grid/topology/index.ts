@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 import { array } from "../../geometry/planar/validation.ts";
 import type { PlanarPolygon, PlanarXY } from "../../geometry/planar/types.ts";
 import { createLayout, generationOptions, type Layout } from "./layout.ts";

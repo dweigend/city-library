@@ -6,7 +6,8 @@ import { createLayoutGrid, type LayoutGrid } from "./layout-grid.ts";
 import { diffuseValues, type DiffusionSlots } from "./algorithms/diffusion.ts";
 import type { Layout } from "./topology/index.ts";
 import { frameworkRecord, registerFramework } from "../agent/lifecycle.ts";
-import { cloneModelState, validateOptions } from "../agent/state.ts";
+import { cloneModelState } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 import {
   axes,
   finite,

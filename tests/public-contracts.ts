@@ -23,6 +23,10 @@ const scripts = patterns.flatMap(pattern => [...new Bun.Glob(pattern).scanSync()
   return true;
 });
 if (scripts.length === 0) throw new Error("No public contracts matched the requested capability.");
+const minimumDefaultContractCount = 14;
+if (args.length === 0 && scripts.length < minimumDefaultContractCount) {
+  throw new Error(`Expected at least ${minimumDefaultContractCount} public contracts, found ${scripts.length}.`);
+}
 
 const elapsed = (start: number) => `${((performance.now() - start) / 1000).toFixed(3)}s`;
 const start = performance.now();

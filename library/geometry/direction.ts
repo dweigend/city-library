@@ -1,4 +1,4 @@
-import { validateOptions } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 import { finite, type Orientation, type Position } from "./space.ts";
 
 /** A detached forward vector; pitch explicitly selects XYZ, and roll never changes forward. */

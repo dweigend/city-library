@@ -1,5 +1,5 @@
 import { frameworkRecord, registerFramework } from "../agent/lifecycle.ts";
-import { validateOptions } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 import { normalizeSeed, snapshot, validateState, type RandomState, type StreamState } from "./continuation.ts";
 import { sample, type SampleOptions } from "./sampling.ts";
 import { uniformDraw, type UniformOptions } from "./uniform.ts";

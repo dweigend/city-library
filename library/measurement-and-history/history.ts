@@ -1,5 +1,5 @@
 import { validateOptions } from "./validate-options.ts";
-import { numericRecord } from "../measurement/numeric-record.ts";
+import { numericRecord } from "./numeric-record.ts";
 
 export interface Sample {
   readonly tick: number;

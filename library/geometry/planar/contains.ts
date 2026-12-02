@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 import { position } from "../space.ts";
 import { classify, point } from "./predicates.ts";
 import { containmentLimits, containmentPolygon, field, record } from "./validation.ts";

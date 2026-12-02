@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 import { finite, position, type Position } from "../../geometry/space.ts";
 import { classify, classifyMidpoint, hasSegmentContact, isEqualPoint, isOnSegment, point, type Point } from "../../geometry/planar/predicates.ts";
 import { array, field, polygon, record } from "../../geometry/planar/validation.ts";

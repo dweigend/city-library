@@ -1,4 +1,4 @@
-import { validateOptions } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 import { finite, position } from "./space.ts";
 
 /** Axis-aligned envelope in minX, maxX, minY, maxY order. */

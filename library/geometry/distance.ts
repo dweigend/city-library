@@ -1,4 +1,4 @@
-import { validateOptions } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 import { displacement, finite, normalizeSpace, position, type Position, type Space } from "./space.ts";
 
 /**

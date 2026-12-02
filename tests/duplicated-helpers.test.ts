@@ -1,24 +1,32 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
+import * as agenda from "../library/agenda/validate-options.ts";
 import * as agent from "../library/agent/state.ts";
 import * as continuous from "../library/continuous/validate-options.ts";
 import * as execution from "../library/execution/validate-options.ts";
-import * as measurement from "../library/measurement/numeric-record.ts";
+import * as geometry from "../library/geometry/validate-options.ts";
+import * as graph from "../library/graph/validate-options.ts";
+import * as grid from "../library/grid/validate-options.ts";
+import * as measurementAndHistory from "../library/measurement-and-history/validate-options.ts";
+import * as random from "../library/random/validate-options.ts";
 import * as stats from "../library/stats/validate-options.ts";
-import * as storage from "../library/storage/validate-options.ts";
 
 type RecordHelpers = {
   isPlainRecord: typeof agent.isPlainRecord;
-  validateOptions?: typeof agent.validateOptions;
+  validateOptions: typeof agent.validateOptions;
 };
 
 const copies: Record<string, RecordHelpers> = {
+  "library/agenda/validate-options.ts": agenda,
   "library/agent/state.ts": agent,
   "library/continuous/validate-options.ts": continuous,
   "library/execution/validate-options.ts": execution,
-  "library/measurement/numeric-record.ts": measurement,
+  "library/geometry/validate-options.ts": geometry,
+  "library/graph/validate-options.ts": graph,
+  "library/grid/validate-options.ts": grid,
+  "library/measurement-and-history/validate-options.ts": measurementAndHistory,
+  "library/random/validate-options.ts": random,
   "library/stats/validate-options.ts": stats,
-  "library/storage/validate-options.ts": storage,
 };
 
 test("all plain-record and options-validation helpers are registered", async () => {
@@ -29,9 +37,7 @@ test("all plain-record and options-validation helpers are registered", async () 
     return [...source.matchAll(/\bfunction\s+(isPlainRecord|validateOptions)\s*\(/g)]
       .map(([, name]) => `${path}:${name}`);
   }));
-  const registered = Object.entries(copies).flatMap(([path, helpers]) => helpers.validateOptions
-    ? [`${path}:isPlainRecord`, `${path}:validateOptions`]
-    : [`${path}:isPlainRecord`]);
+  const registered = Object.keys(copies).flatMap(path => [`${path}:isPlainRecord`, `${path}:validateOptions`]);
   expect(declarations.flat().sort()).toEqual(registered.sort());
 });
 
@@ -51,8 +57,6 @@ for (const [path, { isPlainRecord, validateOptions }] of Object.entries(copies))
     ];
     for (const value of nonRecords) expect(isPlainRecord(value)).toBe(false);
   });
-
-  if (!validateOptions) continue;
 
   test(`${path} copies only own data into a fresh null-prototype record`, () => {
     const nested = { count: 1 };

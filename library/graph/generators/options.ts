@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 import { finite, normalizeSpace, type Position, type Space, type NormalizedSpace } from "../../geometry/space.ts";
 import type { Random } from "../../random/random.ts";
 import { validateTopologyGenerator, type TopologyGeneratorSpec, type TopologyGeneratorOptions } from "./topology-options.ts";

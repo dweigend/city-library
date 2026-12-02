@@ -1,5 +1,6 @@
 import { issueId, registerFramework } from "../agent/lifecycle.ts";
-import { cloneSupported, validateOptions } from "../agent/state.ts";
+import { cloneSupported } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 
 /** Opaque cancellation handle issued by one Agenda. */
 export interface EventHandle<E = unknown> {

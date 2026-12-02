@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 import { finite, position, type Position, type Vector } from "../space.ts";
 import { coordinateUnit, roundedRatio } from "../binary64.ts";
 import { orient, point, type Point } from "./predicates.ts";

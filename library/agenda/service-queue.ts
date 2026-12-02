@@ -1,5 +1,5 @@
 import { issueId } from "../agent/lifecycle.ts";
-import { validateOptions } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 import { retainParticipant } from "./participation.ts";
 
 export type QueuePolicy = "fifo" | "priority";

@@ -1,6 +1,6 @@
 import { coordinateUnit, exactInteger, roundedRatio } from "./binary64.ts";
 import { frameworkRecord } from "../agent/lifecycle.ts";
-import { validateOptions } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 export interface Position {
   readonly x: number;
   readonly y: number;

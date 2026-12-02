@@ -1,5 +1,5 @@
 import { frameworkOwner, frameworkRecord, registerFramework, type DeletionParticipant } from "../agent/lifecycle.ts";
-import { validateOptions } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 import { collectionGuard } from "./collections.ts";
 import { cloneEdgeState, createEdge, type Edge } from "./edge.ts";
 import { isConnectingEdge, direction, opposite, type Direction } from "./queries.ts";

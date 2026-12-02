@@ -1,5 +1,5 @@
 import { frameworkRecord } from "../agent/lifecycle.ts";
-import { validateOptions } from "../agent/state.ts";
+import { validateOptions } from "./validate-options.ts";
 import { cloneEdgeState, edgeMemberKeys, type Edge, type EdgeDraft } from "./edge.ts";
 
 /** Current structure and policy of the source graph. */

@@ -33,10 +33,8 @@ export type { StoreAddition, StoreRequest, StoreAdditionStatus, StoreRequestStat
 export { Signal } from "./library/agenda/signal.ts";
 export type { WaitRequest, WaitStatus } from "./library/agenda/signal.ts";
 export type { Bounds, PlanarXY, PlanarPolygon, PlanarGeometry, PlanarJson, PlanarFeature, PlanarDataset, PlanarPolygonShape, MergeResult, SplitResult } from "./library/geometry/index.ts";
-export { measurements } from "./library/measurement/index.ts";
-export type { Measurement } from "./library/measurement/index.ts";
-export { storage } from "./library/storage/index.ts";
-export type { History, Sample } from "./library/storage/index.ts";
+export { measurements, storage } from "./library/measurement-and-history/index.ts";
+export type { Measurement, History, Sample } from "./library/measurement-and-history/index.ts";
 export { studies } from "./library/studies/index.ts";
 export type * from "./library/studies/types.ts";
 export { twoPhase } from "./library/execution/index.ts";

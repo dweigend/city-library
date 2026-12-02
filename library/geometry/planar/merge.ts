@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 import { createLayout, requireLayout, type Layout } from "../../grid/topology/layout.ts";
 import { array } from "./validation.ts";
 import {

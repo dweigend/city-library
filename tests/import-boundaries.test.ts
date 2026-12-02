@@ -29,7 +29,6 @@ const allowedEdges = [
   "grid -> random",
   "grid -> world",
   "random -> agent",
-  "storage -> measurement",
   "studies -> agent",
   "studies -> stats",
   "studies -> world",

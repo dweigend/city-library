@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 import { finite } from "../../geometry/space.ts";
 import { polygonArea } from "../../geometry/planar/polygon-input.ts";
 import { orient, point } from "../../geometry/planar/predicates.ts";
