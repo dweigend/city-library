@@ -12,7 +12,7 @@ export type ActivationSelector<K extends keyof ActivationMembersByKind = keyof A
   readonly kind: K;
   readonly group?: string;
 };
-type ActivationSelectorFor<T extends WorldMember> = {
+export type ActivationSelectorFor<T extends WorldMember> = {
   [K in keyof ActivationMembersByKind]: ActivationMembersByKind[K] extends T ? ActivationSelector<K> : never;
 }[keyof ActivationMembersByKind];
 /** A member, an iterable captured at entry or a live selector whose whole kind fits T. */

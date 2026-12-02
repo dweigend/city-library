@@ -238,7 +238,11 @@ function supportsStage(file: string, row: ProgressRow, stage: Stage): boolean {
     if (file === gridSourceAudit) return supportsSharedStage(file, row, stage);
     return file === `${owningModel}model.ts` || file === `${owningModel}ui.ts` || isBrowserEvidence(file, row);
   }
-  if (file.startsWith(owningModel)) return stage !== "research-verified" || file === `${owningModel}research.json`;
+  if (file.startsWith(owningModel)) {
+    if (stage === "research-verified") return file === `${owningModel}research.json`;
+    if (stage === "reviewed") return file.startsWith(`${owningModel}evidence/`);
+    return true;
+  }
   if (stage === "research-verified") {
     return file === `${root}/research/${slug}.json` ||
       file === `${root}/research/status.json` ||

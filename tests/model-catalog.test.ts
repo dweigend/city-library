@@ -31,6 +31,7 @@ test("catalog XML ignores markup in comments and preserves comment syntax inside
     <model version="7.0.4">
       <!-- <code>to also-wrong</code> -->
       <code><![CDATA[to setup
+  let xml "<widgets><slider/></widgets>"
 end
 ]]></code>
       <info><![CDATA[## COPYRIGHT AND LICENSE
@@ -127,4 +128,7 @@ test("model source alone cannot establish audit, contract, comparison or review 
     row.stages[stage] = { done: true, evidence: ["models/segregation/model.ts"] };
     expect(() => validateProgressRow(row)).toThrow(`${stage} requires non-source evidence`);
   }
+  const sourceOnlyReview = structuredClone(segregation);
+  sourceOnlyReview.stages.reviewed = { done: true, evidence: ["models/segregation/source.nlogox"] };
+  expect(() => validateProgressRow(sourceOnlyReview)).toThrow("Unrelated evidence for reviewed: models/segregation/source.nlogox");
 });

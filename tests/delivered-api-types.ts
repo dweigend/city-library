@@ -41,9 +41,11 @@ function activationSources(world: World, source: unknown, agent: Agent<{ fuel: n
   const agents: readonly Agent[] = world.select(source as ActivationSource<Agent>, ({ self }) => self.x > 0);
   const fields: readonly (Field | LayoutField)[] = world.select({ kind: "fields" }, ({ self }) => self.x > 0);
   const edges: readonly Edge[] = world.select({ kind: "edges" }, ({ self }) => self.directed);
+  const explicitAgentXs: readonly (number | undefined)[] = world.activate<Agent, number>({ kind: "agents" }, ({ self }) => self.x);
   world.activate({ kind: "agents" }, ({ self }) => self.x);
   world.activate({ kind: "fields" }, ({ self }) => self.x);
   world.activate({ kind: "edges" }, ({ self }) => self.directed);
+  void explicitAgentXs;
 
   const array = [agent];
   const set = new Set(array);

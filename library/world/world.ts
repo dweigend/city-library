@@ -9,7 +9,11 @@ import {
   type SelectionOptions,
   type WorldMember,
 } from "./activation/index.ts";
-import type { ActivationMembersByKind, ActivationSelector } from "./activation/types.ts";
+import type {
+  ActivationMembersByKind,
+  ActivationSelector,
+  ActivationSelectorFor,
+} from "./activation/types.ts";
 import type { Grid, GridMembership, LayoutGrid } from "../grid/grid.ts";
 import {
   normalizeSpace,
@@ -76,6 +80,11 @@ export interface World {
     source: ActivationSelector<K>,
     callback: (context: ActivationContext<ActivationMembersByKind[K]>) => R,
     options?: ActivationOptions<ActivationMembersByKind[K]>,
+  ): readonly (R | undefined)[];
+  activate<T extends WorldMember, R>(
+    source: ActivationSelectorFor<T>,
+    callback: (context: ActivationContext<T>) => R,
+    options?: ActivationOptions<T>,
   ): readonly (R | undefined)[];
   activate<T extends WorldMember, R>(
     source: ActivationSource<T>,

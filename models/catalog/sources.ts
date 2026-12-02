@@ -40,13 +40,21 @@ const xmlWidgetTag = new RegExp(`</?([a-zA-Z][\\w-]*)(?=\\s|/?>)${xmlTagAttribut
 const xmlModelTag = new RegExp(`<model(?=\\s|/?>)(${xmlTagAttributes})>`);
 const xmlAttribute = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 
+function maskCdata(xml: string): string {
+  return xml.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, (block) => " ".repeat(block.length));
+}
+
 function tag(xml: string, name: string): string {
-  const element = new RegExp(`<${name}(?=\\s|>)${xmlTagAttributes}(?<!/)>([\\s\\S]*?)</${name}>`);
-  return xml.match(element)?.[1]?.replace(/^<!\[CDATA\[|\]\]>$/g, "") ?? "";
+  const element = new RegExp(`(<${name}(?=\\s|>)${xmlTagAttributes}(?<!/)>)([\\s\\S]*?)</${name}>`);
+  const match = element.exec(maskCdata(xml));
+  if (!match) return "";
+  const start = match.index + match[1]!.length;
+  const end = start + match[2]!.length;
+  return xml.slice(start, end).replace(/^<!\[CDATA\[|\]\]>$/g, "");
 }
 
 function netlogoVersion(xml: string): string | null {
-  const attributes = xml.match(xmlModelTag)?.[1] ?? "";
+  const attributes = maskCdata(xml).match(xmlModelTag)?.[1] ?? "";
   for (const [, name, doubleQuoted, singleQuoted] of attributes.matchAll(xmlAttribute)) {
     if (name === "version") return doubleQuoted ?? singleQuoted ?? null;
   }
