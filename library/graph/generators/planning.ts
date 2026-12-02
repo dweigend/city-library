@@ -1,7 +1,9 @@
-import { displacement, finite, position, type Position } from "../../geometry/space.ts";
+import type { GeneratorSpatialOperations, Position } from "./spatial.ts";
 import type { GeneratorSpec, GenericGeneratorSpec } from "./options.ts";
 import { planTopology } from "./topology-planning.ts";
 import { addConnection, type Connection } from "./validation.ts";
+
+type PlanningSpace = Pick<GeneratorSpatialOperations, "displacement" | "finite" | "position">;
 
 type KindSpec<N, K extends GenericGeneratorSpec<N>["kind"]> = Extract<GenericGeneratorSpec<N>, { kind: K }>;
 
@@ -28,7 +30,7 @@ class DegreeIndex {
 }
 
 /** Plan only integer endpoint indices. Graph alone materializes/publishes edges. */
-export function planGenerator<N>(config: GeneratorSpec<N>): Connection[] {
+export function planGenerator<N>(config: GeneratorSpec<N>, spatial: PlanningSpace): Connection[] {
   if ("profile" in config) return planTopology(config);
   const count = config.nodes.length;
   const connections: Connection[] = [];
@@ -70,7 +72,7 @@ export function planGenerator<N>(config: GeneratorSpec<N>): Connection[] {
       planPreferential(config, add);
       break;
     case "geometric":
-      planGeometric(config, add);
+      planGeometric(config, add, spatial);
       break;
   }
   return connections;
@@ -150,7 +152,11 @@ function planPreferential<N>(config: KindSpec<N, "preferential">, add: (from: nu
 }
 
 /** Captures every position first, then connects pairs within the radius. */
-function planGeometric<N>(config: KindSpec<N, "geometric">, add: (from: number, to: number) => void): void {
+function planGeometric<N>(
+  config: KindSpec<N, "geometric">,
+  add: (from: number, to: number) => void,
+  { displacement, finite, position }: PlanningSpace,
+): void {
   const count = config.nodes.length;
   let dimensions: 2 | 3 | undefined = config.space?.dimensions;
   const points: Position[] = [];

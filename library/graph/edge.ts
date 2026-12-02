@@ -1,11 +1,9 @@
-import { issueId, registerFramework } from "../agent/lifecycle.ts";
-import { cloneModelState } from "../agent/state.ts";
 import type { Graph } from "./graph.ts";
 
-interface EdgeMembers<N extends object, E extends object> {
+interface EdgeMembers<N extends object, E extends object, R> {
   /** Stable framework identity. */
   readonly id: string;
-  readonly graph: Graph<N, E>;
+  readonly graph: Graph<N, E, R>;
   /** False after the edge, an endpoint or its graph is deleted. */
   readonly alive: boolean;
   readonly from: N;
@@ -19,7 +17,7 @@ interface EdgeMembers<N extends object, E extends object> {
   delete(): void;
 }
 /** Canonical graph-owned connection whose own model state E stays directly writable. */
-export type Edge<N extends object = object, E extends object = {}> = E & EdgeMembers<N, E>;
+export type Edge<N extends object, E extends object, R> = E & EdgeMembers<N, E, R>;
 
 /** Framework members defined on every Edge; copies exclude exactly these keys from model state. */
 export const edgeMemberKeys: ReadonlySet<string> = new Set(["id", "graph", "alive", "from", "to", "directed", "key", "path", "delete"]);
@@ -35,23 +33,33 @@ export interface EdgeDraft<N extends object, E extends object> {
   readonly state: E;
 }
 
-export function cloneEdgeState<E extends object>(state: E): E {
-  return cloneModelState(state, reservedEdgeKeys, "Edge");
+interface EdgeCapabilities {
+  issueId(): string;
+  registerEdge(edge: object): { readonly alive: boolean };
+  cloneModelState<S extends object>(state: S, reserved: ReadonlySet<string>, domain: string): S;
 }
 
-/** Turns the owned draft state into the canonical Edge; the caller publishes it. */
-export function createEdge<N extends object, E extends object>(
-  graph: Graph<N, E>, draft: EdgeDraft<N, E>, remove: (edge: Edge<N, E>) => void,
-): Edge<N, E> {
-  const edge = draft.state as Edge<N, E>;
-  const record = registerFramework(edge, "edge");
-  Object.defineProperties(edge, {
-    id: { value: issueId(), enumerable: true }, graph: { value: graph, enumerable: true },
-    alive: { get: () => record.alive, enumerable: true },
-    from: { value: draft.from, enumerable: true }, to: { value: draft.to, enumerable: true },
-    directed: { value: draft.directed, enumerable: true }, key: { value: draft.key, enumerable: true },
-    path: { value: undefined, enumerable: true },
-    delete: { value: () => { if (record.alive) remove(edge); } },
-  });
-  return edge;
+export function bindEdge({ issueId, registerEdge, cloneModelState }: EdgeCapabilities) {
+  function cloneEdgeState<E extends object>(state: E): E {
+    return cloneModelState(state, reservedEdgeKeys, "Edge");
+  }
+
+  /** Turns the owned draft state into the canonical Edge; the caller publishes it. */
+  function createEdge<N extends object, E extends object, R>(
+    graph: Graph<N, E, R>, draft: EdgeDraft<N, E>, remove: (edge: Edge<N, E, R>) => void,
+  ): Edge<N, E, R> {
+    const edge = draft.state as Edge<N, E, R>;
+    const record = registerEdge(edge);
+    Object.defineProperties(edge, {
+      id: { value: issueId(), enumerable: true }, graph: { value: graph, enumerable: true },
+      alive: { get: () => record.alive, enumerable: true },
+      from: { value: draft.from, enumerable: true }, to: { value: draft.to, enumerable: true },
+      directed: { value: draft.directed, enumerable: true }, key: { value: draft.key, enumerable: true },
+      path: { value: undefined, enumerable: true },
+      delete: { value: () => { if (record.alive) remove(edge); } },
+    });
+    return edge;
+  }
+
+  return { cloneEdgeState, createEdge };
 }

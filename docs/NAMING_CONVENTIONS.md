@@ -84,12 +84,12 @@ Name files and directories after a capability or domain responsibility. Avoid op
 
 Use a few top-level folders named for their responsibility. Keep source directly inside its owning area; do not add a second `src/` layer, nested packages, tiers or a folder merely to hold one file. Create folders only for working content.
 
-**Target structure (accepted 2026-11-11, not yet migrated).** The [accepted repository structure](evolution/structure.md) replaces the current folders below. No files have moved yet; current paths stay valid until the [migration order](evolution/structure.md#migration-order) renames them, and a target folder appears only with its first working slice.
+**Target structure (accepted 2026-11-11).** The [repository structure](evolution/structure.md) records the current paths and the remaining moves. A target folder appears with its first working slice.
 
 | Target folder | Today | Responsibility |
 | --- | --- | --- |
 | `library-core/<module>/` | `library/<module>/` | Autonomous headless modules; no module imports another core module. Folder names match their public export; only folders without an API name of their own use descriptive names. |
-| `library-core/world-composition/` | `library/world/`, `library/studies/` | The only aggregating folder: identity and lifecycle, supported state copying, World, activation, run/tick, grid occupancy and studies. |
+| `library-core/world-composition/` | `library/world-composition/` | The only aggregating folder: identity and lifecycle, supported state copying, World, activation, run/tick, grid occupancy and studies. |
 | `library-city/<subsystem>/` | — | City systems, one subsystem folder each; each imports only `"city-library"`, never another city system. |
 | `library-generative-design/` | — | Later; headless generative design, a separate track importing only `"city-library"`. |
 | `models/<slug>/` | `models/<slug>/` | Flat; executable models, their UI descriptions and source and evidence records, each covering one small test case. |

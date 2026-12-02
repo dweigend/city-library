@@ -11,7 +11,7 @@ async function command(args: string[], cwd: string) {
 const randomBundleByteLimit = 20_000;
 
 async function checkRandomBundle(directory: string, entry: string, target: "bun" | "node", expectedEntry: string) {
-  const bundle = await Bun.build({ entrypoints: [entry], target, minify: true, metafile: true });
+  const bundle = await Bun.build({ entrypoints: [entry], target, format: "esm", minify: true, metafile: true });
   const [output] = bundle.outputs;
   const metadata = bundle.metafile;
   if (!bundle.success || !output || output.size === 0 || bundle.outputs.length !== 1 || !metadata) {
@@ -26,12 +26,14 @@ async function checkRandomBundle(directory: string, entry: string, target: "bun"
   if (!emitted || emitted.imports.length > 0) {
     throw new Error("Expected the Random bundle to contain all of its runtime dependencies.");
   }
-  const unrelatedInputs = Object.entries(emitted.inputs)
-    .filter(([path, input]) =>
-      input.bytesInOutput > 0 && /\/city-library\/(?:dist\/)?library\/(?:world|graph|grid)\//.test(path),
-    ).map(([path]) => path);
+  const unrelatedInputs = Object.entries(emitted.inputs).flatMap(([path, input]) => {
+    const libraryPath = path.match(/\/city-library\/(?:dist\/)?library\/(.*)$/)?.[1];
+    if (!libraryPath || input.bytesInOutput === 0) return [];
+    const allowed = /^(?:random\/|world-composition\/(?:random|lifecycle)\.[jt]s$)/.test(libraryPath);
+    return allowed ? [] : [path];
+  });
   if (unrelatedInputs.length > 0) {
-    throw new Error(`Unexpected World, Graph or Grid code in Random bundle: ${unrelatedInputs.join(", ")}`);
+    throw new Error(`Unexpected library code in Random bundle: ${unrelatedInputs.join(", ")}`);
   }
   console.log(`PACK-01 Random-only minified bundle (${target}, ${expectedEntry}): ${output.size} bytes`);
   if (output.size >= randomBundleByteLimit) {
@@ -61,7 +63,10 @@ try {
 
   const source = `
 import * as pkg from "city-library";
-import { Agent, World, run, type RandomState, type Summary, type Tick } from "city-library";
+import {
+  Agent, Graph, World, geometry, run, type ActivationMembersByKind, type ActivationSelector,
+  type RandomState, type Summary, type Tick,
+} from "city-library";
 
 const expected = [
   "Agenda", "Agent", "EventTrace", "Graph", "Grid", "Random", "Resource", "ServiceQueue",
@@ -74,12 +79,39 @@ if (JSON.stringify(exports) !== JSON.stringify(expected)) {
 }
 const world = World.create();
 const resident = world.add(Agent.create({ visits: 0 }));
+const agents: ActivationSelector<"agents"> = { kind: "agents" };
+const selected: readonly ActivationMembersByKind["agents"][] = world.select(agents, () => true);
 run(world, () => { resident.visits++; }, 2);
 const tick: Tick = world.tick;
 const summary: Summary = pkg.stats.describe([resident.visits]);
-const state: RandomState = pkg.Random.create({ seed: 1 }).state;
-if (tick.value !== 2 || summary.mean !== 2 || state.algorithm !== "mulberry32") {
+const random = pkg.Random.create({ seed: 1 });
+const copy = random.copy();
+const state: RandomState = copy.state;
+if (World.create({ random: copy }).random !== copy || copy.number() !== random.number()) {
+  throw Error("Packed Random copy lost its canonical identity or continuation");
+}
+let rejectedRandomLookalike = false;
+try {
+  World.create({ random: { ...copy } as never });
+} catch (error) {
+  if (!(error instanceof TypeError)) throw error;
+  rejectedRandomLookalike = true;
+}
+if (!rejectedRandomLookalike) throw Error("Packed World accepted a noncanonical Random");
+const owner: World | undefined = resident.world;
+if (owner !== world) throw Error("Packed Agent lost its World owner");
+if (selected[0] !== resident || tick.value !== 2 || summary.mean !== 2 || state.algorithm !== "mulberry32") {
   throw Error("Packed public workflow failed");
+}
+const network = Graph.create<{ x: number; y: number }>();
+const depot = network.nodes.add({ x: 2, y: 0 });
+const school = network.nodes.add({ x: -2, y: 0 });
+const service = network.edges.add({ from: depot, to: school, directed: true });
+const discovery = network.traverse({ from: depot })[1];
+const spatialOptions = { space: { x: 5, y: 5, boundary: "wrap" } } as const;
+if (discovery?.edge !== service || network.reachable({ from: depot })[0] !== school ||
+    geometry.displacement(depot, school, spatialOptions).x !== 1 || geometry.bearing(depot, school, spatialOptions)?.heading !== 90) {
+  throw Error("Packed graph and geometry queries failed");
 }
 `;
   await writeFile(join(directory, "consumer.ts"), source);

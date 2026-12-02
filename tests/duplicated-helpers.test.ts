@@ -1,24 +1,37 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import * as agent from "../library/agent/state.ts";
+import * as agenda from "../library/agenda/validate-options.ts";
+import * as agent from "../library/agent/validate-options.ts";
+import * as state from "../library/world-composition/state.ts";
 import * as continuous from "../library/continuous/validate-options.ts";
 import * as execution from "../library/execution/validate-options.ts";
-import * as measurement from "../library/measurement/numeric-record.ts";
+import { finite as geometryFinite } from "../library/geometry/space.ts";
+import * as geometry from "../library/geometry/validate-options.ts";
+import * as graph from "../library/graph/validate-options.ts";
+import * as grid from "../library/grid/validate-options.ts";
+import * as measurementAndHistory from "../library/measurement-and-history/validate-options.ts";
+import * as polygonLayout from "../library/polygon-layout/validate-options.ts";
+import * as random from "../library/random/validate-options.ts";
 import * as stats from "../library/stats/validate-options.ts";
-import * as storage from "../library/storage/validate-options.ts";
 
 type RecordHelpers = {
-  isPlainRecord: typeof agent.isPlainRecord;
-  validateOptions?: typeof agent.validateOptions;
+  isPlainRecord: typeof state.isPlainRecord;
+  validateOptions: typeof state.validateOptions;
 };
 
 const copies: Record<string, RecordHelpers> = {
-  "library/agent/state.ts": agent,
+  "library/agenda/validate-options.ts": agenda,
+  "library/agent/validate-options.ts": agent,
+  "library/world-composition/state.ts": state,
   "library/continuous/validate-options.ts": continuous,
   "library/execution/validate-options.ts": execution,
-  "library/measurement/numeric-record.ts": measurement,
+  "library/geometry/validate-options.ts": geometry,
+  "library/graph/validate-options.ts": graph,
+  "library/grid/validate-options.ts": grid,
+  "library/measurement-and-history/validate-options.ts": measurementAndHistory,
+  "library/polygon-layout/validate-options.ts": polygonLayout,
+  "library/random/validate-options.ts": random,
   "library/stats/validate-options.ts": stats,
-  "library/storage/validate-options.ts": storage,
 };
 
 test("all plain-record and options-validation helpers are registered", async () => {
@@ -29,9 +42,7 @@ test("all plain-record and options-validation helpers are registered", async () 
     return [...source.matchAll(/\bfunction\s+(isPlainRecord|validateOptions)\s*\(/g)]
       .map(([, name]) => `${path}:${name}`);
   }));
-  const registered = Object.entries(copies).flatMap(([path, helpers]) => helpers.validateOptions
-    ? [`${path}:isPlainRecord`, `${path}:validateOptions`]
-    : [`${path}:isPlainRecord`]);
+  const registered = Object.keys(copies).flatMap(path => [`${path}:isPlainRecord`, `${path}:validateOptions`]);
   expect(declarations.flat().sort()).toEqual(registered.sort());
 });
 
@@ -51,8 +62,6 @@ for (const [path, { isPlainRecord, validateOptions }] of Object.entries(copies))
     ];
     for (const value of nonRecords) expect(isPlainRecord(value)).toBe(false);
   });
-
-  if (!validateOptions) continue;
 
   test(`${path} copies only own data into a fresh null-prototype record`, () => {
     const nested = { count: 1 };
@@ -102,5 +111,32 @@ for (const [path, { isPlainRecord, validateOptions }] of Object.entries(copies))
       throw new Error(`Expected TypeError: ${message}`);
     }
     expect(getterCalls).toBe(0);
+  });
+}
+
+const finiteCopies = {
+  "library/geometry/space.ts": geometryFinite,
+  "library/grid/validate-options.ts": grid.finite,
+  "library/polygon-layout/validate-options.ts": polygonLayout.finite,
+};
+
+test("all exported finite helpers are registered", async () => {
+  const root = join(import.meta.dir, "..");
+  const paths = [...new Bun.Glob("library/**/*.ts").scanSync(root)];
+  const declarations = await Promise.all(paths.map(async path => {
+    const source = await Bun.file(join(root, path)).text();
+    return [...source.matchAll(/\bexport\s+function\s+finite\s*\(/g)].map(() => path);
+  }));
+  expect(declarations.flat().sort()).toEqual(Object.keys(finiteCopies).sort());
+});
+
+for (const [path, finite] of Object.entries(finiteCopies)) {
+  test(`${path} finite validates coordinates without coercion`, () => {
+    for (const value of [-0, Number.MIN_VALUE, -Number.MAX_VALUE, Number.MAX_VALUE])
+      expect(Object.is(finite(value), value)).toBe(true);
+    for (const value of [undefined, "1", new Number(1)])
+      expect(() => finite(value)).toThrow(new TypeError("Value must be numeric."));
+    for (const value of [NaN, Infinity, -Infinity])
+      expect(() => finite(value, "Coordinate")).toThrow(new RangeError("Coordinate must be finite."));
   });
 }

@@ -1,5 +1,5 @@
-import { issueId, registerFramework } from "../agent/lifecycle.ts";
-import { cloneSupported, validateOptions } from "../agent/state.ts";
+import type { ClonePayload } from "./capabilities.ts";
+import { validateOptions } from "./validate-options.ts";
 
 /** Opaque cancellation handle issued by one Agenda. */
 export interface EventHandle<E = unknown> {
@@ -70,78 +70,84 @@ function insertionIndex<E>(pending: readonly Event<E>[], event: Event<E>): numbe
   }
   return low;
 }
-function detachedEvent<E>(event: Event<E>): Event<E> {
-  // Supported copying preserves the supplied data type and canonical framework references.
-  return Object.freeze({ ...event, data: cloneSupported(event.data, { preserveDeletedReferences: true }) as E });
-}
+export function bindAgenda(
+  issueId: () => string,
+  registerAgenda: (agenda: object) => void,
+  cloneSupported: ClonePayload,
+) {
+  function detachedEvent<E>(event: Event<E>): Event<E> {
+    // Supported copying preserves the supplied data type and canonical framework references.
+    return Object.freeze({ ...event, data: cloneSupported(event.data, { preserveDeletedReferences: true }) as E });
+  }
 
-/** Creates an empty Agenda at time 0. */
-function create<E = unknown>(): Agenda<E> {
-  if (arguments.length) throw new TypeError("Agenda.create accepts no options.");
-  const pending: Event<E>[] = [];
-  const handles = new WeakSet<EventHandle<E>>();
-  let time = 0;
-  let sequence = 0;
-  const agenda: Agenda<E> = {
-    get time() { return time; },
-    get size() { return pending.length; },
-    add(options) {
-      if (arguments.length !== 1) throw new TypeError("Agenda event creation requires one options record.");
-      const values = validateOptions(options, ["at", "data", "priority"]);
-      if (!Object.hasOwn(values, "data")) throw new TypeError("Agenda event data is required.");
-      const at = finiteTime(values.at, time);
-      const priority = priorityValue(values.priority === undefined ? 0 : values.priority);
-      if (!Number.isSafeInteger(sequence)) throw new RangeError("Agenda insertion sequence exhausted.");
-      const data = cloneSupported(values.data) as E;
-      const id = issueId();
-      const event = Object.freeze({ id, at, priority, sequence, data });
-      const handle = Object.freeze({ id, agenda });
-      pending.splice(insertionIndex(pending, event), 0, event);
-      handles.add(handle);
-      sequence++;
-      return handle;
-    },
-    delete(handle) {
-      if (arguments.length !== 1 || !handles.has(handle))
-        throw new TypeError("Expected an issued handle from this Agenda.");
-      const index = pending.findIndex(event => event.id === handle.id);
-      if (index >= 0) pending.splice(index, 1);
-    },
-    advance(options) {
-      if (arguments.length !== 1) throw new TypeError("Agenda.advance requires one options record.");
-      const values = validateOptions(options, ["until", "maxEventCount"]);
-      const until = finiteTime(values.until, time);
-      const maxEventCount = values.maxEventCount === undefined ? defaultEventBudget : values.maxEventCount;
-      if (typeof maxEventCount !== "number") throw new TypeError("Agenda event budget must be a number.");
-      if (!Number.isSafeInteger(maxEventCount) || maxEventCount <= 0)
-        throw new RangeError("Agenda event budget must be a positive safe integer.");
-      let count = 0;
-      while (count < pending.length && count < maxEventCount && pending[count]!.at <= until) count++;
-      // Detach the entire batch before removing pending events.
-      const events = pending.slice(0, count).map(detachedEvent);
-      pending.splice(0, count);
-      const dueRemains = pending[0] !== undefined && pending[0].at <= until;
-      time = dueRemains && events.length ? events[events.length - 1]!.at : until;
-      return Object.freeze(events);
-    },
-    next(options) {
-      if (arguments.length !== 1) throw new TypeError("Agenda.next requires one options record.");
-      const values = validateOptions(options, ["until"]);
-      const until = finiteTime(values.until, time);
-      const first = pending[0];
-      if (!first || first.at > until) {
-        time = until;
-        return undefined;
-      }
-      const event = detachedEvent(first);
-      pending.shift();
-      // Even the last event retains its own time for causal follow-up scheduling.
-      time = event.at;
-      return event;
-    },
-  };
-  registerFramework(agenda, "agenda");
-  return Object.freeze(agenda);
-}
+  /** Creates an empty Agenda at time 0. */
+  function create<E = unknown>(): Agenda<E> {
+    if (arguments.length) throw new TypeError("Agenda.create accepts no options.");
+    const pending: Event<E>[] = [];
+    const handles = new WeakSet<EventHandle<E>>();
+    let time = 0;
+    let sequence = 0;
+    const agenda: Agenda<E> = {
+      get time() { return time; },
+      get size() { return pending.length; },
+      add(options) {
+        if (arguments.length !== 1) throw new TypeError("Agenda event creation requires one options record.");
+        const values = validateOptions(options, ["at", "data", "priority"]);
+        if (!Object.hasOwn(values, "data")) throw new TypeError("Agenda event data is required.");
+        const at = finiteTime(values.at, time);
+        const priority = priorityValue(values.priority === undefined ? 0 : values.priority);
+        if (!Number.isSafeInteger(sequence)) throw new RangeError("Agenda insertion sequence exhausted.");
+        const data = cloneSupported(values.data) as E;
+        const id = issueId();
+        const event = Object.freeze({ id, at, priority, sequence, data });
+        const handle = Object.freeze({ id, agenda });
+        pending.splice(insertionIndex(pending, event), 0, event);
+        handles.add(handle);
+        sequence++;
+        return handle;
+      },
+      delete(handle) {
+        if (arguments.length !== 1 || !handles.has(handle))
+          throw new TypeError("Expected an issued handle from this Agenda.");
+        const index = pending.findIndex(event => event.id === handle.id);
+        if (index >= 0) pending.splice(index, 1);
+      },
+      advance(options) {
+        if (arguments.length !== 1) throw new TypeError("Agenda.advance requires one options record.");
+        const values = validateOptions(options, ["until", "maxEventCount"]);
+        const until = finiteTime(values.until, time);
+        const maxEventCount = values.maxEventCount === undefined ? defaultEventBudget : values.maxEventCount;
+        if (typeof maxEventCount !== "number") throw new TypeError("Agenda event budget must be a number.");
+        if (!Number.isSafeInteger(maxEventCount) || maxEventCount <= 0)
+          throw new RangeError("Agenda event budget must be a positive safe integer.");
+        let count = 0;
+        while (count < pending.length && count < maxEventCount && pending[count]!.at <= until) count++;
+        // Detach the entire batch before removing pending events.
+        const events = pending.slice(0, count).map(detachedEvent);
+        pending.splice(0, count);
+        const dueRemains = pending[0] !== undefined && pending[0].at <= until;
+        time = dueRemains && events.length ? events[events.length - 1]!.at : until;
+        return Object.freeze(events);
+      },
+      next(options) {
+        if (arguments.length !== 1) throw new TypeError("Agenda.next requires one options record.");
+        const values = validateOptions(options, ["until"]);
+        const until = finiteTime(values.until, time);
+        const first = pending[0];
+        if (!first || first.at > until) {
+          time = until;
+          return undefined;
+        }
+        const event = detachedEvent(first);
+        pending.shift();
+        // Even the last event retains its own time for causal follow-up scheduling.
+        time = event.at;
+        return event;
+      },
+    };
+    registerAgenda(agenda);
+    return Object.freeze(agenda);
+  }
 
-export const Agenda = Object.freeze({ create });
+  return Object.freeze({ create });
+}

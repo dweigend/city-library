@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import {
-  Agenda, Agent, EventTrace, Random, Signal, Store, World, run, stats, studies,
+  Agenda, Agent, EventTrace, Graph, Grid, Random, Signal, Store, World, run, stats, studies,
   type ActivationOptions, type ActivationSource, type PlannedRun, type StudyAxis, type StudyScenario,
 } from "city-library";
 import { centeredSpread } from "../library/stats/moments.ts";
-import { activate } from "../library/world/activation/index.ts";
+import { activate } from "../library/world-composition/activation/index.ts";
 
 function counter() {
   return { world: World.create(), count: 0, step() { this.count += 1; } };
@@ -298,6 +298,20 @@ test("Activation and selection reject invalid selector properties before callbac
   expect(() => world.activate({ kind: "agents" }, action, { groupOrder: ["a"] })).toThrow("groupOrder is not yet supported");
   expect(getterReads).toBe(0);
   expect(callbacks).toBe(0);
+  expect(world.random.state).toEqual(state);
+});
+
+test("Activation and selection reject framework objects that are not World members", () => {
+  const world = World.create();
+  const state = world.random.state;
+  const action = () => { throw new Error("Unexpected callback."); };
+  const expected = new TypeError("Expected a World member, iterable or kind selector.");
+
+  for (const object of [Graph.create(), Grid.create({ x: 2, y: 2 }), world]) {
+    const source = object as unknown as ActivationSource;
+    expect(() => world.activate(source, action)).toThrow(expected);
+    expect(() => world.select(source, action)).toThrow(expected);
+  }
   expect(world.random.state).toEqual(state);
 });
 

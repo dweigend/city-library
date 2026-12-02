@@ -1,6 +1,5 @@
-import { issueId } from "../agent/lifecycle.ts";
-import { validateOptions } from "../agent/state.ts";
-import { retainParticipant } from "./participation.ts";
+import type { IssueId, RetainParticipant } from "./capabilities.ts";
+import { validateOptions } from "./validate-options.ts";
 
 // Two ticket kinds: an addition always carries its value and ends "stored",
 // while a request has no value until it ends "received".
@@ -34,78 +33,80 @@ function validCapacity(value: unknown): number {
   return value;
 }
 
-function create<T>(options: { capacity: number }): Store<T> {
-  const settings = validateOptions(options, ["capacity"]);
-  const capacity = validCapacity(settings.capacity);
-  const items: AdditionEntry<T>[] = [];
-  const producers: AdditionEntry<T>[] = [];
-  const consumers: RequestEntry<T>[] = [];
-  const additionTickets = new WeakMap<StoreAddition<T>, AdditionEntry<T>>();
-  const requestTickets = new WeakMap<StoreRequest<T>, RequestEntry<T>>();
-  function transfer(addition: AdditionEntry<T>, request: RequestEntry<T>) {
-    addition.status = "stored";
-    request.status = "received";
-    request.value = addition.ticket.value;
-    addition.release();
-  }
-  function settle() {
-    // Loop conditions guarantee that every shift below returns an entry.
-    while (consumers.length > 0 && (items.length > 0 || producers.length > 0)) {
-      const addition = items.shift() ?? producers.shift()!;
-      transfer(addition, consumers.shift()!);
-    }
-    while (items.length < capacity && producers.length > 0) {
-      const addition = producers.shift()!;
+export function bindStore(issueId: IssueId, retainParticipant: RetainParticipant) {
+  function create<T>(options: { capacity: number }): Store<T> {
+    const settings = validateOptions(options, ["capacity"]);
+    const capacity = validCapacity(settings.capacity);
+    const items: AdditionEntry<T>[] = [];
+    const producers: AdditionEntry<T>[] = [];
+    const consumers: RequestEntry<T>[] = [];
+    const additionTickets = new WeakMap<StoreAddition<T>, AdditionEntry<T>>();
+    const requestTickets = new WeakMap<StoreRequest<T>, RequestEntry<T>>();
+    function transfer(addition: AdditionEntry<T>, request: RequestEntry<T>) {
       addition.status = "stored";
-      items.push(addition);
+      request.status = "received";
+      request.value = addition.ticket.value;
+      addition.release();
     }
-  }
-  function request(): StoreRequest<T> {
-    // The getters read `entry` lazily, after it has been initialized.
-    const ticket = Object.freeze({ id: issueId(), get value() { return entry.value; }, get status() { return entry.status; } });
-    const entry: RequestEntry<T> = { ticket, status: "waiting", value: undefined };
-    requestTickets.set(ticket, entry);
-    consumers.push(entry);
-    settle();
-    return ticket;
-  }
-  return Object.freeze({
-    add(value: T) {
-      const release = retainParticipant(value);
-      // The status getter reads `entry` lazily, after it has been initialized.
-      const ticket = Object.freeze({ id: issueId(), value, get status() { return entry.status; } });
-      const entry: AdditionEntry<T> = { ticket, status: "waiting", release };
-      additionTickets.set(ticket, entry);
-      producers.push(entry);
+    function settle() {
+      // Loop conditions guarantee that every shift below returns an entry.
+      while (consumers.length > 0 && (items.length > 0 || producers.length > 0)) {
+        const addition = items.shift() ?? producers.shift()!;
+        transfer(addition, consumers.shift()!);
+      }
+      while (items.length < capacity && producers.length > 0) {
+        const addition = producers.shift()!;
+        addition.status = "stored";
+        items.push(addition);
+      }
+    }
+    function request(): StoreRequest<T> {
+      // The getters read `entry` lazily, after it has been initialized.
+      const ticket = Object.freeze({ id: issueId(), get value() { return entry.value; }, get status() { return entry.status; } });
+      const entry: RequestEntry<T> = { ticket, status: "waiting", value: undefined };
+      requestTickets.set(ticket, entry);
+      consumers.push(entry);
       settle();
       return ticket;
-    },
-    request,
-    take() {
-      if (items.length === 0) return undefined;
-      return request().value;
-    },
-    cancel(ticket: StoreAddition<T> | StoreRequest<T>) {
-      const addition = additionTickets.get(ticket as StoreAddition<T>);
-      if (addition) {
-        if (addition.status !== "waiting") return;
-        producers.splice(producers.indexOf(addition), 1);
-        addition.status = "cancelled";
-        addition.release();
+    }
+    return Object.freeze({
+      add(value: T) {
+        const release = retainParticipant(value);
+        // The status getter reads `entry` lazily, after it has been initialized.
+        const ticket = Object.freeze({ id: issueId(), value, get status() { return entry.status; } });
+        const entry: AdditionEntry<T> = { ticket, status: "waiting", release };
+        additionTickets.set(ticket, entry);
+        producers.push(entry);
         settle();
-        return;
-      }
-      const request = requestTickets.get(ticket as StoreRequest<T>);
-      if (!request) throw new TypeError("Expected a ticket issued by this store.");
-      if (request.status !== "waiting") return;
-      consumers.splice(consumers.indexOf(request), 1);
-      request.status = "cancelled";
-      settle();
-    },
-    get items() { return Object.freeze(items.map((entry) => entry.ticket.value)); },
-    get waitingAdditions() { return Object.freeze(producers.map((entry) => entry.ticket)); },
-    get waitingRequests() { return Object.freeze(consumers.map((entry) => entry.ticket)); },
-  });
-}
+        return ticket;
+      },
+      request,
+      take() {
+        if (items.length === 0) return undefined;
+        return request().value;
+      },
+      cancel(ticket: StoreAddition<T> | StoreRequest<T>) {
+        const addition = additionTickets.get(ticket as StoreAddition<T>);
+        if (addition) {
+          if (addition.status !== "waiting") return;
+          producers.splice(producers.indexOf(addition), 1);
+          addition.status = "cancelled";
+          addition.release();
+          settle();
+          return;
+        }
+        const request = requestTickets.get(ticket as StoreRequest<T>);
+        if (!request) throw new TypeError("Expected a ticket issued by this store.");
+        if (request.status !== "waiting") return;
+        consumers.splice(consumers.indexOf(request), 1);
+        request.status = "cancelled";
+        settle();
+      },
+      get items() { return Object.freeze(items.map((entry) => entry.ticket.value)); },
+      get waitingAdditions() { return Object.freeze(producers.map((entry) => entry.ticket)); },
+      get waitingRequests() { return Object.freeze(consumers.map((entry) => entry.ticket)); },
+    });
+  }
 
-export const Store = Object.freeze({ create });
+  return Object.freeze({ create });
+}

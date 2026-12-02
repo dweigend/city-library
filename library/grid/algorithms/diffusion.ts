@@ -1,4 +1,4 @@
-import { finite } from "../../geometry/space.ts";
+import { finite } from "../validate-options.ts";
 
 export interface DiffusionSlots {
   readonly targets: Int32Array;

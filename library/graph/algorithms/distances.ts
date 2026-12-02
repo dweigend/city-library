@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 import type { Edge } from "../edge.ts";
 import { addCosts, dyadic, roundedCost, unitCost } from "./dyadic-costs.ts";
 
@@ -9,13 +9,13 @@ type ResolvedAlgorithm = Exclude<Algorithm, "auto">;
  * uses breadth-first search without costs and Dijkstra with costs; negative
  * costs require "bellman-ford", which rejects reachable negative cycles.
  */
-export interface DistanceOptions<N extends object, E extends object> {
-  cost?: (edge: Edge<N, E>) => number;
+export interface DistanceOptions<N extends object, E extends object, R> {
+  cost?: (edge: Edge<N, E, R>) => number;
   algorithm?: Algorithm;
 }
 /** Nonnegative costs only; "reject" throws when any ordered pair is unreachable. */
-export interface SummaryOptions<N extends object, E extends object> {
-  cost?: (edge: Edge<N, E>) => number;
+export interface SummaryOptions<N extends object, E extends object, R> {
+  cost?: (edge: Edge<N, E, R>) => number;
   disconnected?: "reachable" | "reject";
 }
 /**
@@ -33,11 +33,11 @@ export interface DistanceSummary<N extends object> {
 export interface Arc<N> { to: N; cost: bigint }
 /** Query-owned arc lists with exact dyadic costs. */
 export interface CostGraph<N> { nodes: readonly N[]; adjacency: Map<N, Arc<N>[]> }
-type Cost<N extends object, E extends object> = (edge: Edge<N, E>) => number;
+type Cost<N extends object, E extends object, R> = (edge: Edge<N, E, R>) => number;
 
-function costOption<N extends object, E extends object>(value: unknown): Cost<N, E> | undefined {
+function costOption<N extends object, E extends object, R>(value: unknown): Cost<N, E, R> | undefined {
   if (value !== undefined && typeof value !== "function") throw new TypeError("Cost must be a function.");
-  return value as Cost<N, E> | undefined;
+  return value as Cost<N, E, R> | undefined;
 }
 function algorithmOption(value: unknown, cost: unknown): ResolvedAlgorithm {
   if (value !== undefined && value !== "auto" && value !== "breadth" && value !== "dijkstra" && value !== "bellman-ford")
@@ -51,7 +51,7 @@ function automaticAlgorithm(cost: unknown): "breadth" | "dijkstra" {
 }
 /** Consume the actual guarded collection, keeping callbacks inside its read lock.
  * Each top-level query owns this snapshot; no weights survive between queries. */
-function prepare<N extends object, E extends object>(nodes: readonly N[], edges: Iterable<Edge<N, E>>, cost: Cost<N, E> | undefined, algorithm: ResolvedAlgorithm): CostGraph<N> {
+function prepare<N extends object, E extends object, R>(nodes: readonly N[], edges: Iterable<Edge<N, E, R>>, cost: Cost<N, E, R> | undefined, algorithm: ResolvedAlgorithm): CostGraph<N> {
   const adjacency = new Map(nodes.map(node => [node, [] as Arc<N>[]]));
   for (const edge of edges) {
     const weight = cost === undefined ? 1 : cost(edge);
@@ -152,23 +152,23 @@ function distancesFrom<N>(graph: CostGraph<N>, from: N, algorithm: ResolvedAlgor
   const exact = algorithm === "dijkstra" ? dijkstra(graph, from) : bellmanFord(graph, from);
   return new Map([...exact].map(([node, value]) => [node, roundedCost(value)]));
 }
-export function distances<N extends object, E extends object>(nodes: readonly N[], edges: Iterable<Edge<N, E>>, options: DistanceOptions<N, E> & { from: N }): ReadonlyMap<N, number> {
+export function distances<N extends object, E extends object, R>(nodes: readonly N[], edges: Iterable<Edge<N, E, R>>, options: DistanceOptions<N, E, R> & { from: N }): ReadonlyMap<N, number> {
   const settings = validateOptions(options, ["from", "cost", "algorithm"]);
   if (!nodes.includes(settings.from as N)) throw new TypeError("Expected a current graph node.");
-  const cost = costOption<N, E>(settings.cost);
+  const cost = costOption<N, E, R>(settings.cost);
   const algorithm = algorithmOption(settings.algorithm, cost);
   return distancesFrom(prepare(nodes, edges, cost, algorithm), settings.from as N, algorithm);
 }
-export function allDistances<N extends object, E extends object>(nodes: readonly N[], edges: Iterable<Edge<N, E>>, options: DistanceOptions<N, E>): ReadonlyMap<N, ReadonlyMap<N, number>> {
+export function allDistances<N extends object, E extends object, R>(nodes: readonly N[], edges: Iterable<Edge<N, E, R>>, options: DistanceOptions<N, E, R>): ReadonlyMap<N, ReadonlyMap<N, number>> {
   const settings = validateOptions(options, ["cost", "algorithm"]);
-  const cost = costOption<N, E>(settings.cost);
+  const cost = costOption<N, E, R>(settings.cost);
   const algorithm = algorithmOption(settings.algorithm, cost);
   const graph = prepare(nodes, edges, cost, algorithm);
   return new Map(nodes.map(from => [from, distancesFrom(graph, from, algorithm)]));
 }
-export function distanceSummary<N extends object, E extends object>(nodes: readonly N[], edges: Iterable<Edge<N, E>>, options: SummaryOptions<N, E>): DistanceSummary<N> {
+export function distanceSummary<N extends object, E extends object, R>(nodes: readonly N[], edges: Iterable<Edge<N, E, R>>, options: SummaryOptions<N, E, R>): DistanceSummary<N> {
   const settings = validateOptions(options, ["cost", "disconnected"]);
-  const cost = costOption<N, E>(settings.cost);
+  const cost = costOption<N, E, R>(settings.cost);
   if (settings.disconnected !== undefined && settings.disconnected !== "reachable" && settings.disconnected !== "reject")
     throw new TypeError("Invalid disconnected policy.");
   const algorithm = automaticAlgorithm(cost);

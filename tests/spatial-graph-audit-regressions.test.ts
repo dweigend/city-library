@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Agent, Graph, Grid, World, geometry, topology, type PlanarPolygon, type PlanarXY } from "city-library";
-import { roundedRatio } from "../library/geometry/binary64.ts";
+import { roundedRatio } from "../library/polygon-layout/binary64.ts";
 
 function polygon(vertices: readonly PlanarXY[]): PlanarPolygon {
   return { type: "Polygon", coordinates: [[...vertices, vertices[0]!]] };

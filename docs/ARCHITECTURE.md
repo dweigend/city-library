@@ -78,13 +78,13 @@ For every implementation slice, verify public headless access, dependency direct
 
 The [repository structure convention](NAMING_CONVENTIONS.md#repository-structure) places headless source under `library/`. Development tools under `library/development/` are outside the runtime domain dependency graph.
 
-**Target structure (accepted 2026-11-11, not yet migrated).** The [accepted repository structure](evolution/structure.md) moves the headless core to `library-core/`, adds `library-city/<subsystem>/` and later `library-generative-design/`, and renames `ui/` to `ui-web/`; `ui-3d/` follows later. Development tools move with the core to `library-core/development/`. No files have moved yet. Current paths, including those below, stay valid until the [migration order](evolution/structure.md#migration-order) reaches the corresponding step; the target layout establishes no delivered functionality or exports.
+**Target structure (accepted 2026-11-11).** The [accepted repository structure](evolution/structure.md) moves the headless core to `library-core/`, adds `library-city/<subsystem>/` and later `library-generative-design/`, and renames `ui/` to `ui-web/`; `ui-3d/` follows later. Development tools move with the core to `library-core/development/`. The core still lives under `library/`. See the [migration order](evolution/structure.md#migration-order) for the remaining folder moves.
 
 Organize source by domain. The [API specification](agent-loom/README.md) defines public operations; the layout below defines their boundaries. A directory does not imply a working public export.
 
 The regular Grid diffusion calculation is implemented in `library/grid/algorithms/diffusion.ts`; Grid retains input validation and state commit.
 
-The tree below defines intended target domain boundaries and planned responsibilities, not the current filesystem inventory. It shows the target folder names; until migration the core lives under `library/`, World and studies under `library/world/` and `library/studies/`, and storage under `library/storage/` and `library/measurement/`. Core folder names match their public export; only folders without an API name of their own (`polygon-layout`, `measurement-and-history`, `world-composition`) use descriptive names. Create a directory only with its first working slice; do not retain empty directories or `.gitkeep` scaffolding. Planned filenames are not a complete list of existing modules. Add each domain's `index.ts` with its first working public capability. The root `index.ts` exports Agent, World, run, Random, Graph, Grid, topology, stats and geometry, plus the bounded expansion values measurements, storage, studies, twoPhase, continuous, Agenda, ServiceQueue, Resource, Store, Signal, EventTrace and TimeWeighted. The [expansion inventory](execution-studies/STATUS.md) records delivered subsets, decisions and separate acceptance evidence. Public types include Tick, RandomState, Edge, GeneratorOptions, Field, Layout, BoundarySegment, LayoutGrid, LayoutField, Space, Position, Vector, Orientation, Histogram, Summary, Bounds and the planar geometry/data types listed in that entry. Current Graph methods include membership, connectivity, distances, analysis, generation and copy; stats exposes histogram, gini and describe. These exports cover part of the graph, geometry, statistics and core contracts. Consult the public entry and executable examples for exact supported options; planned directories establish no additional exports.
+The tree below defines intended target domain boundaries and planned responsibilities, not the current filesystem inventory. World and studies live in `library/world-composition/`, measurements and bounded history in `library/measurement-and-history/`, and planar geometry and layout topology in `library/polygon-layout/`. Core folder names match their public export; only folders without an API name of their own (`polygon-layout`, `measurement-and-history`, `world-composition`) use descriptive names. Create a directory only with its first working slice; do not retain empty directories or `.gitkeep` scaffolding. Planned filenames are not a complete list of existing modules. Add each domain's `index.ts` with its first working public capability. The root `index.ts` exports Agent, World, run, Random, Graph, Grid, topology, stats and geometry, plus the bounded expansion values measurements, storage, studies, twoPhase, continuous, Agenda, ServiceQueue, Resource, Store, Signal, EventTrace and TimeWeighted. The [expansion inventory](execution-studies/STATUS.md) records delivered subsets, decisions and separate acceptance evidence. Public types include Tick, RandomState, Edge, GeneratorOptions, Field, Layout, BoundarySegment, LayoutGrid, LayoutField, Space, Position, Vector, Orientation, Histogram, Summary, Bounds and the planar geometry/data types listed in that entry. Current Graph methods include membership, connectivity, distances, analysis, generation and copy; stats exposes histogram, gini and describe. These exports cover part of the graph, geometry, statistics and core contracts. Consult the public entry and executable examples for exact supported options; planned directories establish no additional exports.
 
 ```text
 library-core/                   # Autonomous: no core module imports another
@@ -104,8 +104,8 @@ library-core/                   # Autonomous: no core module imports another
 │   └── algorithms/
 │       └── diffusion.ts
 ├── polygon-layout/             # Planar polygons and layout topology
-│   ├── polygon.ts              # Today geometry/planar
-│   └── hexagonal.ts            # Today grid/topology layouts
+│   ├── planar/
+│   └── topology/
 ├── graph/
 │   ├── graph.ts
 │   ├── nodes.ts
@@ -146,7 +146,7 @@ library-core/                   # Autonomous: no core module imports another
 ├── execution/
 ├── input/
 ├── stats/
-├── measurement-and-history/    # Today measurement/ + storage/
+├── measurement-and-history/
 │   ├── snapshot.ts
 │   ├── validation.ts
 │   ├── history.ts
@@ -155,12 +155,15 @@ library-core/                   # Autonomous: no core module imports another
 │   └── formats/
 ├── limits/
 ├── world-composition/          # The only aggregating folder
-│   ├── lifecycle.ts            # Identity, lifecycle and supported state copying
+│   ├── lifecycle.ts            # Identity and lifecycle
+│   ├── state.ts                # Supported state copying
 │   ├── world.ts
 │   ├── membership.ts
 │   ├── tick.ts
 │   ├── run.ts
 │   ├── activation/             # Activation, reporting, selection and compatibility
+│   ├── grid.ts                 # Public regular and layout-backed Grid creation
+│   ├── layout-grid.ts          # Canonical Fields over polygon layouts
 │   ├── occupancy.ts            # Grid occupancy over canonical agents
 │   └── studies/
 │       ├── design.ts
@@ -180,7 +183,7 @@ ui-3d/                          # Later; Three.js presentation
 models/<slug>/                  # Flat; model.ts and ui.ts
 index.ts                        # Existing public root entry
 tests/                          # Flat domain contract and integration tests
-tests/import-boundaries.test.ts # Enforces current boundaries and the library dependency ratchet
+tests/import-boundaries.test.ts # Checks module boundaries and file-level runtime cycles
 tests/duplicated-helpers.test.ts # Enforces conformance across registered local helper copies
 tests/public-contracts/         # Executable public API contracts
 tests/ui/                       # Public UI consumer fixtures
@@ -203,7 +206,7 @@ Keep these domain and extension boundaries when files are delivered. Split or co
 
 Grid topology is distinct from Field state, occupancy queries and update algorithms. Its contract must specify cell identification, supported dimensions, cell-center geometry, position-to-cell mapping, neighborhood enumeration and order, boundary handling and any topology-specific weights. Grid owns stable Field identities; each Field owns its values. Occupancy remains a query over canonical agents.
 
-Diffusion consumes the declared neighbors and applicable weights rather than calculating square-grid offsets itself. Its update rule still defines ordering, units, supported topologies and conservation tolerance. A reusable neighborhood algorithm does not establish a physical process or prove that identical weights are valid on every topology. Pure `geometry.neighbors` and orthogonal Grid neighborhoods must share the required square/cubic semantics rather than duplicating conflicting offset or boundary rules; a copy across autonomous modules is allowed only as a registered helper covered by the planned conformance test.
+Diffusion consumes the declared neighbors and applicable weights rather than calculating square-grid offsets itself. Its update rule still defines ordering, units, supported topologies and conservation tolerance. A reusable neighborhood algorithm does not establish a physical process or prove that identical weights are valid on every topology. Pure `geometry.neighbors` and orthogonal Grid neighborhoods must share the required square/cubic semantics rather than duplicating conflicting offset or boundary rules; a copy across autonomous modules is allowed only as a registered helper covered by the conformance test in `tests/duplicated-helpers.test.ts`.
 
 The core's original phase-one Grid remains square/cubic with `faces | moore` neighborhoods and its recorded defaults. The additive [grid/parcel phase](grid-parcels/STATUS.md#bounded-layout-contract) defines detached square, hexagonal and authored planar layouts and `Grid.create({ layout, state })`. Layout-backed Grids have their own accurate capability type: shared-edge neighbors and polygon lookup, without regular `Space`, `cellSize` or diffusion. The bounded layout contract freezes hex radius, orientation, finite boundaries and deterministic edge ties. This extension preserves the original regular Grid contract; it does not introduce arbitrary-layout diffusion or volume topology.
 
@@ -302,7 +305,7 @@ Architectural style that changes geometry belongs here: roof shape, facade openi
 
 General capabilities must not import city domains, compositions or UI. Domains depend on selected general contracts; cross-domain relationships use explicit data/references and a composition that coordinates them. For example, mobility consumes destinations chosen by a household policy; it does not import that policy while the policy imports traffic. Compositions depend on public general/domain operations; neither layer depends back on them. Application and host adapters sit outside these boundaries.
 
-Keep the implementation graph acyclic as capabilities arrive. Today, [the import boundary test](../tests/import-boundaries.test.ts) forbids imports from `library/` or the root entry into `ui/`, `models/` or `tests/`. It requires `models/` and `ui/` to use the public package entry for library imports, and a ratchet allowlist prevents new internal cross-module dependencies in `library/`. In the [target structure](evolution/structure.md#import-rules), core modules import only their own files, `world-composition` and `index.ts` import core modules, and city systems and generative design import only `city-library` and have no imports between them. World registration and component lifecycle need a single internal ownership implementation in `world-composition`, not reciprocal module imports or parallel identity registries. Co-locate tightly coupled lifecycle mechanics within the binding domain boundaries where necessary; keep detached algorithms independently callable. Private helper splits may evolve as described in the binding layout; no public registration protocol is required.
+Keep the implementation graph acyclic as capabilities arrive. Today, [the import boundary test](../tests/import-boundaries.test.ts) forbids imports from `library/` or the root entry into `ui/`, `models/` or `tests/`. It requires `models/` and `ui/` to use the public package entry for library imports, and enforces zero forbidden cross-module dependencies and zero file-level runtime import cycles in `library/`. In the [target structure](evolution/structure.md#import-rules), core modules import only their own files, `world-composition` and `index.ts` import core modules, and city systems and generative design import only `city-library` and have no imports between them. World registration and component lifecycle need a single internal ownership implementation in `world-composition`, not reciprocal module imports or parallel identity registries. Co-locate tightly coupled lifecycle mechanics within the binding domain boundaries where necessary; keep detached algorithms independently callable. Private helper splits may evolve as described in the binding layout; no public registration protocol is required.
 
 Public entry points must be deliberate. Models, applications and other domains use accepted public contracts, never deep imports into private helpers or source checkout paths. Shared types belong with the capability that defines their semantics. Do not collect unrelated types and algorithms in an all-purpose `utils` or `core` dependency.
 

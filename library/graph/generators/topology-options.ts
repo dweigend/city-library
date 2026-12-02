@@ -1,14 +1,13 @@
-import type { Random } from "../../random/random.ts";
 import {
   preferentialEdgeCount, readDenseArray, readFiniteNumber, readFlag, readNodes, readPositiveInteger,
-  readPreferentialEdgesPerNode, readProbability, readRandom, requireEdgeBudget, requireWheelSize,
+  readPreferentialEdgesPerNode, readProbability, readRandom, requireEdgeBudget, requireWheelSize, type IsRandom, type RandomSource,
 } from "./validation.ts";
 
 type Profile = "ordered-topology/1";
-export type TopologyGeneratorOptions<N> =
-  | { kind: "kleinberg"; profile: Profile; nodes: readonly N[]; shape: readonly [number, number]; clusteringExponent: number; wrap?: boolean; directed?: boolean; random: Random }
-  | { kind: "preferential"; profile: Profile; nodes: readonly N[]; edgesPerNode: number; directed?: boolean; random: Random }
-  | { kind: "small-world"; profile: Profile; nodes: readonly N[]; neighborCountPerSide: number; probability: number; directed?: boolean; random: Random }
+export type TopologyGeneratorOptions<N, R> =
+  | { kind: "kleinberg"; profile: Profile; nodes: readonly N[]; shape: readonly [number, number]; clusteringExponent: number; wrap?: boolean; directed?: boolean; random: R }
+  | { kind: "preferential"; profile: Profile; nodes: readonly N[]; edgesPerNode: number; directed?: boolean; random: R }
+  | { kind: "small-world"; profile: Profile; nodes: readonly N[]; neighborCountPerSide: number; probability: number; directed?: boolean; random: R }
   | { kind: "wheel"; profile: Profile; nodes: readonly N[]; directed?: boolean; spokes?: "in" | "out" }
   | { kind: "lattice"; profile: Profile; nodes: readonly N[]; shape: readonly [number, number]; wrap?: boolean; directed?: boolean };
 const optionsByKind = {
@@ -29,14 +28,14 @@ export type TopologyGeneratorSpec<N> = { readonly profile: Profile; readonly nod
     readonly shape: readonly [number, number];
     readonly wrap: boolean;
     readonly clusteringExponent: number;
-    readonly random: Random;
+    readonly random: RandomSource;
   }
-  | { readonly kind: "preferential"; readonly edgesPerNode: number; readonly random: Random }
-  | { readonly kind: "small-world"; readonly neighborCountPerSide: number; readonly probability: number; readonly random: Random }
+  | { readonly kind: "preferential"; readonly edgesPerNode: number; readonly random: RandomSource }
+  | { readonly kind: "small-world"; readonly neighborCountPerSide: number; readonly probability: number; readonly random: RandomSource }
 );
 
 /** Same failure order as generic generators, preceded by the profile check. */
-export function validateTopologyGenerator<N>(supplied: Record<string, unknown>): TopologyGeneratorSpec<N> {
+export function validateTopologyGenerator<N>(supplied: Record<string, unknown>, isRandom: IsRandom): TopologyGeneratorSpec<N> {
   if (supplied.profile !== "ordered-topology/1") throw new TypeError("Unknown topology profile.");
   if (typeof supplied.kind !== "string" || !Object.hasOwn(optionsByKind, supplied.kind)) throw new TypeError("Generator has no ordered topology profile.");
   const kind = supplied.kind as TopologyKind;
@@ -44,11 +43,12 @@ export function validateTopologyGenerator<N>(supplied: Record<string, unknown>):
   if (Object.keys(supplied).some(key => !allowed.includes(key))) throw new TypeError("Inapplicable topology profile option.");
   const nodes = readNodes<N>(supplied.nodes);
   const directed = readFlag(supplied.directed);
-  return readTopologyKind(kind, supplied, { profile: "ordered-topology/1", nodes, directed });
+  return readTopologyKind(kind, supplied, { profile: "ordered-topology/1", nodes, directed }, isRandom);
 }
 
 function readTopologyKind<N>(
   kind: TopologyKind, supplied: Record<string, unknown>, base: { profile: Profile; nodes: readonly N[]; directed: boolean },
+  isRandom: IsRandom,
 ): TopologyGeneratorSpec<N> {
   const count = base.nodes.length;
   switch (kind) {
@@ -71,12 +71,12 @@ function readTopologyKind<N>(
       const clusteringExponent = readFiniteNumber(supplied.clusteringExponent);
       if (clusteringExponent < 0) throw new RangeError("Clustering exponent must be nonnegative.");
       requireEdgeBudget(latticeEdgeCount(shape, count, wrap));
-      return { ...base, kind, shape, wrap, clusteringExponent, random: readRandom(supplied.random) };
+      return { ...base, kind, shape, wrap, clusteringExponent, random: readRandom(supplied.random, isRandom) };
     }
     case "preferential": {
       const edgesPerNode = readPreferentialEdgesPerNode(supplied.edgesPerNode, count);
       requireEdgeBudget(preferentialEdgeCount(edgesPerNode, count));
-      return { ...base, kind, edgesPerNode, random: readRandom(supplied.random) };
+      return { ...base, kind, edgesPerNode, random: readRandom(supplied.random, isRandom) };
     }
     case "small-world": {
       const neighborCountPerSide = readFiniteNumber(supplied.neighborCountPerSide);
@@ -84,7 +84,7 @@ function readTopologyKind<N>(
         throw new RangeError("Invalid per-side neighborhood.");
       const probability = readProbability(supplied.probability);
       requireEdgeBudget(count * neighborCountPerSide);
-      return { ...base, kind, neighborCountPerSide, probability, random: readRandom(supplied.random) };
+      return { ...base, kind, neighborCountPerSide, probability, random: readRandom(supplied.random, isRandom) };
     }
   }
 }

@@ -1,4 +1,4 @@
-import { validateOptions } from "../../agent/state.ts";
+import { validateOptions } from "../validate-options.ts";
 
 export interface BernoulliOptions { distribution: "bernoulli"; probability: number }
 export interface TriangularOptions { distribution: "triangular"; min: number; mode: number; max: number }

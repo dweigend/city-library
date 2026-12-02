@@ -1,45 +1,39 @@
-export { Agent } from "./library/agent/index.ts";
-export { World, run } from "./library/world/index.ts";
-export type { Tick } from "./library/world/index.ts";
-export { Random } from "./library/random/index.ts";
-export type { RandomState } from "./library/random/index.ts";
-export { Graph } from "./library/graph/index.ts";
-export type { Edge } from "./library/graph/index.ts";
-export type { GeneratorOptions } from "./library/graph/index.ts";
+export { Agent } from "./library/world-composition/agent.ts";
+export { World, run } from "./library/world-composition/index.ts";
+export type { Tick } from "./library/world-composition/index.ts";
+export { Random } from "./library/world-composition/random.ts";
+export type { RandomState } from "./library/world-composition/random.ts";
+export { Graph } from "./library/world-composition/graph.ts";
+export type { Edge, GeneratorOptions } from "./library/world-composition/graph.ts";
 
-export { Grid } from "./library/grid/index.ts";
-export { topology } from "./library/grid/topology/index.ts";
-export type { Layout, BoundarySegment } from "./library/grid/topology/index.ts";
-export type { Field, LayoutGrid, LayoutField } from "./library/grid/index.ts";
+export { Grid } from "./library/world-composition/grid.ts";
+export { topology } from "./library/world-composition/topology.ts";
+export type { Layout, BoundarySegment } from "./library/world-composition/topology.ts";
+export type { Field, LayoutGrid, LayoutField } from "./library/world-composition/grid.ts";
 export type {
   Space,
   Position,
   Vector,
   Orientation,
-} from "./library/geometry/space.ts";
+} from "./library/world-composition/geometry.ts";
 export { stats } from "./library/stats/index.ts";
 export type { Histogram, Summary } from "./library/stats/index.ts";
-export { geometry } from "./library/geometry/index.ts";
-export { Agenda, EventTrace } from "./library/agenda/index.ts";
-export type { Event, EventHandle, TraceEvent } from "./library/agenda/index.ts";
+export { geometry } from "./library/world-composition/geometry.ts";
+export { Agenda, EventTrace, Resource, ServiceQueue, Signal, Store } from "./library/world-composition/agenda.ts";
+export type {
+  Event, EventHandle, TraceEvent, QueueHandle, QueuePolicy, ResourceRequest, ResourceStatus,
+  StoreAddition, StoreRequest, StoreAdditionStatus, StoreRequestStatus, WaitRequest, WaitStatus,
+} from "./library/world-composition/agenda.ts";
 export { TimeWeighted } from "./library/stats/time-weighted.ts";
 export type { TimeWeightedSummary } from "./library/stats/time-weighted.ts";
-export { ServiceQueue } from "./library/agenda/service-queue.ts";
-export type { QueueHandle, QueuePolicy } from "./library/agenda/service-queue.ts";
-export { Resource } from "./library/agenda/resource.ts";
-export type { ResourceRequest, ResourceStatus } from "./library/agenda/resource.ts";
-export { Store } from "./library/agenda/store.ts";
-export type { StoreAddition, StoreRequest, StoreAdditionStatus, StoreRequestStatus } from "./library/agenda/store.ts";
-export { Signal } from "./library/agenda/signal.ts";
-export type { WaitRequest, WaitStatus } from "./library/agenda/signal.ts";
-export type { Bounds, PlanarXY, PlanarPolygon, PlanarGeometry, PlanarJson, PlanarFeature, PlanarDataset, PlanarPolygonShape, MergeResult, SplitResult } from "./library/geometry/index.ts";
-export { measurements } from "./library/measurement/index.ts";
-export type { Measurement } from "./library/measurement/index.ts";
-export { storage } from "./library/storage/index.ts";
-export type { History, Sample } from "./library/storage/index.ts";
-export { studies } from "./library/studies/index.ts";
-export type * from "./library/studies/types.ts";
+export type { Bounds, PlanarXY, PlanarPolygon, PlanarGeometry, PlanarJson, PlanarFeature, PlanarDataset, PlanarPolygonShape, MergeResult, SplitResult } from "./library/world-composition/geometry.ts";
+export { measurements, storage } from "./library/measurement-and-history/index.ts";
+export type { Measurement, History, Sample } from "./library/measurement-and-history/index.ts";
+export { studies } from "./library/world-composition/studies/index.ts";
+export type * from "./library/world-composition/studies/types.ts";
 export { twoPhase } from "./library/execution/index.ts";
 export { continuous } from "./library/continuous/index.ts";
 export type { CrossingDirection, ThresholdCrossing } from "./library/continuous/index.ts";
-export type { WorldMember, ActivationSource, ActivationContext, ActivationOptions } from "./library/world/activation/index.ts";
+export type {
+  WorldMember, ActivationSource, ActivationContext, ActivationOptions, ActivationSelector, ActivationMembersByKind,
+} from "./library/world-composition/activation/types.ts";

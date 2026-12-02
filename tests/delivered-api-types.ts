@@ -98,6 +98,18 @@ function graphQueries() {
   const edge: Edge<Node, EdgeState> = graph.edges.add({ from: depot, to: park, directed: true });
   const nodes: Node[] = [...graph.nodes];
   const edges: Edge<Node, EdgeState>[] = [...graph.edges];
+  const traversed: readonly {
+    readonly node: Node; readonly parent?: Node; readonly edge?: Edge<Node, EdgeState>; readonly depth: number;
+  }[] = graph.traverse({ from: depot, order: "depth", direction: "all", depth: 2 });
+  const reachable: readonly Node[] = graph.reachable({ from: depot, direction: "in", depth: 1 });
+  // @ts-expect-error The order must be "breadth" or "depth".
+  graph.traverse({ from: depot, order: "dfs" });
+  // @ts-expect-error Records in the traversal snapshot are readonly.
+  graph.traverse({ from: depot })[0]!.depth = 1;
+  // @ts-expect-error Reachability always uses breadth order.
+  graph.reachable({ from: depot, order: "breadth" });
+  // @ts-expect-error The reachability snapshot is readonly.
+  graph.reachable({ from: depot }).push(park);
   const path: undefined = edge.path;
   const connected: boolean = graph.isConnected({ mode: "weak" });
   const cost = (connection: Edge<Node, EdgeState>) => connection.cost;
@@ -112,7 +124,7 @@ function graphQueries() {
   graph.analyze({ measure: "closeness", direction: "all" });
   // @ts-expect-error Degree accepts a weight callback.
   graph.analyze({ measure: "degree", cost });
-  return { nodes, edges, path, connected, distances, degree, closeness, betweenness, eigenvector, pageRank, reversed };
+  return { nodes, edges, traversed, reachable, path, connected, distances, degree, closeness, betweenness, eigenvector, pageRank, reversed };
 }
 
 function spatialTools() {
@@ -130,12 +142,23 @@ function spatialTools() {
   const merged: MergeResult = geometry.merge({ layout: square, cells: [0, 1] });
   const split: SplitResult = geometry.split({ shape, point, direction: { x: 0, y: 1 } });
   const distance: number = geometry.distance(point, { x: 1, y: 1 }, { space });
+  const displacement: Position = geometry.displacement(point, { x: 1, y: 1 }, { space, wrap: false });
+  const bearing: { readonly heading?: number; readonly pitch?: number } | undefined =
+    geometry.bearing(point, { x: 1, y: 1 }, { space });
+  // @ts-expect-error Displacement requires a space in its options.
+  geometry.displacement(point, point, { wrap: false });
+  // @ts-expect-error Displacement coordinates are readonly.
+  geometry.displacement(point, point, { space }).x = 0;
+  // @ts-expect-error Wrap is boolean.
+  geometry.bearing(point, point, { space, wrap: "hard" });
+  // @ts-expect-error Bearing angles are readonly.
+  geometry.bearing(point, point, { space })!.heading = 0;
   const mapped: { readonly x: number; readonly y: number } = geometry.map(point, {
     from: [0, 1, 0, 1],
     to: [0, 10, 0, 10],
     mode: "independent-axes",
   });
-  return { grid, hex, layoutGrid, area, contains, merged, split, distance, mapped };
+  return { grid, hex, layoutGrid, area, contains, merged, split, distance, displacement, bearing, mapped };
 }
 
 function eventTools() {

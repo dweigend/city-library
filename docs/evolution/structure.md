@@ -1,6 +1,6 @@
 # Repository structure
 
-Status: **accepted by the owner on 2026-11-11** as the target structure. No files have moved yet; the [migration order](#migration-order) applies. The final section, [analyses compared](#analyses-compared), is the record of how the decision was reached. Terms follow the [status legend](README.md#status-legend).
+Status: **accepted by the owner on 2026-11-11** as the target structure. Autonomous modules still live under `library/`. See the [migration order](#migration-order) for the remaining folder renames. The final section, [analyses compared](#analyses-compared), is the record of how the decision was reached. Terms follow the [status legend](README.md#status-legend).
 
 This page owns folders, import rules and the migration order. Independent analyses by Opus 5.5 and GPT-6 Astra informed it, and both reached the same core result. The conceptual layers that these folders hold are described in [layers and API](layers-and-api.md#layers); the design principles are in [principles](principles.md).
 
@@ -24,13 +24,11 @@ library-core/                            autonomous: NO module imports another
 ├── execution/
 ├── geometry/                            spatial types, distance, direction, bounds
 ├── polygon-layout/                      planar polygons and layout topology
-│                                        (today geometry/planar + grid/topology;
-│                                        removes the geometry ↔ grid cycle)
 ├── graph/
 ├── grid/
 ├── random/
 ├── stats/
-├── measurement-and-history/             today measurement/ + storage/
+├── measurement-and-history/             measurement and bounded history
 ├── world-composition/                   the ONLY aggregating folder:
 │                                        identity and lifecycle, supported state copying,
 │                                        World, activation, run/tick,
@@ -72,7 +70,7 @@ The subsystem folder names are examples of expected city systems. Each one appea
 | `models/` | Everything public. |
 | `tests/`, `library-core/development/` | What they check or build. Runtime code never imports them. |
 
-`tests/import-boundaries.test.ts` enforces this table by parsing import paths.
+`tests/import-boundaries.test.ts` checks module boundaries for all imports and detects runtime cycles between individual source files.
 
 ## Duplication rule
 
@@ -98,7 +96,7 @@ The subsystem folder names are examples of expected city systems. Each one appea
 2. Add `import-boundaries.test.ts` and `duplicated-helpers.test.ts` against today's layout.
 3. Remove incidental coupling first, mainly the option validation in `agent/state.ts`.
 4. Move lifecycle and state copying intact to `world-composition`. Introduce narrow capabilities one domain at a time.
-5. Split out `polygon-layout`, and move the cross-domain adapters (grid occupancy, layout merge, studies).
+5. Split out `polygon-layout`, including layout merge. Move cross-domain adapters such as grid occupancy and studies into `world-composition`.
 6. Rename and move folders last: `library/` → `library-core/`, `ui/` → `ui-web/`. Update consumers and path records together.
 
 The NetLogo archive decision ([refactoring](refactoring.md#options-for-the-historical-material), [open question 1](roadmap.md#open-questions)) should come before folder moves, so that frozen evidence is not churned twice.

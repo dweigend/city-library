@@ -12,7 +12,7 @@ Use this inventory to find an operation, read its signature and follow the link 
 - `target`: a specified contract without a public export. Do not call it.
 - `planned`: a proposed addition justified by [evolution](../evolution/README.md) or a clear system need. It is not an accepted contract and must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate) before implementation.
 
-**Target.** The line under each area heading names its folder in the accepted [target structure](../evolution/structure.md). No files have moved yet; public names stay unchanged when they do.
+**Target.** The line under each area heading names its folder in the accepted [target structure](../evolution/structure.md). Core modules are already organized under `library/`; top-level folder renames (`library/` → `library-core/`, `ui/` → `ui-web/`) remain pending, and public names stay unchanged when they move.
 
 The first 16 areas now contain 390 rows. The historical baseline had 309 anchored entries and three additive headings, now anchored as `api-random-number-additive`, `api-agenda-size` and `api-agenda-next`. Entries added to cover the whole system are numbered `api-380` to `api-517` in document order; existing numbers and anchors are unchanged. Since the 2026-11-11 naming migration, `store.cancel` carries both `api-439` and `api-440`. [Open decisions](#open-decisions) lists unresolved choices and known inconsistencies.
 
@@ -1496,13 +1496,13 @@ Create independent graph structure and copied edge data while retaining original
 
 ### graph.traverse
 
-Status: target
+Status: delivered
 
 ```ts
 graph.traverse(options: {
   from: N; order?: "breadth" | "depth";
   direction?: "out" | "in" | "all"; depth?: number
-}): readonly { node: N; parent?: N; edge?: Edge<N, E>; depth: number }[]
+}): readonly { readonly node: N; readonly parent?: N; readonly edge?: Edge<N, E>; readonly depth: number }[]
 ```
 
 Traverse each reachable node once in deterministic breadth/depth order, including the starting node at depth 0. Return frozen discovery records with optional parent and edge; no RNG effect.
@@ -1514,7 +1514,7 @@ Traverse each reachable node once in deterministic breadth/depth order, includin
 
 ### graph.reachable
 
-Status: target
+Status: delivered
 
 ```ts
 graph.reachable(options: {
@@ -1522,7 +1522,7 @@ graph.reachable(options: {
 }): readonly N[]
 ```
 
-Return reachable node identities excluding the source, under explicit direction and optional depth bounds.
+Return frozen reachable node identities in breadth-first order, excluding the source. Direction and depth are optional.
 
 [Details](api-reference.md#graph-traverse)
 
@@ -3192,7 +3192,7 @@ Return detached coordinates normalized to the supplied spatial boundaries, or un
 
 ### geometry.displacement
 
-Status: target
+Status: delivered
 
 ```ts
 geometry.displacement(from:Position,to:Position,options:{space:Space;wrap?:boolean}):Position
@@ -3222,7 +3222,7 @@ Return Euclidean distance using the selected spatial displacement and optional w
 
 ### geometry.bearing
 
-Status: target
+Status: delivered
 
 ```ts
 geometry.bearing(from:Position,to:Position,options:{space:Space;wrap?:boolean}):
@@ -6626,7 +6626,7 @@ The root exports `measurements`, `twoPhase` and `continuous` add pure measuremen
 
 ## topology
 
-Target: `library-core/polygon-layout` (today `library/grid/topology/`).
+Target: `library-core/polygon-layout` (current implementation: `library/polygon-layout/topology/`).
 
 Finite planar layouts: square, hexagonal, authored and quadrilateral cells with explicit neighbor and boundary queries. Layout-backed grids are listed under [Grid](#area-grid); planar measurements and edits under [geometry](#area-geometry).
 

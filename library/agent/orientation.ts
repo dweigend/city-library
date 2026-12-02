@@ -1,4 +1,4 @@
-import { finite, type Orientation, type Position } from "../geometry/space.ts";
+import type { Orientation, Position } from "./coordinates.ts";
 
 /** Cartesian [x, y, z] components of a frame vector. */
 type Vector3 = [number, number, number];
@@ -48,8 +48,8 @@ function normalizeSignedDegrees(angle: number): number {
  * heading about z, then pitch about x and roll about y; XY frames support
  * only heading. `rotate` turns the current frame about one local axis.
  */
-export function basis(orientation: Partial<Orientation>, dimensions: 2 | 3): OrientationFrame {
-  const frame = orientationFrame(dimensions, [1, 0, 0], [0, 1, 0], [0, 0, 1]);
+export function basis(finite: (value: unknown) => number, orientation: Partial<Orientation>, dimensions: 2 | 3): OrientationFrame {
+  const frame = orientationFrame(finite, dimensions, [1, 0, 0], [0, 1, 0], [0, 0, 1]);
   frame.rotate(orientation.heading ?? 0, "z");
   if (dimensions === 3) {
     frame.rotate(orientation.pitch ?? 0, "x");
@@ -59,7 +59,7 @@ export function basis(orientation: Partial<Orientation>, dimensions: 2 | 3): Ori
   return frame;
 }
 
-function orientationFrame(dimensions: 2 | 3, right: Vector3, forward: Vector3, up: Vector3): OrientationFrame {
+function orientationFrame(finite: (value: unknown) => number, dimensions: 2 | 3, right: Vector3, forward: Vector3, up: Vector3): OrientationFrame {
   function rotate(angle: number, axis: RotationAxis) {
     finite(angle);
     if (dimensions === 2 && axis !== "z")
@@ -119,6 +119,6 @@ function orientationFrame(dimensions: 2 | 3, right: Vector3, forward: Vector3, u
     rotate,
     read,
     forward: forwardDirection,
-    copy: () => orientationFrame(dimensions, [...right], [...forward], [...up]),
+    copy: () => orientationFrame(finite, dimensions, [...right], [...forward], [...up]),
   };
 }
