@@ -1,4 +1,4 @@
-import type { World } from "../world/world.ts";
+import type { World } from "../world-composition/world.ts";
 /** Internal coordination: validation may reject; commits must not throw or reenter. */
 export interface DeletionParticipant {
   /** Attachment-only validation; detachment preserves external graph memberships. */

@@ -1,5 +1,5 @@
 import type { ReplicationSummary, StudyOutcome, StudyResult, StudyStatus } from "./types.ts";
-import { centeredSpread, compensatedSum } from "../stats/moments.ts";
+import { centeredSpread, compensatedSum } from "../../stats/moments.ts";
 import { cloneData, requireCallback, requireSynchronous } from "./validation.ts";
 
 /**

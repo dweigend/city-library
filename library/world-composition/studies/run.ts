@@ -1,5 +1,5 @@
-import { run as runWorld } from "../world/index.ts";
-import { worldClock } from "../world/world.ts";
+import { run as runWorld } from "../run.ts";
+import { worldClock } from "../world.ts";
 import type {
   StudyModel,
   StudyOptions,

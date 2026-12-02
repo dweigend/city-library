@@ -14,11 +14,11 @@ import config from "../tsconfig.json";
 
 const root = resolve(import.meta.dir, "..");
 
-// Ratchet the current top-level library dependencies while modules are decoupled.
+// Ratchet dependencies from core modules while they are decoupled.
 const allowedEdges = [
   "agenda -> agent",
   "agent -> geometry",
-  "agent -> world",
+  "agent -> world-composition",
   "geometry -> agent",
   "geometry -> grid",
   "graph -> agent",
@@ -27,17 +27,8 @@ const allowedEdges = [
   "grid -> agent",
   "grid -> geometry",
   "grid -> random",
-  "grid -> world",
+  "grid -> world-composition",
   "random -> agent",
-  "studies -> agent",
-  "studies -> stats",
-  "studies -> world",
-  "world -> agenda",
-  "world -> agent",
-  "world -> geometry",
-  "world -> graph",
-  "world -> grid",
-  "world -> random",
 ] as const;
 
 function typescriptImports(source: Node): string[] {
@@ -140,11 +131,15 @@ function inspectImports(file: string, imports: string[], edges: Map<string, stri
     const fromCore = layer === "library" || file === "index.ts";
     if (fromCore && ["ui", "models", "tests"].includes(targetLayer!)) violations.push(location);
     if (layer === "library" && publicEntry) violations.push(`${location}; core must not import its own public entry.`);
+    if (fromCore && module !== "development" && targetLayer === "library" && targetModule === "development") {
+      violations.push(`${location}; runtime code must not import development tools.`);
+    }
     if ((layer === "models" || layer === "ui") && specifier !== "city-library" &&
         (targetLayer === "library" || publicEntry)) {
       violations.push(`${location}; use "city-library".`);
     }
-    if (layer === "library" && targetLayer === "library" && module !== targetModule && module && targetModule) {
+    if (layer === "library" && targetLayer === "library" && module !== "world-composition" &&
+        module !== targetModule && module && targetModule) {
       const edge = `${module} -> ${targetModule}`;
       if (!edges.has(edge)) edges.set(edge, location);
     }

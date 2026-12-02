@@ -1,6 +1,6 @@
 export { Agent } from "./library/agent/index.ts";
-export { World, run } from "./library/world/index.ts";
-export type { Tick } from "./library/world/index.ts";
+export { World, run } from "./library/world-composition/index.ts";
+export type { Tick } from "./library/world-composition/index.ts";
 export { Random } from "./library/random/index.ts";
 export type { RandomState } from "./library/random/index.ts";
 export { Graph } from "./library/graph/index.ts";
@@ -35,9 +35,11 @@ export type { WaitRequest, WaitStatus } from "./library/agenda/signal.ts";
 export type { Bounds, PlanarXY, PlanarPolygon, PlanarGeometry, PlanarJson, PlanarFeature, PlanarDataset, PlanarPolygonShape, MergeResult, SplitResult } from "./library/geometry/index.ts";
 export { measurements, storage } from "./library/measurement-and-history/index.ts";
 export type { Measurement, History, Sample } from "./library/measurement-and-history/index.ts";
-export { studies } from "./library/studies/index.ts";
-export type * from "./library/studies/types.ts";
+export { studies } from "./library/world-composition/studies/index.ts";
+export type * from "./library/world-composition/studies/types.ts";
 export { twoPhase } from "./library/execution/index.ts";
 export { continuous } from "./library/continuous/index.ts";
 export type { CrossingDirection, ThresholdCrossing } from "./library/continuous/index.ts";
-export type { WorldMember, ActivationSource, ActivationContext, ActivationOptions } from "./library/world/activation/index.ts";
+export type {
+  WorldMember, ActivationSource, ActivationContext, ActivationOptions, ActivationSelector, ActivationMembersByKind,
+} from "./library/world-composition/activation/types.ts";

@@ -1,4 +1,4 @@
-import type { World } from "../world/index.ts";
+import type { World } from "../world.ts";
 
 export type StudyScalar = number | boolean | string;
 export type StudyParameters = Readonly<Record<string, StudyScalar>>;

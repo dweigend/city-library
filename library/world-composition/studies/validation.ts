@@ -1,5 +1,5 @@
-import { cloneModelState, isPlainRecord, validateOptions } from "../agent/state.ts";
-import { frameworkRecord } from "../agent/lifecycle.ts";
+import { cloneModelState, isPlainRecord, validateOptions } from "../../agent/state.ts";
+import { frameworkRecord } from "../../agent/lifecycle.ts";
 
 /** Upper bounds for study planning, execution budgets and string lengths. */
 export const studyLimits = Object.freeze({

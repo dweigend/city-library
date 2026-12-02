@@ -28,7 +28,7 @@ async function checkRandomBundle(directory: string, entry: string, target: "bun"
   }
   const unrelatedInputs = Object.entries(emitted.inputs)
     .filter(([path, input]) =>
-      input.bytesInOutput > 0 && /\/city-library\/(?:dist\/)?library\/(?:world|graph|grid)\//.test(path),
+      input.bytesInOutput > 0 && /\/city-library\/(?:dist\/)?library\/(?:world-composition|graph|grid)\//.test(path),
     ).map(([path]) => path);
   if (unrelatedInputs.length > 0) {
     throw new Error(`Unexpected World, Graph or Grid code in Random bundle: ${unrelatedInputs.join(", ")}`);
@@ -61,7 +61,9 @@ try {
 
   const source = `
 import * as pkg from "city-library";
-import { Agent, World, run, type RandomState, type Summary, type Tick } from "city-library";
+import {
+  Agent, World, run, type ActivationMembersByKind, type ActivationSelector, type RandomState, type Summary, type Tick,
+} from "city-library";
 
 const expected = [
   "Agenda", "Agent", "EventTrace", "Graph", "Grid", "Random", "Resource", "ServiceQueue",
@@ -74,11 +76,13 @@ if (JSON.stringify(exports) !== JSON.stringify(expected)) {
 }
 const world = World.create();
 const resident = world.add(Agent.create({ visits: 0 }));
+const agents: ActivationSelector<"agents"> = { kind: "agents" };
+const selected: readonly ActivationMembersByKind["agents"][] = world.select(agents, () => true);
 run(world, () => { resident.visits++; }, 2);
 const tick: Tick = world.tick;
 const summary: Summary = pkg.stats.describe([resident.visits]);
 const state: RandomState = pkg.Random.create({ seed: 1 }).state;
-if (tick.value !== 2 || summary.mean !== 2 || state.algorithm !== "mulberry32") {
+if (selected[0] !== resident || tick.value !== 2 || summary.mean !== 2 || state.algorithm !== "mulberry32") {
   throw Error("Packed public workflow failed");
 }
 `;

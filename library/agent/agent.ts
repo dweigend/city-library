@@ -1,4 +1,4 @@
-import type { World } from "../world/world.ts";
+import type { World } from "../world-composition/world.ts";
 import { issueId, registerFramework, requireLivingAgent } from "./lifecycle.ts";
 import { cloneState, validateOptions } from "./state.ts";
 import type { OrientationFrame } from "./orientation.ts";

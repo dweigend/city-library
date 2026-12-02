@@ -1,6 +1,6 @@
 import type { Agent } from "../agent/agent.ts";
 import { frameworkRecord, observeWorld, requireAgent } from "../agent/lifecycle.ts";
-import type { World } from "../world/world.ts";
+import type { World } from "../world-composition/world.ts";
 
 /** Number of coordinate axes an Agent currently uses. */
 export function agentDimensions(agent: Agent): 2 | 3 {

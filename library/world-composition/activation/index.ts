@@ -36,8 +36,11 @@ function sourceMembers<T extends WorldMember>(
 ): T[] {
   if (Array.isArray(source)) return [...new Set(source)];
   const record = frameworkRecord(source);
-  if (record && memberKinds.includes(record.kind)) return [source as T];
-  if (!record && source !== null && (typeof source === "object" || typeof source === "function") &&
+  if (record) {
+    if (memberKinds.includes(record.kind)) return [source as T];
+    throw new TypeError("Expected a World member, iterable or kind selector.");
+  }
+  if (source !== null && (typeof source === "object" || typeof source === "function") &&
       Symbol.iterator in source)
     return [...new Set(source as Iterable<T>)];
   if (source === null || typeof source !== "object")
