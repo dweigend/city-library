@@ -64,7 +64,7 @@ try {
   const source = `
 import * as pkg from "city-library";
 import {
-  Agent, World, isRandom, run, type ActivationMembersByKind, type ActivationSelector,
+  Agent, Graph, World, geometry, isRandom, run, type ActivationMembersByKind, type ActivationSelector,
   type RandomOptions, type RandomState, type Summary, type Tick,
 } from "city-library";
 
@@ -95,6 +95,16 @@ const owner: World | undefined = resident.world;
 if (owner !== world) throw Error("Packed Agent lost its World owner");
 if (selected[0] !== resident || tick.value !== 2 || summary.mean !== 2 || state.algorithm !== "mulberry32") {
   throw Error("Packed public workflow failed");
+}
+const network = Graph.create<{ x: number; y: number }>();
+const depot = network.nodes.add({ x: 2, y: 0 });
+const school = network.nodes.add({ x: -2, y: 0 });
+const service = network.edges.add({ from: depot, to: school, directed: true });
+const discovery = network.traverse({ from: depot })[1];
+const spatialOptions = { space: { x: 5, y: 5, boundary: "wrap" } } as const;
+if (discovery?.edge !== service || network.reachable({ from: depot })[0] !== school ||
+    geometry.displacement(depot, school, spatialOptions).x !== 1 || geometry.bearing(depot, school, spatialOptions)?.heading !== 90) {
+  throw Error("Packed graph and geometry queries failed");
 }
 `;
   await writeFile(join(directory, "consumer.ts"), source);

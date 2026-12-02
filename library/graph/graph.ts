@@ -2,6 +2,7 @@ import { validateOptions } from "./validate-options.ts";
 import { collectionGuard } from "./collections.ts";
 import { bindEdge, type Edge } from "./edge.ts";
 import { isConnectingEdge, direction, opposite, type Direction } from "./queries.ts";
+import { reachable, traverse, type TraversalRecord } from "./algorithms/traversal.ts";
 import { components, type ComponentMode } from "./algorithms/connectivity.ts";
 import { distances, allDistances, distanceSummary, type DistanceOptions, type DistanceSummary, type SummaryOptions } from "./algorithms/distances.ts";
 import { analyze, type AnalysisOptions } from "./algorithms/analysis.ts";
@@ -41,6 +42,10 @@ export interface Graph<N extends object, E extends object, R> {
   hasEdge(from: N, to: N): boolean;
   /** Distinct adjacent nodes in edge insertion order; direction defaults to "out". */
   neighbors(node: N, options?: { direction?: Direction }): readonly N[];
+  /** Frozen discoveries in incident edge order. Defaults to breadth-first and outgoing edges. */
+  traverse(options: { from: N; order?: "breadth" | "depth"; direction?: Direction; depth?: number }): readonly TraversalRecord<N, E, R>[];
+  /** Frozen breadth-first node identities, excluding the source. */
+  reachable(options: { from: N; direction?: Direction; depth?: number }): readonly N[];
   /** Members follow node insertion order; groups sort lexicographically by member indices. Mode defaults to "weak". */
   components(options?: { mode?: ComponentMode }): readonly (readonly N[])[];
   /** True for at most one node or exactly one component. */
@@ -323,6 +328,12 @@ export function bindGraph<R>(
           if (neighbor !== undefined) result.add(neighbor);
         }
         return Object.freeze([...result]);
+      },
+      traverse(options) {
+        return guard.read(() => traverse(graph.hasNode, incidentEdges, options));
+      },
+      reachable(options) {
+        return guard.read(() => reachable(graph.hasNode, incidentEdges, options));
       },
       components(options = {}) {
         const mode = connectivityMode(options, true);

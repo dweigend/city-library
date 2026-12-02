@@ -826,7 +826,7 @@ copy defaults to all current nodes and all induced edges. Explicit nodes/edges a
 graph.traverse(options: {
   from: N; order?: "breadth" | "depth";
   direction?: "out" | "in" | "all"; depth?: number
-}): readonly { node: N; parent?: N; edge?: Edge<N, E>; depth: number }[]
+}): readonly { readonly node: N; readonly parent?: N; readonly edge?: Edge<N, E>; readonly depth: number }[]
 graph.reachable(options: {
   from: N; direction?: "out" | "in" | "all"; depth?: number
 }): readonly N[]
@@ -836,7 +836,9 @@ graph.reachable(options: {
 
 from is required and must be a current node. order defaults breadth, direction out, depth is an omitted unlimited limit or a nonnegative integer number of edges. traverse captures structure once and visits each reachable node exactly once, including the root at depth 0 without parent/edge. Neighbors and candidate parallel edges are considered in insertion order; depth-first pushes them in reverse so its first visit also respects that order. The parent edge is the first discovering edge. Loops never rediscover a node. The frozen result is deterministic and consumes no RNG.
 
-reachable is the breadth-first node sequence without the starting node. direction in yields ancestors on a directed graph and out yields descendants; cycles are allowed. depth 0 returns an empty list. Neither operation requires geometry, changes the graph or moves Agents. Invalid depth/direction or a nonmember start throws before traversal.
+reachable is the breadth-first node sequence without the starting node. direction in yields ancestors on a directed graph and out yields descendants; cycles are allowed. depth 0 returns an empty list. Neither operation requires geometry, changes the graph or moves Agents. Invalid depth, direction, order or a nonmember start throws `TypeError` before traversal. Each operation accepts a plain options record with its own listed data properties.
+
+See the [service network example](../../tests/public-contracts/11-graph-traversal.ts) for breadth-first and depth-first discoveries, parallel edges and depth limits.
 
 <a id="graph-components"></a>
 
@@ -1770,9 +1772,11 @@ geometry.map(point:{x:number;y:number},options:{from:Bounds;to:Bounds;mode?:"uni
 
 All functions validate finite inputs and a normalized immutable context, return detached data, allocate no Agent/World/Grid and perform no mutation, RNG draw, time increment or rendering. XY and XYZ must match the context; mismatches including explicit z:0 in XY throw TypeError. Wrong shapes/options throw TypeError; extents/size/arithmetic domain violations throw RangeError. Positions used for measurements may lie outside hard bounds; measurements do not silently move or clip them. wrap defaults true and applies configured per-axis wrap rules; false takes direct displacement on every axis.
 
-Per-axis shortest wrap uses the base spatial half-extent tie rule. Signed displacement is to−from; distance is its finite Euclidean norm. Normalize wraps configured axes and returns undefined outside any hard axis; endpoints defaults closed, while half-open excludes each upper hard endpoint to preserve older cell-coordinate normalization. No boundary failure changes input.
+Displacement, distance and bearing accept plain positions or canonical Agent and Field positions. Per-axis shortest wrap chooses the negative displacement at a half-extent tie. Signed displacement is to−from; distance is its finite Euclidean norm. Normalize wraps configured axes and returns undefined outside any hard axis; endpoints defaults closed, while half-open excludes each upper hard endpoint to preserve older cell-coordinate normalization. No boundary failure changes input.
 
 bearing returns undefined for XYZ/XY coincidence. Otherwise XY heading is atan2(dx,dy) normalized to [0,360); when dx=dy=0 in XYZ the heading field is absent and pitch is ±90. XYZ pitch is atan2(dz,hypot(dx,dy)) in [−90,90], XY omits pitch. To reproduce older strict heading reporters, throw RangeError when heading is absent; to reproduce their nonnegative pitch convention use ((pitch%360)+360)%360 after rejecting coincidence. This is ordinary numeric normalization, not another reporter vocabulary.
+
+See the [survey probe example](../../tests/public-contracts/12-spatial-displacement-and-bearing.ts) for wrapped offsets and planar and vertical bearings.
 
 The towards rotate overload retains supplied roll by default (roll preserve), permits explicit zero, preserves heading on vertical targets and all orientation on coincidence. It uses bearing/shortest displacement, returning normalized angles; Agent.rotate({towards}) deliberately resets roll as specified in its mutating contract.
 

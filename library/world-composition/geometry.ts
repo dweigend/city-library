@@ -1,4 +1,5 @@
-import { direction } from "../geometry/direction.ts";
+import { bindBearing, direction } from "../geometry/direction.ts";
+import { bindDisplacement } from "../geometry/displacement.ts";
 import { bindDistance } from "../geometry/distance.ts";
 import { bindMap } from "../geometry/mapping.ts";
 import { bindNormalize } from "../geometry/normalization.ts";
@@ -18,11 +19,15 @@ export type {
   PlanarXY, PlanarPolygon, PlanarGeometry, PlanarJson, PlanarFeature, PlanarDataset,
 } from "../polygon-layout/planar/types.ts";
 
+const displacement = bindDisplacement(spatial);
+
 /** Headless geometry and spatial calculations. */
 export const geometry = Object.freeze({
   direction,
   normalize: bindNormalize(spatial.tryNormalizePosition),
-  distance: bindDistance(spatial),
+  displacement,
+  distance: bindDistance(displacement),
+  bearing: bindBearing(displacement),
   map: bindMap(spatial.position),
   contains: bindContains(spatial.position),
   bounds,

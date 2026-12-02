@@ -3,7 +3,9 @@ import type { Edge } from "./edge.ts";
 
 export type Direction = "out" | "in" | "all";
 export function direction(options: { direction?: Direction } = {}): Direction {
-  const supplied = validateOptions(options, ["direction"]).direction;
+  return readDirection(validateOptions(options, ["direction"]).direction);
+}
+export function readDirection(supplied: unknown): Direction {
   const value = supplied === undefined ? "out" : supplied;
   if (value !== "out" && value !== "in" && value !== "all") throw new TypeError("Invalid graph direction.");
   return value;

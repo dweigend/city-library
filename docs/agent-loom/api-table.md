@@ -1496,13 +1496,13 @@ Create independent graph structure and copied edge data while retaining original
 
 ### graph.traverse
 
-Status: target
+Status: delivered
 
 ```ts
 graph.traverse(options: {
   from: N; order?: "breadth" | "depth";
   direction?: "out" | "in" | "all"; depth?: number
-}): readonly { node: N; parent?: N; edge?: Edge<N, E>; depth: number }[]
+}): readonly { readonly node: N; readonly parent?: N; readonly edge?: Edge<N, E>; readonly depth: number }[]
 ```
 
 Traverse each reachable node once in deterministic breadth/depth order, including the starting node at depth 0. Return frozen discovery records with optional parent and edge; no RNG effect.
@@ -1514,7 +1514,7 @@ Traverse each reachable node once in deterministic breadth/depth order, includin
 
 ### graph.reachable
 
-Status: target
+Status: delivered
 
 ```ts
 graph.reachable(options: {
@@ -1522,7 +1522,7 @@ graph.reachable(options: {
 }): readonly N[]
 ```
 
-Return reachable node identities excluding the source, under explicit direction and optional depth bounds.
+Return frozen reachable node identities in breadth-first order, excluding the source. Direction and depth are optional.
 
 [Details](api-reference.md#graph-traverse)
 
@@ -3192,7 +3192,7 @@ Return detached coordinates normalized to the supplied spatial boundaries, or un
 
 ### geometry.displacement
 
-Status: target
+Status: delivered
 
 ```ts
 geometry.displacement(from:Position,to:Position,options:{space:Space;wrap?:boolean}):Position
@@ -3222,7 +3222,7 @@ Return Euclidean distance using the selected spatial displacement and optional w
 
 ### geometry.bearing
 
-Status: target
+Status: delivered
 
 ```ts
 geometry.bearing(from:Position,to:Position,options:{space:Space;wrap?:boolean}):

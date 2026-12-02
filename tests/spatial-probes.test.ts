@@ -78,6 +78,8 @@ test("canonical field probes are current and do not allocate, move or draw", () 
     const point = geometry.normalize({ x: person.x + direction.x, y: person.y + direction.y }, { space: world.space! });
     expect(grid.fieldAt(point!)).toBe(field);
     expect(geometry.distance(person, field, { space: grid.space })).toBe(1);
+    expect(geometry.displacement(person, field, { space: grid.space })).toEqual({ x: 1, y: 0 });
+    expect(geometry.bearing(person, field, { space: grid.space })).toEqual({ heading: 90 });
   }
   expect(world.agents).toEqual([person]); expect(world.tick.value).toBe(0);
   expect(random.state).toEqual(before); expect(person.x).toBe(2); expect(field.value).toBe(7);
@@ -108,4 +110,69 @@ test("finite hypot handles large values while actual arithmetic overflow rejects
   expect(() => geometry.distance({ x: 0, y: 0 }, { x: 1.7e308, y: 1.7e308 }, { space })).toThrow(RangeError);
   expect(() => geometry.distance({ x: -Number.MAX_VALUE, y: 0 }, { x: Number.MAX_VALUE, y: 0 }, { space: { ...space, boundary: "wrap" } })).toThrow(RangeError);
   expect(() => geometry.normalize({ x: Infinity, y: 0 }, { space })).toThrow(RangeError);
+});
+
+test("displacement and bearing match signed shortest offsets on mixed boundaries", () => {
+  const space = { x: 10, y: 12, z: 8, boundary: { x: "wrap", z: "wrap" } } as const;
+  const from = { x: 0, y: 0, z: 0 };
+  const to = { x: 5, y: 0, z: 4 };
+  const displacement = geometry.displacement(from, to, { space });
+  expect(displacement).toEqual({ x: -5, y: 0, z: -4 });
+  expect(geometry.displacement(to, from, { space })).toEqual(displacement);
+  expect(geometry.displacement(from, to, { space, wrap: false })).toEqual(to);
+  expect(geometry.displacement(from, { x: 0, y: 20, z: 0 }, { space })).toEqual({ x: 0, y: 20, z: 0 });
+  expect(geometry.distance(from, to, { space })).toBe(Math.hypot(-5, 0, -4));
+  const bearing = geometry.bearing(from, to, { space })!;
+  expect(bearing.heading).toBe(270);
+  close(bearing.pitch!, Math.atan2(-4, 5) * 180 / Math.PI);
+  const forward = geometry.direction({ heading: bearing.heading!, pitch: bearing.pitch! });
+  const length = Math.hypot(-5, 0, -4);
+  close(forward.x, -5 / length);
+  close(forward.y, 0);
+  close(forward.z!, -4 / length);
+  expect(geometry.bearing(from, { ...from, z: 1 }, { space })).toEqual({ pitch: 90 });
+  expect(geometry.bearing(from, { ...from, z: -1 }, { space })).toEqual({ pitch: -90 });
+  expect(geometry.bearing(from, { ...from, z: 8 }, { space })).toBeUndefined();
+  expect(Object.isFrozen(bearing)).toBe(true);
+  expect(Object.isFrozen(displacement)).toBe(true);
+  expect(geometry.displacement(from, { x: -0, y: -0, z: -0 }, { space, wrap: false })).toEqual(from);
+});
+
+test("spatial measurements reject unexpected options and accessors without reading them", () => {
+  const space = { x: 10, y: 10 };
+  const point = { x: 0, y: 0 };
+  let invoked = false;
+  const accessor = { get wrap() { invoked = true; return true; }, space };
+  const coordinateAccessor = { get x() { invoked = true; return 1; }, y: 0 };
+  for (const measure of [geometry.displacement, geometry.bearing]) {
+    for (const options of [null, [], accessor, { space, extra: true }, { space, wrap: 1 }, { space, [Symbol()]: 0 }]) {
+      expect(() => measure(point, point, options as never)).toThrow(TypeError);
+    }
+    expect(() => measure(point, coordinateAccessor, { space })).toThrow(TypeError);
+    expect(() => measure(point, { ...point, z: 0 }, { space })).toThrow(TypeError);
+    expect(() => measure(point, point, { space: { ...space, dimensions: 3 } })).toThrow(TypeError);
+    expect(() => measure(point, point, { space: { ...space, x: -1 } })).toThrow(RangeError);
+  }
+  expect(invoked).toBe(false);
+});
+
+test("bearing preserves pitch when the horizontal length overflows", () => {
+  const space = { x: 10, y: 10, z: 10 };
+  const from = { x: 0, y: 0, z: 0 };
+  const extreme = { x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: Number.MAX_VALUE };
+  expect(geometry.displacement(from, extreme, { space })).toEqual(extreme);
+  const bearing = geometry.bearing(from, extreme, { space })!;
+  expect(bearing.heading).toBe(45);
+  close(bearing.pitch!, Math.atan2(1, Math.SQRT2) * 180 / Math.PI);
+  const wrapped = { space: { x: 10, y: 10, boundary: "wrap" } } as const;
+  const near = { x: 1, y: 0 };
+  const far = { x: 2 ** 55, y: 0 };
+  expect(geometry.displacement(near, far, wrapped)).toEqual({ x: -3, y: 0 });
+  expect(geometry.bearing(near, far, wrapped)).toEqual({ heading: 270 });
+
+  const tiny = { x: Number.MIN_VALUE, y: Number.MIN_VALUE, z: Number.MIN_VALUE };
+  close(geometry.bearing(from, tiny, { space })!.pitch!, bearing.pitch!);
+  for (const measure of [geometry.displacement, geometry.bearing]) {
+    expect(() => measure({ ...from, x: -Number.MAX_VALUE }, extreme, { space: { ...space, boundary: "wrap" } })).toThrow(RangeError);
+  }
 });
