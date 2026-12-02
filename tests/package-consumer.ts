@@ -64,13 +64,13 @@ try {
   const source = `
 import * as pkg from "city-library";
 import {
-  Agent, Graph, World, geometry, isRandom, run, type ActivationMembersByKind, type ActivationSelector,
-  type RandomOptions, type RandomState, type Summary, type Tick,
+  Agent, Graph, World, geometry, run, type ActivationMembersByKind, type ActivationSelector,
+  type RandomState, type Summary, type Tick,
 } from "city-library";
 
 const expected = [
   "Agenda", "Agent", "EventTrace", "Graph", "Grid", "Random", "Resource", "ServiceQueue",
-  "Signal", "Store", "TimeWeighted", "World", "continuous", "geometry", "isRandom", "measurements",
+  "Signal", "Store", "TimeWeighted", "World", "continuous", "geometry", "measurements",
   "run", "stats", "storage", "studies", "topology", "twoPhase",
 ];
 const exports = Object.keys(pkg).sort();
@@ -84,13 +84,20 @@ const selected: readonly ActivationMembersByKind["agents"][] = world.select(agen
 run(world, () => { resident.visits++; }, 2);
 const tick: Tick = world.tick;
 const summary: Summary = pkg.stats.describe([resident.visits]);
-const options: RandomOptions = { seed: 1 };
-const random = pkg.Random.create(options);
+const random = pkg.Random.create({ seed: 1 });
 const copy = random.copy();
 const state: RandomState = copy.state;
-if (!isRandom(copy) || isRandom({ ...copy }) || copy.number() !== random.number()) {
+if (World.create({ random: copy }).random !== copy || copy.number() !== random.number()) {
   throw Error("Packed Random copy lost its canonical identity or continuation");
 }
+let rejectedRandomLookalike = false;
+try {
+  World.create({ random: { ...copy } as never });
+} catch (error) {
+  if (!(error instanceof TypeError)) throw error;
+  rejectedRandomLookalike = true;
+}
+if (!rejectedRandomLookalike) throw Error("Packed World accepted a noncanonical Random");
 const owner: World | undefined = resident.world;
 if (owner !== world) throw Error("Packed Agent lost its World owner");
 if (selected[0] !== resident || tick.value !== 2 || summary.mean !== 2 || state.algorithm !== "mulberry32") {

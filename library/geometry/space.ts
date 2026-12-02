@@ -77,7 +77,7 @@ export function normalizeSpace(
     } else {
       const record = validateOptions(rules, axes.slice(0, dimensions));
       for (const axis of axes.slice(0, dimensions)) {
-        const rule = record[axis] ?? "hard";
+        const rule = record[axis] === undefined ? "hard" : record[axis];
         if (rule !== "hard" && rule !== "wrap")
           throw new TypeError("Invalid boundary.");
         result.boundary[axis] = rule;

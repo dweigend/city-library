@@ -152,6 +152,10 @@ test("spatial measurements reject unexpected options and accessors without readi
     expect(() => measure(point, { ...point, z: 0 }, { space })).toThrow(TypeError);
     expect(() => measure(point, point, { space: { ...space, dimensions: 3 } })).toThrow(TypeError);
     expect(() => measure(point, point, { space: { ...space, x: -1 } })).toThrow(RangeError);
+    for (const boundary of [{ x: null }, { y: null }]) {
+      expect(() => measure(point, point, { space: { ...space, boundary } } as never))
+        .toThrow(new TypeError("Invalid boundary."));
+    }
   }
   expect(invoked).toBe(false);
 });

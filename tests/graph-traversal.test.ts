@@ -65,3 +65,58 @@ test("mixed direction traversal preserves incident edge order and frozen discove
   expect(graph.traverse({ from: origin, direction: "all" })[1]?.edge).not.toBe(first);
   expect(records[1]?.edge).toBe(first);
 });
+
+test("finite-depth DFS reaches nodes beyond a first discovery at the limit", () => {
+  const graph = Graph.create();
+  const r = graph.nodes.add({ name: "r" });
+  const a = graph.nodes.add({ name: "a" });
+  const b = graph.nodes.add({ name: "b" });
+  const c = graph.nodes.add({ name: "c" });
+  graph.edges.add({ from: r, to: a, directed: true });
+  graph.edges.add({ from: r, to: b, directed: true });
+  const detour = graph.edges.add({ from: a, to: b, directed: true });
+  const onward = graph.edges.add({ from: b, to: c, directed: true });
+
+  const records = graph.traverse({ from: r, order: "depth", depth: 2 });
+  const nodes = records.map(record => record.node);
+  expect(nodes).toEqual([r, a, b, c]);
+  expect(new Set(nodes)).toEqual(new Set(graph.traverse({ from: r, depth: 2 }).map(record => record.node)));
+  expect(records[2]).toMatchObject({ node: b, parent: a, depth: 2 });
+  expect(records[2]?.edge).toBe(detour);
+  expect(records[3]).toMatchObject({ node: c, parent: b, depth: 2 });
+  expect(records[3]?.edge).toBe(onward);
+});
+
+test("finite-depth DFS propagates shorter depths through multiple visited nodes", () => {
+  const graph = Graph.create();
+  const r = graph.nodes.add({ name: "r" });
+  const a = graph.nodes.add({ name: "a" });
+  const b = graph.nodes.add({ name: "b" });
+  const c = graph.nodes.add({ name: "c" });
+  const d = graph.nodes.add({ name: "d" });
+  graph.edges.add({ from: r, to: a, directed: true });
+  graph.edges.add({ from: r, to: b, directed: true });
+  graph.edges.add({ from: a, to: b, directed: true });
+  graph.edges.add({ from: b, to: c, directed: true });
+  graph.edges.add({ from: c, to: d, directed: true });
+
+  const records = graph.traverse({ from: r, order: "depth", depth: 3 });
+  expect(records.map(record => record.node)).toEqual([r, a, b, c, d]);
+});
+
+test("finite-depth DFS skips cycles and loops and discovers through the first parallel edge", () => {
+  const graph = Graph.create({ parallel: true, selfLoops: true });
+  const r = graph.nodes.add({ name: "r" });
+  const a = graph.nodes.add({ name: "a" });
+  const b = graph.nodes.add({ name: "b" });
+  graph.edges.add({ from: r, to: r, directed: true });
+  const first = graph.edges.add({ from: r, to: a, directed: true });
+  graph.edges.add({ from: r, to: a, directed: true });
+  graph.edges.add({ from: a, to: r, directed: true });
+  graph.edges.add({ from: a, to: b, directed: true });
+  graph.edges.add({ from: b, to: a, directed: true });
+
+  const records = graph.traverse({ from: r, order: "depth", depth: 10 });
+  expect(records.map(record => record.node)).toEqual([r, a, b]);
+  expect(records[1]?.edge).toBe(first);
+});

@@ -1,4 +1,4 @@
-// Duplicated helpers: world-composition/state.ts. See tests/duplicated-helpers.test.ts.
+// Duplicated helpers: world-composition/state.ts, geometry/space.ts. See tests/duplicated-helpers.test.ts.
 /** Own string-keyed data descriptors; symbol keys and accessors reject. */
 function dataEntries(value: object): [string, PropertyDescriptor][] {
   return Reflect.ownKeys(value).map((key) => {

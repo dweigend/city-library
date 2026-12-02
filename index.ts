@@ -1,8 +1,8 @@
 export { Agent } from "./library/world-composition/agent.ts";
 export { World, run } from "./library/world-composition/index.ts";
 export type { Tick } from "./library/world-composition/index.ts";
-export { Random, isRandom } from "./library/world-composition/random.ts";
-export type { RandomOptions, RandomState } from "./library/world-composition/random.ts";
+export { Random } from "./library/world-composition/random.ts";
+export type { RandomState } from "./library/world-composition/random.ts";
 export { Graph } from "./library/world-composition/graph.ts";
 export type { Edge, GeneratorOptions } from "./library/world-composition/graph.ts";
 

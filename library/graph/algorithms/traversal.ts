@@ -36,23 +36,36 @@ function walk<N extends object, E extends object, R>(
   const records: TraversalRecord<N, E, R>[] = [];
   const seen = new Set<N>();
   const breadth = order === "breadth";
+  const bestDepth = !breadth && limit < Infinity ? new Map<N, number>() : undefined;
   if (breadth) seen.add(from);
   let cursor = 0;
 
   while (cursor < pending.length) {
     const record = breadth ? pending[cursor++]! : pending.pop()!;
     // DFS discovers on pop, so the first branch can discover a queued sibling.
-    if (!breadth && seen.has(record.node)) continue;
-    seen.add(record.node);
-    records.push(record);
+    if (bestDepth) {
+      const previousDepth = bestDepth.get(record.node);
+      if (previousDepth !== undefined && record.depth >= previousDepth) continue;
+      bestDepth.set(record.node, record.depth);
+      if (previousDepth === undefined) records.push(record);
+    } else {
+      if (!breadth && seen.has(record.node)) continue;
+      seen.add(record.node);
+      records.push(record);
+    }
     if (record.depth >= limit) continue;
 
     const incident = incidentEdges(record.node);
     const edges = breadth ? incident : [...incident].reverse();
+    const nextDepth = record.depth + 1;
     for (const edge of edges) {
       const node = opposite(edge, record.node, direction);
       if (node === undefined || seen.has(node)) continue;
-      pending.push({ node, parent: record.node, edge, depth: record.depth + 1 });
+      if (bestDepth) {
+        const known = bestDepth.get(node);
+        if (known !== undefined && nextDepth >= known) continue;
+      }
+      pending.push({ node, parent: record.node, edge, depth: nextDepth });
       if (breadth) seen.add(node);
     }
   }

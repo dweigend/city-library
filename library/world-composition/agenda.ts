@@ -22,9 +22,9 @@ export type { QueueHandle, QueuePolicy } from "../agenda/service-queue.ts";
 export type { WaitRequest, WaitStatus } from "../agenda/signal.ts";
 export type { StoreAddition, StoreRequest, StoreAdditionStatus, StoreRequestStatus } from "../agenda/store.ts";
 
-export const Agenda = bindAgenda(issueId, agenda => registerFramework(agenda, "agenda"), cloneSupported);
-export const EventTrace = bindEventTrace(cloneSupported);
-export const Resource = bindResource(issueId, retainParticipant);
-export const ServiceQueue = bindServiceQueue(issueId, retainParticipant);
-export const Signal = bindSignal(issueId);
-export const Store = bindStore(issueId, retainParticipant);
+export const Agenda = /*#__PURE__*/ bindAgenda(issueId, agenda => registerFramework(agenda, "agenda"), cloneSupported);
+export const EventTrace = /*#__PURE__*/ bindEventTrace(cloneSupported);
+export const Resource = /*#__PURE__*/ bindResource(issueId, retainParticipant);
+export const ServiceQueue = /*#__PURE__*/ bindServiceQueue(issueId, retainParticipant);
+export const Signal = /*#__PURE__*/ bindSignal(issueId);
+export const Store = /*#__PURE__*/ bindStore(issueId, retainParticipant);

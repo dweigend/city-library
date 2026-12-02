@@ -114,9 +114,24 @@ for (const [path, { isPlainRecord, validateOptions }] of Object.entries(copies))
   });
 }
 
-const finiteCopies = { geometry: geometryFinite, grid: grid.finite, "polygon-layout": polygonLayout.finite };
-for (const [module, finite] of Object.entries(finiteCopies)) {
-  test(`${module} finite validates coordinates without coercion`, () => {
+const finiteCopies = {
+  "library/geometry/space.ts": geometryFinite,
+  "library/grid/validate-options.ts": grid.finite,
+  "library/polygon-layout/validate-options.ts": polygonLayout.finite,
+};
+
+test("all exported finite helpers are registered", async () => {
+  const root = join(import.meta.dir, "..");
+  const paths = [...new Bun.Glob("library/**/*.ts").scanSync(root)];
+  const declarations = await Promise.all(paths.map(async path => {
+    const source = await Bun.file(join(root, path)).text();
+    return [...source.matchAll(/\bexport\s+function\s+finite\s*\(/g)].map(() => path);
+  }));
+  expect(declarations.flat().sort()).toEqual(Object.keys(finiteCopies).sort());
+});
+
+for (const [path, finite] of Object.entries(finiteCopies)) {
+  test(`${path} finite validates coordinates without coercion`, () => {
     for (const value of [-0, Number.MIN_VALUE, -Number.MAX_VALUE, Number.MAX_VALUE])
       expect(Object.is(finite(value), value)).toBe(true);
     for (const value of [undefined, "1", new Number(1)])
