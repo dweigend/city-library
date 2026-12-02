@@ -19,3 +19,9 @@ export interface PlanarDataset {
   readonly features: readonly PlanarFeature[];
   readonly coordinateSystem: { readonly crs: string; readonly units: string };
 }
+
+/** Reads XY coordinates through the caller's position validation. */
+export type ReadPosition = (
+  value: { readonly x: number; readonly y: number; readonly z?: number },
+  dimensions: 2,
+) => { readonly x: number; readonly y: number };

@@ -78,13 +78,13 @@ For every implementation slice, verify public headless access, dependency direct
 
 The [repository structure convention](NAMING_CONVENTIONS.md#repository-structure) places headless source under `library/`. Development tools under `library/development/` are outside the runtime domain dependency graph.
 
-**Target structure (accepted 2026-11-11, not yet migrated).** The [accepted repository structure](evolution/structure.md) moves the headless core to `library-core/`, adds `library-city/<subsystem>/` and later `library-generative-design/`, and renames `ui/` to `ui-web/`; `ui-3d/` follows later. Development tools move with the core to `library-core/development/`. No files have moved yet. Current paths, including those below, stay valid until the [migration order](evolution/structure.md#migration-order) reaches the corresponding step; the target layout establishes no delivered functionality or exports.
+**Target structure (accepted 2026-11-11).** The [accepted repository structure](evolution/structure.md) moves the headless core to `library-core/`, adds `library-city/<subsystem>/` and later `library-generative-design/`, and renames `ui/` to `ui-web/`; `ui-3d/` follows later. Development tools move with the core to `library-core/development/`. The core still lives under `library/`. See the [migration order](evolution/structure.md#migration-order) for the remaining folder moves.
 
 Organize source by domain. The [API specification](agent-loom/README.md) defines public operations; the layout below defines their boundaries. A directory does not imply a working public export.
 
 The regular Grid diffusion calculation is implemented in `library/grid/algorithms/diffusion.ts`; Grid retains input validation and state commit.
 
-The tree below defines intended target domain boundaries and planned responsibilities, not the current filesystem inventory. It shows the target folder names; until migration the core lives under `library/`, World and studies under `library/world/` and `library/studies/`, and measurements and bounded history under `library/measurement-and-history/`. Core folder names match their public export; only folders without an API name of their own (`polygon-layout`, `measurement-and-history`, `world-composition`) use descriptive names. Create a directory only with its first working slice; do not retain empty directories or `.gitkeep` scaffolding. Planned filenames are not a complete list of existing modules. Add each domain's `index.ts` with its first working public capability. The root `index.ts` exports Agent, World, run, Random, Graph, Grid, topology, stats and geometry, plus the bounded expansion values measurements, storage, studies, twoPhase, continuous, Agenda, ServiceQueue, Resource, Store, Signal, EventTrace and TimeWeighted. The [expansion inventory](execution-studies/STATUS.md) records delivered subsets, decisions and separate acceptance evidence. Public types include Tick, RandomState, Edge, GeneratorOptions, Field, Layout, BoundarySegment, LayoutGrid, LayoutField, Space, Position, Vector, Orientation, Histogram, Summary, Bounds and the planar geometry/data types listed in that entry. Current Graph methods include membership, connectivity, distances, analysis, generation and copy; stats exposes histogram, gini and describe. These exports cover part of the graph, geometry, statistics and core contracts. Consult the public entry and executable examples for exact supported options; planned directories establish no additional exports.
+The tree below defines intended target domain boundaries and planned responsibilities, not the current filesystem inventory. World and studies live in `library/world-composition/`, measurements and bounded history in `library/measurement-and-history/`, and planar geometry and layout topology in `library/polygon-layout/`. Core folder names match their public export; only folders without an API name of their own (`polygon-layout`, `measurement-and-history`, `world-composition`) use descriptive names. Create a directory only with its first working slice; do not retain empty directories or `.gitkeep` scaffolding. Planned filenames are not a complete list of existing modules. Add each domain's `index.ts` with its first working public capability. The root `index.ts` exports Agent, World, run, Random, Graph, Grid, topology, stats and geometry, plus the bounded expansion values measurements, storage, studies, twoPhase, continuous, Agenda, ServiceQueue, Resource, Store, Signal, EventTrace and TimeWeighted. The [expansion inventory](execution-studies/STATUS.md) records delivered subsets, decisions and separate acceptance evidence. Public types include Tick, RandomState, Edge, GeneratorOptions, Field, Layout, BoundarySegment, LayoutGrid, LayoutField, Space, Position, Vector, Orientation, Histogram, Summary, Bounds and the planar geometry/data types listed in that entry. Current Graph methods include membership, connectivity, distances, analysis, generation and copy; stats exposes histogram, gini and describe. These exports cover part of the graph, geometry, statistics and core contracts. Consult the public entry and executable examples for exact supported options; planned directories establish no additional exports.
 
 ```text
 library-core/                   # Autonomous: no core module imports another
@@ -104,8 +104,8 @@ library-core/                   # Autonomous: no core module imports another
 │   └── algorithms/
 │       └── diffusion.ts
 ├── polygon-layout/             # Planar polygons and layout topology
-│   ├── polygon.ts              # Today geometry/planar
-│   └── hexagonal.ts            # Today grid/topology layouts
+│   ├── planar/
+│   └── topology/
 ├── graph/
 │   ├── graph.ts
 │   ├── nodes.ts
@@ -146,7 +146,7 @@ library-core/                   # Autonomous: no core module imports another
 ├── execution/
 ├── input/
 ├── stats/
-├── measurement-and-history/    # Today measurement/ + storage/
+├── measurement-and-history/
 │   ├── snapshot.ts
 │   ├── validation.ts
 │   ├── history.ts
@@ -155,12 +155,15 @@ library-core/                   # Autonomous: no core module imports another
 │   └── formats/
 ├── limits/
 ├── world-composition/          # The only aggregating folder
-│   ├── lifecycle.ts            # Identity, lifecycle and supported state copying
+│   ├── lifecycle.ts            # Identity and lifecycle
+│   ├── state.ts                # Supported state copying
 │   ├── world.ts
 │   ├── membership.ts
 │   ├── tick.ts
 │   ├── run.ts
 │   ├── activation/             # Activation, reporting, selection and compatibility
+│   ├── grid.ts                 # Public regular and layout-backed Grid creation
+│   ├── layout-grid.ts          # Canonical Fields over polygon layouts
 │   ├── occupancy.ts            # Grid occupancy over canonical agents
 │   └── studies/
 │       ├── design.ts
@@ -180,7 +183,7 @@ ui-3d/                          # Later; Three.js presentation
 models/<slug>/                  # Flat; model.ts and ui.ts
 index.ts                        # Existing public root entry
 tests/                          # Flat domain contract and integration tests
-tests/import-boundaries.test.ts # Enforces current boundaries and the library dependency ratchet
+tests/import-boundaries.test.ts # Checks module boundaries and file-level runtime cycles
 tests/duplicated-helpers.test.ts # Enforces conformance across registered local helper copies
 tests/public-contracts/         # Executable public API contracts
 tests/ui/                       # Public UI consumer fixtures

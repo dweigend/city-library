@@ -1,5 +1,5 @@
 import type { Agent } from "../agent.ts";
-import type { Field } from "../../grid/field.ts";
+import type { Field } from "../grid.ts";
 import type { Edge } from "../graph.ts";
 import type { World } from "../world.ts";
 export type WorldMember = Agent | Field<object, object> | Edge;

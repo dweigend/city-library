@@ -6626,7 +6626,7 @@ The root exports `measurements`, `twoPhase` and `continuous` add pure measuremen
 
 ## topology
 
-Target: `library-core/polygon-layout` (today `library/grid/topology/`).
+Target: `library-core/polygon-layout` (current implementation: `library/polygon-layout/topology/`).
 
 Finite planar layouts: square, hexagonal, authored and quadrilateral cells with explicit neighbor and boundary queries. Layout-backed grids are listed under [Grid](#area-grid); planar measurements and edits under [geometry](#area-geometry).
 

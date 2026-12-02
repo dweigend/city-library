@@ -1,4 +1,3 @@
-import type { Bounds } from "../mapping.ts";
 import type { PlanarDataset, PlanarFeature } from "./types.ts";
 import type { Point } from "./predicates.ts";
 import { array, field, polygon, record, xy } from "./validation.ts";
@@ -7,7 +6,7 @@ import { array, field, polygon, record, xy } from "./validation.ts";
  * Pure geometry observation. Metadata and codec/containment budgets are outside this query.
  * Returns undefined when no feature has a position, including null geometries.
  */
-export function bounds(input: PlanarDataset | readonly PlanarFeature[]): Bounds | undefined {
+export function bounds(input: PlanarDataset | readonly PlanarFeature[]): readonly [number, number, number, number] | undefined {
   const features = array(Array.isArray(input) ? input : field(record(input), "features"));
   let minX = Infinity;
   let maxX = -Infinity;

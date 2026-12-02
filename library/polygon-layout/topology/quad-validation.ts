@@ -1,5 +1,5 @@
-import { orient, point } from "../../geometry/planar/predicates.ts";
-import type { PlanarPolygon, PlanarXY } from "../../geometry/planar/types.ts";
+import { orient, point } from "../planar/predicates.ts";
+import type { PlanarPolygon, PlanarXY } from "../planar/types.ts";
 import { coordinateLimit } from "./layout.ts";
 
 const minimumRelativeTurn = 1e-12;

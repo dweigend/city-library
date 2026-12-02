@@ -1,9 +1,9 @@
 import { validateOptions } from "../validate-options.ts";
-import type { PlanarXY } from "../../geometry/planar/types.ts";
-import { createLayout, requireLayout, type Layout } from "./layout.ts";
+import type { PlanarXY } from "../planar/types.ts";
+import { requireLayout, type CreateLayout, type Layout } from "./layout.ts";
 import { canonicalQuad, coordinateKey, quadPolygons, startAtLowestCorner } from "./quad-validation.ts";
 
-interface RelaxOptions {
+export interface RelaxOptions {
   layout: Layout;
   method: "square-target";
   iterationCount: number;
@@ -19,31 +19,34 @@ interface Incidence {
 const maximumIterationCount = 256;
 const maximumHalvings = 16;
 
-/** Synchronous square-target forces over a fresh, immutable layout revision. */
-export function relax(options: RelaxOptions): Layout {
-  if (arguments.length !== 1) throw new TypeError("Relaxation requires one options record.");
-  const values = validateOptions(options, ["layout", "method", "iterationCount"]);
-  if (Object.values(values).some(value => value === undefined)) throw new TypeError("Undefined relaxation options are unsupported.");
-  const layout = requireLayout(values.layout);
-  if (values.method !== "square-target") throw new TypeError("This relaxation method is square-target only.");
-  if (typeof values.iterationCount !== "number") throw new TypeError("Relaxation iterationCount must be a number.");
-  const iterationCount = values.iterationCount;
-  if (!Number.isSafeInteger(iterationCount) || iterationCount < 0 || iterationCount > maximumIterationCount)
-    throw new RangeError("Relaxation iterationCount must be an integer in 0..256.");
+export function bindRelax(createLayout: CreateLayout) {
+  /** Synchronous square-target forces over a fresh, immutable layout revision. */
+  function relax(options: RelaxOptions): Layout {
+    if (arguments.length !== 1) throw new TypeError("Relaxation requires one options record.");
+    const values = validateOptions(options, ["layout", "method", "iterationCount"]);
+    if (Object.values(values).some(value => value === undefined)) throw new TypeError("Undefined relaxation options are unsupported.");
+    const layout = requireLayout(values.layout);
+    if (values.method !== "square-target") throw new TypeError("This relaxation method is square-target only.");
+    if (typeof values.iterationCount !== "number") throw new TypeError("Relaxation iterationCount must be a number.");
+    const iterationCount = values.iterationCount;
+    if (!Number.isSafeInteger(iterationCount) || iterationCount < 0 || iterationCount > maximumIterationCount)
+      throw new RangeError("Relaxation iterationCount must be an integer in 0..256.");
 
-  const incidence = readIncidence(layout);
-  let vertices = incidence.vertices;
-  // Even zero/stationary runs validate complete geometry and allocate fresh snapshots.
-  let revised = createLayout(quadPolygons(vertices, incidence.faces), true);
-  for (let iteration = 0; iteration < iterationCount; iteration++) {
-    const forces = squareForces(vertices, incidence.faces);
-    const nonzero = forces.some(([x, y], vertex) => !incidence.boundary.has(vertex) && (x !== 0 || y !== 0));
-    if (!nonzero) break;
-    const accepted = guardedStep(vertices, forces, incidence);
-    vertices = accepted.vertices;
-    revised = accepted.layout;
+    const incidence = readIncidence(layout);
+    let vertices = incidence.vertices;
+    // Even zero/stationary runs validate complete geometry and allocate fresh snapshots.
+    let revised = createLayout(quadPolygons(vertices, incidence.faces), true);
+    for (let iteration = 0; iteration < iterationCount; iteration++) {
+      const forces = squareForces(vertices, incidence.faces);
+      const nonzero = forces.some(([x, y], vertex) => !incidence.boundary.has(vertex) && (x !== 0 || y !== 0));
+      if (!nonzero) break;
+      const accepted = guardedStep(vertices, forces, incidence, createLayout);
+      vertices = accepted.vertices;
+      revised = accepted.layout;
+    }
+    return revised;
   }
-  return revised;
+  return relax;
 }
 
 function readIncidence(layout: Layout): Incidence {
@@ -110,7 +113,7 @@ function rotate([x, y]: PlanarXY, quarterTurns: number): PlanarXY {
   }
 }
 
-function guardedStep(vertices: readonly PlanarXY[], forces: readonly PlanarXY[], incidence: Incidence): { vertices: PlanarXY[]; layout: Layout } {
+function guardedStep(vertices: readonly PlanarXY[], forces: readonly PlanarXY[], incidence: Incidence, createLayout: CreateLayout): { vertices: PlanarXY[]; layout: Layout } {
   const base = 1 / (2 * incidence.maximumValence);
   for (let attempt = 0; attempt <= maximumHalvings; attempt++) {
     const scale = base / 2 ** attempt;

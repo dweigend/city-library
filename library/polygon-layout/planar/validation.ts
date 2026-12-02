@@ -1,4 +1,4 @@
-import { finite } from "../space.ts";
+import { finite } from "../validate-options.ts";
 import { classify, hasSegmentContact, isEqualPoint, isOnSegment, orient, point, type Point } from "./predicates.ts";
 
 /** Containment accepts larger coordinates than polygon operations but bounds its exact work. */

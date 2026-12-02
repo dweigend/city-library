@@ -1,14 +1,15 @@
-import { validateOptions } from "../validate-options.ts";
-import { finite } from "../../geometry/space.ts";
-import { polygonArea } from "../../geometry/planar/polygon-input.ts";
-import { orient, point } from "../../geometry/planar/predicates.ts";
-import type { PlanarPolygon, PlanarXY } from "../../geometry/planar/types.ts";
-import type { Random } from "../../random/random.ts";
-import { isRandom } from "../../world-composition/random.ts";
-import { coordinateLimit, createLayout, maximumCellCount, maximumPositionCount, type Layout } from "./layout.ts";
+import { finite, validateOptions } from "../validate-options.ts";
+import { polygonArea } from "../planar/polygon-input.ts";
+import { orient, point } from "../planar/predicates.ts";
+import type { PlanarPolygon, PlanarXY } from "../planar/types.ts";
+import { coordinateLimit, maximumCellCount, maximumPositionCount, type CreateLayout, type Layout } from "./layout.ts";
 import { startAtLowestCorner } from "./quad-validation.ts";
 
-interface QuadrilateralOptions {
+export interface PairingRandom {
+  raw(options: { kind: "double" }): number;
+}
+
+export interface QuadrilateralOptions<Random extends PairingRandom> {
   ringCount: number;
   edgeLength?: number;
   random: Random;
@@ -29,23 +30,29 @@ const minimumEdgeLength = 2 ** -400;
 const childrenPerTriangle = 3;
 const closedQuadPositions = 5;
 
-/** Finite hexagonal triangle pairing followed by complete three/four-quad refinement. */
-export function quadrilaterals(options: QuadrilateralOptions): Layout {
-  if (arguments.length !== 1) throw new TypeError("Quadrilaterals requires one options record.");
-  const values = validateOptions(options, ["ringCount", "edgeLength", "random"]);
-  if (Object.values(values).some(value => value === undefined)) throw new TypeError("Undefined topology options are unsupported.");
-  const ringCount = finite(values.ringCount);
-  const edgeLength = finite("edgeLength" in values ? values.edgeLength : 1);
-  if (!Number.isInteger(ringCount) || ringCount < 1 || ringCount > maximumRingCount) throw new RangeError("Quadrilaterals requires ringCount in 1..7.");
-  if (edgeLength < minimumEdgeLength || edgeLength > coordinateLimit / ringCount) throw new RangeError("Triangle edge length exceeds supported numerical bounds.");
-  if (!isRandom(values.random)) throw new TypeError("Quadrilaterals requires a canonical Random stream.");
+export function bindQuadrilaterals<Random extends PairingRandom>(
+  createLayout: CreateLayout,
+  isRandom: (value: unknown) => value is Random,
+) {
+  /** Finite hexagonal triangle pairing followed by complete three/four-quad refinement. */
+  function quadrilaterals(options: QuadrilateralOptions<Random>): Layout {
+    if (arguments.length !== 1) throw new TypeError("Quadrilaterals requires one options record.");
+    const values = validateOptions(options, ["ringCount", "edgeLength", "random"]);
+    if (Object.values(values).some(value => value === undefined)) throw new TypeError("Undefined topology options are unsupported.");
+    const ringCount = finite(values.ringCount);
+    const edgeLength = finite("edgeLength" in values ? values.edgeLength : 1);
+    if (!Number.isInteger(ringCount) || ringCount < 1 || ringCount > maximumRingCount) throw new RangeError("Quadrilaterals requires ringCount in 1..7.");
+    if (edgeLength < minimumEdgeLength || edgeLength > coordinateLimit / ringCount) throw new RangeError("Triangle edge length exceeds supported numerical bounds.");
+    if (!isRandom(values.random)) throw new TypeError("Quadrilaterals requires a canonical Random stream.");
 
-  const patch = triangularPatch(ringCount, edgeLength);
-  // All input geometry and worst-case budgets are established before pairing draws.
-  validateSource(patch, ringCount);
-  const partners = pairTriangles(patch, values.random);
-  const polygons = refineFaces(patch, partners);
-  return createLayout(polygons, true);
+    const patch = triangularPatch(ringCount, edgeLength);
+    // All input geometry and worst-case budgets are established before pairing draws.
+    validateSource(patch, ringCount, createLayout);
+    const partners = pairTriangles(patch, values.random);
+    const polygons = refineFaces(patch, partners);
+    return createLayout(polygons, true);
+  }
+  return quadrilaterals;
 }
 
 function edgeKey(first: number, second: number): string {
@@ -88,7 +95,7 @@ function triangularPatch(ringCount: number, edgeLength: number): Patch {
   return { vertices, triangles, candidates };
 }
 
-function validateSource(patch: Patch, ringCount: number): void {
+function validateSource(patch: Patch, ringCount: number, createLayout: CreateLayout): void {
   if (patch.triangles.length !== 6 * ringCount ** 2 || patch.candidates.length !== 9 * ringCount ** 2 - 3 * ringCount)
     throw new RangeError("Incomplete triangular patch construction.");
   const maximumChildren = childrenPerTriangle * patch.triangles.length;
@@ -98,7 +105,7 @@ function validateSource(patch: Patch, ringCount: number): void {
   createLayout(sourcePolygons, true);
 }
 
-function pairTriangles(patch: Patch, random: Random): readonly number[] {
+function pairTriangles(patch: Patch, random: PairingRandom): readonly number[] {
   const candidates = [...patch.candidates];
   for (let index = candidates.length - 1; index > 0; index--) {
     const selected = Math.floor(random.raw({ kind: "double" }) * (index + 1));

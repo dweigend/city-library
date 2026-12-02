@@ -1,54 +1,57 @@
-import type { Agent } from "./occupancy.ts";
-import { createOccupancyIndex, readAgentSource } from "./occupancy.ts";
-import { createField, reservedFieldKeys, type Field } from "./field.ts";
+import type { bindFields, Field } from "./field.ts";
 import { gridIdentity, type GridMembership } from "./membership.ts";
-import { createLayoutGrid, type LayoutGrid } from "./layout-grid.ts";
 import { diffuseValues, type DiffusionSlots } from "./algorithms/diffusion.ts";
-import type { Layout } from "./topology/index.ts";
-import { frameworkRecord, registerFramework } from "../world-composition/lifecycle.ts";
-import { cloneModelState } from "../world-composition/state.ts";
-import { validateOptions } from "./validate-options.ts";
-import {
-  axes,
-  finite,
-  normalizeSpace,
-  wrap,
-  type NormalizedSpace,
-  type Position,
-  type Space,
-} from "../geometry/space.ts";
-import { spatial } from "../world-composition/spatial.ts";
-export type { Field } from "./field.ts";
-export type { GridMembership } from "./membership.ts";
-export type { LayoutGrid, LayoutField } from "./layout-grid.ts";
+import { finite, validateOptions } from "./validate-options.ts";
+
+interface Position {
+  readonly x: number;
+  readonly y: number;
+  readonly z?: number;
+}
+type Boundary = "hard" | "wrap";
+interface GridSpace extends Position {
+  readonly dimensions: 2 | 3;
+  readonly boundary: Readonly<{ x: Boundary; y: Boundary; z?: Boundary }>;
+}
+
+type GridField<F extends object, Agent extends Position> = Field<F, Grid<F, Agent>>;
+interface GridCapabilities<Agent extends Position> extends ReturnType<typeof bindFields> {
+  registerGrid(grid: object): void;
+  position(value: Position, dimensions: 2 | 3): Position;
+  wrap(value: number, extent: number): number;
+  bindOccupancy<F extends object>(
+    dimensions: 2 | 3,
+    locate: (agent: Agent) => F | undefined,
+  ): (grid: object, field: F, source: unknown) => readonly Agent[];
+}
 
 type NumericKey<F> = Extract<
   { [K in keyof F]-?: F[K] extends number ? K : never }[keyof F],
   string
 >;
 /** Regular centered 2D or 3D cells over a Space; Fields are canonical identities. */
-export interface Grid<F extends object = {}> extends GridMembership {
-  readonly space: NormalizedSpace;
+export interface Grid<F extends object, Agent extends Position> extends GridMembership {
+  readonly space: GridSpace;
   readonly cellSize: number;
   /** Detached array of all Fields, x fastest, then y, then z. */
-  readonly fields: readonly Field<F>[];
+  readonly fields: readonly GridField<F, Agent>[];
   /**
    * The Field containing the position. Wrapped axes wrap the position;
    * hard axes return undefined outside the Space. Upper bounds belong to the last cell.
    */
-  fieldAt(position: Position): Field<F> | undefined;
+  fieldAt(position: Position): GridField<F, Agent> | undefined;
   /** Distinct adjacent Fields, wrapping across wrapped axes; neighborhood defaults to "moore". */
   neighbors(
-    field: Field<F>,
+    field: GridField<F, Agent>,
     options?: { neighborhood?: "faces" | "moore" },
-  ): readonly Field<F>[];
+  ): readonly GridField<F, Agent>[];
   /** Living Agents of an explicit source located in the Field, in first-seen order. */
   agentsAt<T extends Agent>(
-    field: Field<F>,
+    field: GridField<F, Agent>,
     options: { source: Iterable<T> },
   ): readonly T[];
   /** Agents of the attached World located in the Field, in admission order. */
-  agentsAt(field: Field<F>): readonly Agent[];
+  agentsAt(field: GridField<F, Agent>): readonly Agent[];
   /**
    * One explicit diffusion step for an own writable numeric Field property.
    * Each Field keeps (1 - rate) of its value and shares the rest equally among
@@ -61,43 +64,17 @@ export interface Grid<F extends object = {}> extends GridMembership {
     options?: { rate?: number; neighborhood?: "faces" | "moore" },
   ): void;
 }
-const defaultSpace: Space = Object.freeze({ x: 40, y: 40 });
+const axes = ["x", "y", "z"] as const;
 const maximumFields = 1_000_000;
 const defaultDiffusionRate = 0.25;
 
-/**
- * Adds a detached Grid. A `{ layout, state }` record creates a LayoutGrid;
- * otherwise the Space (default 40 by 40) must contain whole cells of
- * `cellSize` (default 1), with at most one million Fields.
- */
-function create<F extends object>(options: { layout: Layout; state: F }): LayoutGrid<F>;
-function create<F extends object>(
-  space: Space,
-  options: { state: F; cellSize?: number; boundary?: Space["boundary"] },
-): Grid<F>;
-function create(
-  space?: Space,
-  options?: { cellSize?: number; boundary?: Space["boundary"] },
-): Grid<{}>;
-function create<F extends object>(
-  input: Space | { layout: Layout; state: F } = defaultSpace,
-  options: { state?: F; cellSize?: number; boundary?: Space["boundary"] } = {},
-): Grid<F> | LayoutGrid<F> {
-  if (
-    arguments.length > 2 ||
-    (arguments.length > 0 && arguments[0] === undefined) ||
-    (arguments.length > 1 && arguments[1] === undefined)
-  )
-    throw new TypeError(
-      "Grid.create accepts Space and options without placeholders.",
-    );
-  if (typeof input === "object" && input !== null && Object.hasOwn(input, "layout")) {
-    if (arguments.length !== 1) throw new TypeError("Layout Grid.create accepts one options record.");
-    return createLayoutGrid<F>(input as { layout: Layout; state: F });
-  }
-  const opts = validateOptions(options, ["state", "cellSize", "boundary"]);
-  const space = normalizeSpace(input as Space, opts.boundary as Space["boundary"]);
-  const cellSize = finite(opts.cellSize ?? 1);
+export function createRegularGrid<F extends object, Agent extends Position>(
+  space: GridSpace,
+  initial: F,
+  requestedCellSize: unknown,
+  { cloneFieldState, createField, registerGrid, position, wrap, bindOccupancy }: GridCapabilities<Agent>,
+): Grid<F, Agent> {
+  const cellSize = finite(requestedCellSize ?? 1);
   if (cellSize <= 0) throw new RangeError("Cell size must be positive.");
   const counts = axes
     .slice(0, space.dimensions)
@@ -107,13 +84,11 @@ function create<F extends object>(
   const size = counts.reduce((a, b) => a * b, 1);
   if (!Number.isSafeInteger(size) || size > maximumFields)
     throw new RangeError("Too many fields.");
-  const initial = (Object.hasOwn(opts, "state") ? opts.state : {}) as F;
   // Validate the initial state once before allocation; every Field clones it again.
-  cloneModelState(initial, reservedFieldKeys, "Field");
-  const fields: Field<F>[] = [];
-  const indices = new Map<Field<F>, number>();
+  cloneFieldState(initial);
+  const fields: GridField<F, Agent>[] = [];
+  const indices = new Map<GridField<F, Agent>, number>();
   const diffusionSlots = new Map<"faces" | "moore", DiffusionSlots>();
-  let occupancy: ReturnType<typeof createOccupancyIndex<Field<F>>> | undefined;
   function checkArguments(args: IArguments, min: number, max: number) {
     if (
       args.length < min ||
@@ -124,7 +99,7 @@ function create<F extends object>(
         "Invalid Grid method arguments or undefined placeholder.",
       );
   }
-  function requireField(field: Field<F>): number {
+  function requireField(field: GridField<F, Agent>): number {
     const index = indices.get(field);
     if (index === undefined)
       throw new TypeError("Expected a field of this Grid.");
@@ -152,9 +127,8 @@ function create<F extends object>(
     }
     return target;
   }
-  // Inputs have already been checked by position() or are canonical Agent
-  // coordinates. Avoid allocating position/index arrays for every occupancy
-  // candidate; the Grid still queries current positions and owns no index/cache.
+  // Inputs come from position validation or canonical Agent coordinates.
+  // Occupancy can locate candidates without allocating position or index arrays.
   function cellIndex(value: number, axis: 0 | 1 | 2): number | undefined {
     const name = axes[axis];
     const extent = space[name]!;
@@ -168,7 +142,7 @@ function create<F extends object>(
     if (index < last && value >= (index + 1) * cellSize - half) return index + 1;
     return index;
   }
-  function fieldAtCoordinates(x: number, y: number, z?: number): Field<F> | undefined {
+  function fieldAtCoordinates(x: number, y: number, z?: number): GridField<F, Agent> | undefined {
     const ix = cellIndex(x, 0);
     const iy = cellIndex(y, 1);
     if (ix === undefined || iy === undefined) return undefined;
@@ -217,7 +191,9 @@ function create<F extends object>(
       throw new TypeError("Invalid neighborhood.");
     return result;
   }
-  const grid: Grid<F> = {
+  const queryOccupancy = bindOccupancy(space.dimensions,
+    (agent) => fieldAtCoordinates(agent.x, agent.y, agent.z));
+  const grid: Grid<F, Agent> = {
     [gridIdentity]: true,
     space,
     cellSize,
@@ -226,14 +202,14 @@ function create<F extends object>(
     },
     fieldAt(value) {
       checkArguments(arguments, 1, 1);
-      const point = spatial.position(value, space.dimensions);
+      const point = position(value, space.dimensions);
       return fieldAtCoordinates(point.x, point.y, point.z);
     },
     neighbors(field, options = {}) {
       checkArguments(arguments, 1, 2);
       const index = coordinates(requireField(field));
       const opts = validateOptions(options, ["neighborhood"]);
-      const result = new Set<Field<F>>();
+      const result = new Set<GridField<F, Agent>>();
       for (const offset of slots(neighborhood(opts.neighborhood, "moore"))) {
         const target = adjacentIndex(index, offset);
         if (target !== undefined && fields[target] !== field) result.add(fields[target]!);
@@ -241,32 +217,14 @@ function create<F extends object>(
       return Object.freeze([...result]);
     },
     agentsAt: function agentsAt(
-      field: Field<F>,
+      field: GridField<F, Agent>,
       options?: { source: Iterable<Agent> },
     ) {
       checkArguments(arguments, 1, 2);
-      const target = coordinates(requireField(field));
-      const opts = validateOptions(arguments.length === 1 ? {} : options, [
-        "source",
-      ]);
-      if (opts.source === undefined) {
-        const world = frameworkRecord(grid)?.world;
-        if (!world) throw new TypeError("Detached Grid requires an explicit source.");
-        if (!occupancy?.matches(world))
-          occupancy = createOccupancyIndex(world, grid, space.dimensions,
-            (agent) => fieldAtCoordinates(agent.x, agent.y, agent.z));
-        return occupancy.query(field);
-      }
-      const candidates = readAgentSource(opts.source, space.dimensions);
-      return Object.freeze(
-        candidates.filter(
-          (agent) => agent.alive &&
-            cellIndex(agent.x, 0) === target[0] &&
-            cellIndex(agent.y, 1) === target[1] &&
-            (space.dimensions === 2 || cellIndex(agent.z!, 2) === target[2]),
-        ),
-      );
-    } as Grid<F>["agentsAt"],
+      requireField(field);
+      const opts = validateOptions(arguments.length === 1 ? {} : options, ["source"]);
+      return queryOccupancy(grid, field, opts.source);
+    } as Grid<F, Agent>["agentsAt"],
     diffuse(property, options = {}) {
       checkArguments(arguments, 1, 2);
       const opts = validateOptions(options, ["rate", "neighborhood"]);
@@ -289,7 +247,7 @@ function create<F extends object>(
         Object.defineProperty(fields[index]!, property, { value: next[index] });
     },
   };
-  registerFramework(grid, "grid");
+  registerGrid(grid);
   for (let index = 0; index < size; index++) {
     const indicesValue = coordinates(index);
     const field = createField(initial, grid, {
@@ -304,4 +262,3 @@ function create<F extends object>(
   }
   return Object.freeze(grid);
 }
-export const Grid = Object.freeze({ create });

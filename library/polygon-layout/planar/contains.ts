@@ -1,8 +1,7 @@
 import { validateOptions } from "../validate-options.ts";
-import type { ReadPosition } from "../space.ts";
 import { classify, point } from "./predicates.ts";
 import { containmentLimits, containmentPolygon, field, record } from "./validation.ts";
-import type { PlanarPolygon } from "./types.ts";
+import type { PlanarPolygon, ReadPosition } from "./types.ts";
 
 export function bindContains(position: ReadPosition) {
   /**

@@ -5,10 +5,12 @@ import * as agent from "../library/agent/validate-options.ts";
 import * as state from "../library/world-composition/state.ts";
 import * as continuous from "../library/continuous/validate-options.ts";
 import * as execution from "../library/execution/validate-options.ts";
+import { finite as geometryFinite } from "../library/geometry/space.ts";
 import * as geometry from "../library/geometry/validate-options.ts";
 import * as graph from "../library/graph/validate-options.ts";
 import * as grid from "../library/grid/validate-options.ts";
 import * as measurementAndHistory from "../library/measurement-and-history/validate-options.ts";
+import * as polygonLayout from "../library/polygon-layout/validate-options.ts";
 import * as random from "../library/random/validate-options.ts";
 import * as stats from "../library/stats/validate-options.ts";
 
@@ -27,6 +29,7 @@ const copies: Record<string, RecordHelpers> = {
   "library/graph/validate-options.ts": graph,
   "library/grid/validate-options.ts": grid,
   "library/measurement-and-history/validate-options.ts": measurementAndHistory,
+  "library/polygon-layout/validate-options.ts": polygonLayout,
   "library/random/validate-options.ts": random,
   "library/stats/validate-options.ts": stats,
 };
@@ -108,5 +111,17 @@ for (const [path, { isPlainRecord, validateOptions }] of Object.entries(copies))
       throw new Error(`Expected TypeError: ${message}`);
     }
     expect(getterCalls).toBe(0);
+  });
+}
+
+const finiteCopies = { geometry: geometryFinite, grid: grid.finite, "polygon-layout": polygonLayout.finite };
+for (const [module, finite] of Object.entries(finiteCopies)) {
+  test(`${module} finite validates coordinates without coercion`, () => {
+    for (const value of [-0, Number.MIN_VALUE, -Number.MAX_VALUE, Number.MAX_VALUE])
+      expect(Object.is(finite(value), value)).toBe(true);
+    for (const value of [undefined, "1", new Number(1)])
+      expect(() => finite(value)).toThrow(new TypeError("Value must be numeric."));
+    for (const value of [NaN, Infinity, -Infinity])
+      expect(() => finite(value, "Coordinate")).toThrow(new RangeError("Coordinate must be finite."));
   });
 }

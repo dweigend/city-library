@@ -14,7 +14,7 @@ import type {
   ActivationSelector,
   ActivationSelectorFor,
 } from "./activation/types.ts";
-import type { Grid, GridMembership, LayoutGrid } from "../grid/grid.ts";
+import type { Grid, GridMembership, LayoutGrid } from "./grid.ts";
 import {
   normalizeSpace,
   axes,

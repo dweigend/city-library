@@ -1,10 +1,32 @@
-import { bindGeometry } from "../geometry/index.ts";
+import { direction } from "../geometry/direction.ts";
+import { bindDistance } from "../geometry/distance.ts";
+import { bindMap } from "../geometry/mapping.ts";
+import { bindNormalize } from "../geometry/normalization.ts";
+import { area } from "../polygon-layout/planar/area.ts";
+import { bounds } from "../polygon-layout/planar/bounds.ts";
+import { bindContains } from "../polygon-layout/planar/contains.ts";
+import { bindMerge } from "../polygon-layout/planar/merge.ts";
+import { bindSplit } from "../polygon-layout/planar/split.ts";
 import { spatial } from "./spatial.ts";
 
+export type { Bounds } from "../geometry/mapping.ts";
 export type { Space, Position, Vector, Orientation } from "../geometry/space.ts";
+export type { PlanarPolygonShape } from "../polygon-layout/planar/polygon-input.ts";
+export type { MergeResult } from "../polygon-layout/planar/merge.ts";
+export type { SplitResult } from "../polygon-layout/planar/split.ts";
 export type {
-  Bounds, PlanarXY, PlanarPolygon, PlanarGeometry, PlanarJson, PlanarFeature,
-  PlanarDataset, PlanarPolygonShape, MergeResult, SplitResult,
-} from "../geometry/index.ts";
+  PlanarXY, PlanarPolygon, PlanarGeometry, PlanarJson, PlanarFeature, PlanarDataset,
+} from "../polygon-layout/planar/types.ts";
 
-export const geometry = bindGeometry(spatial);
+/** Headless geometry and spatial calculations. */
+export const geometry = Object.freeze({
+  direction,
+  normalize: bindNormalize(spatial.tryNormalizePosition),
+  distance: bindDistance(spatial),
+  map: bindMap(spatial.position),
+  contains: bindContains(spatial.position),
+  bounds,
+  area,
+  merge: bindMerge(spatial.position),
+  split: bindSplit(spatial.position),
+});

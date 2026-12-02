@@ -8,37 +8,51 @@ import { API } from "typescript/unstable/async";
 import {
   isCallExpression, isExportDeclaration, isExternalModuleReference, isIdentifier, isImportDeclaration,
   isImportEqualsDeclaration, isImportExpression, isImportTypeNode, isLiteralTypeNode,
-  isStringLiteralLikeNode, visitEachChild, type Node,
+  isNamedImports, isNamedExports, isStringLiteralLikeNode, SyntaxKind, visitEachChild, type Node,
 } from "typescript/unstable/ast";
 import config from "../tsconfig.json";
 
 const root = resolve(import.meta.dir, "..");
 
-// Ratchet dependencies from core modules while they are decoupled.
-const allowedEdges = [
-  "geometry -> grid",
-  "grid -> agent",
-  "grid -> geometry",
-  "grid -> random",
-  "grid -> world-composition",
-] as const;
+const allowedEdges: readonly string[] = [];
+const sourceExtensions = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".svelte"];
 
-function typescriptImports(source: Node): string[] {
-  const imports: string[] = [];
+interface ImportReference {
+  specifier: string;
+  typeOnly: boolean;
+}
+
+function allTypeSpecifiers(specifiers: readonly { readonly isTypeOnly: boolean }[]): boolean {
+  return specifiers.length > 0 && specifiers.every(specifier => specifier.isTypeOnly);
+}
+
+function typescriptImports(source: Node): ImportReference[] {
+  const imports: ImportReference[] = [];
   function visit(node: Node): Node {
     let specifier: Node | undefined;
-    if (isImportDeclaration(node) || isExportDeclaration(node)) {
+    let typeOnly = false;
+    if (isImportDeclaration(node)) {
       specifier = node.moduleSpecifier;
+      const clause = node.importClause;
+      const bindings = clause?.namedBindings;
+      typeOnly = clause?.phaseModifier === SyntaxKind.TypeKeyword ||
+        (!clause?.name && !!bindings && isNamedImports(bindings) && allTypeSpecifiers(bindings.elements));
+    } else if (isExportDeclaration(node)) {
+      specifier = node.moduleSpecifier;
+      const clause = node.exportClause;
+      typeOnly = node.isTypeOnly || (!!clause && isNamedExports(clause) && allTypeSpecifiers(clause.elements));
     } else if (isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)) {
       specifier = node.moduleReference.expression;
+      typeOnly = node.isTypeOnly;
     } else if (isImportTypeNode(node) && isLiteralTypeNode(node.argument)) {
       specifier = node.argument.literal;
+      typeOnly = true;
     } else if (isCallExpression(node) && (
       isImportExpression(node.expression) || (isIdentifier(node.expression) && node.expression.text === "require")
     )) {
       specifier = node.arguments[0];
     }
-    if (specifier && isStringLiteralLikeNode(specifier)) imports.push(specifier.text);
+    if (specifier && isStringLiteralLikeNode(specifier)) imports.push({ specifier: specifier.text, typeOnly });
     visitEachChild(node, visit);
     return node;
   }
@@ -50,8 +64,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function svelteImports(source: string): string[] {
-  const imports: string[] = [];
+function svelteImports(source: string): ImportReference[] {
+  const imports: ImportReference[] = [];
   // Svelte's ESTree includes both scripts and expressions in the template.
   function visit(node: unknown): void {
     if (Array.isArray(node)) {
@@ -60,15 +74,25 @@ function svelteImports(source: string): string[] {
     }
     if (!isRecord(node)) return;
     let specifier: unknown;
+    let typeOnly = false;
     switch (node.type) {
       case "ImportDeclaration":
       case "ExportNamedDeclaration":
-      case "ExportAllDeclaration":
+      case "ExportAllDeclaration": {
+        specifier = node.source;
+        const specifiers: unknown = node.specifiers;
+        typeOnly = node.importKind === "type" || node.exportKind === "type" ||
+          (Array.isArray(specifiers) && specifiers.length > 0 && specifiers.every(
+            specifier => isRecord(specifier) && (specifier.importKind === "type" || specifier.exportKind === "type"),
+          ));
+        break;
+      }
       case "ImportExpression":
         specifier = node.source;
         break;
       case "TSImportType":
         specifier = node.argument;
+        typeOnly = true;
         break;
       case "TSExternalModuleReference":
         specifier = node.expression;
@@ -81,13 +105,13 @@ function svelteImports(source: string): string[] {
     if (isRecord(specifier)) {
       if (specifier.type === "TSLiteralType") specifier = specifier.literal;
       if (isRecord(specifier) && specifier.type === "Literal" && typeof specifier.value === "string") {
-        imports.push(specifier.value);
+        imports.push({ specifier: specifier.value, typeOnly });
       }
       if (isRecord(specifier) && specifier.type === "TemplateLiteral" &&
           Array.isArray(specifier.quasis) && specifier.quasis.length === 1) {
         const segment: unknown = specifier.quasis[0];
         if (isRecord(segment) && isRecord(segment.value) && typeof segment.value.cooked === "string") {
-          imports.push(segment.value.cooked);
+          imports.push({ specifier: segment.value.cooked, typeOnly });
         }
       }
     }
@@ -112,9 +136,14 @@ function dependencyPath(file: string, specifier: string): string | undefined {
   }
 }
 
-function inspectImports(file: string, imports: string[], edges: Map<string, string>, violations: string[]) {
+function inspectImports(
+  file: string,
+  imports: ImportReference[],
+  runtimeGraph: ReadonlyMap<string, Set<string>>,
+  violations: string[],
+) {
   const [layer, module] = file.split("/");
-  for (const specifier of imports) {
+  for (const { specifier, typeOnly } of imports) {
     const destination = dependencyPath(file, specifier);
     if (destination === undefined) continue;
     const [targetLayer, targetModule] = destination.split("/");
@@ -133,12 +162,47 @@ function inspectImports(file: string, imports: string[], edges: Map<string, stri
     if (layer === "library" && targetLayer === "library" && module !== "world-composition" &&
         module !== targetModule && module && targetModule) {
       const edge = `${module} -> ${targetModule}`;
-      if (!edges.has(edge)) edges.set(edge, location);
+      if (!allowedEdges.includes(edge)) violations.push(`Forbidden cross-module edge ${edge}: ${location}`);
+    }
+    if (!typeOnly && layer === "library" && targetLayer === "library") {
+      const target = resolveSourcePath(destination, runtimeGraph);
+      if (target) runtimeGraph.get(file)!.add(target);
     }
   }
 }
 
-test("imports respect the public entry and the library dependency ratchet", async () => {
+function resolveSourcePath(destination: string, graph: ReadonlyMap<string, Set<string>>): string | undefined {
+  if (graph.has(destination)) return destination;
+  // Published JS specifiers can refer to their TypeScript source counterparts.
+  const sourcePath = destination.replace(/\.([cm]?)js(x?)$/, ".$1ts$2");
+  if (graph.has(sourcePath)) return sourcePath;
+  for (const extension of sourceExtensions) {
+    for (const candidate of [destination + extension, `${destination}/index${extension}`])
+      if (graph.has(candidate)) return candidate;
+  }
+}
+
+function inspectRuntimeCycles(graph: ReadonlyMap<string, Set<string>>, violations: string[]): void {
+  const completed = new Set<string>();
+  const active = new Set<string>();
+  const path: string[] = [];
+  function visit(file: string): void {
+    if (completed.has(file)) return;
+    if (active.has(file)) {
+      violations.push(`File-level runtime import cycle: ${[...path.slice(path.indexOf(file)), file].join(" -> ")}`);
+      return;
+    }
+    active.add(file);
+    path.push(file);
+    for (const target of graph.get(file)!) visit(target);
+    path.pop();
+    active.delete(file);
+    completed.add(file);
+  }
+  for (const file of graph.keys()) visit(file);
+}
+
+test("imports respect the public entry and autonomous and acyclic library modules", async () => {
   const files = ["index.ts", ...new Bun.Glob("{library,models,ui}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,svelte}").scanSync(root)]
     .filter(file => !file.split("/").some(part => part === "node_modules" || part === "dist"))
     .sort();
@@ -147,7 +211,9 @@ test("imports respect the public entry and the library dependency ratchet", asyn
   const directory = await mkdtemp(join(tmpdir(), "city-library-imports-"));
   const configPath = join(directory, "tsconfig.json");
   const api = new API({ cwd: root });
-  const edges = new Map<string, string>();
+  const runtimeGraph = new Map(
+    files.filter(file => file.startsWith("library/")).map(file => [file, new Set<string>()]),
+  );
   const violations: string[] = [];
   try {
     await writeFile(configPath, JSON.stringify({
@@ -161,10 +227,10 @@ test("imports respect the public entry and the library dependency ratchet", asyn
       for (const file of scripts) {
         const source = await project.program.getSourceFile(resolve(root, file));
         if (!source) throw new Error(`Could not parse ${file}.`);
-        inspectImports(file, typescriptImports(source), edges, violations);
+        inspectImports(file, typescriptImports(source), runtimeGraph, violations);
       }
       for (const file of components) {
-        inspectImports(file, svelteImports(await Bun.file(resolve(root, file)).text()), edges, violations);
+        inspectImports(file, svelteImports(await Bun.file(resolve(root, file)).text()), runtimeGraph, violations);
       }
     } finally {
       await snapshot.dispose();
@@ -174,12 +240,6 @@ test("imports respect the public entry and the library dependency ratchet", asyn
     await rm(directory, { recursive: true, force: true });
   }
 
-  const allowed: ReadonlySet<string> = new Set(allowedEdges);
-  for (const [edge, location] of edges) {
-    if (!allowed.has(edge)) violations.push(`New cross-module edge ${edge}: ${location}`);
-  }
-  for (const edge of allowed) {
-    if (!edges.has(edge)) violations.push(`Removed cross-module edge ${edge}; tighten the allowlist.`);
-  }
+  inspectRuntimeCycles(runtimeGraph, violations);
   if (violations.length) throw new Error(`Import boundary violations:\n${violations.sort().join("\n")}`);
 });

@@ -1,9 +1,7 @@
-import { validateOptions } from "../validate-options.ts";
-import { finite, type Position } from "../../geometry/space.ts";
-import { spatial } from "../../world-composition/spatial.ts";
-import { classify, classifyMidpoint, hasSegmentContact, isEqualPoint, isOnSegment, point, type Point } from "../../geometry/planar/predicates.ts";
-import { array, field, polygon, record } from "../../geometry/planar/validation.ts";
-import type { PlanarPolygon, PlanarXY } from "../../geometry/planar/types.ts";
+import { finite, validateOptions } from "../validate-options.ts";
+import { classify, classifyMidpoint, hasSegmentContact, isEqualPoint, isOnSegment, point, type Point } from "../planar/predicates.ts";
+import { array, field, polygon, record } from "../planar/validation.ts";
+import type { PlanarPolygon, PlanarXY, ReadPosition } from "../planar/types.ts";
 
 export type BoundarySegment = readonly [PlanarXY, PlanarXY];
 /** Detached finite XY topology. Keys have meaning only within this layout. */
@@ -15,7 +13,7 @@ export interface Layout {
   /** Cells sharing at least one complete boundary edge, ascending. */
   neighbors(options: { cell: number }): readonly number[];
   /** First cell, in key order, whose closed polygon contains the position. */
-  cellAt(options: { position: Position }): number | undefined;
+  cellAt(options: { position: Parameters<ReadPosition>[0] }): number | undefined;
   /** Shared edges in the first cell's ring order; empty for non-neighbors. */
   sharedBoundary(options: { firstCell: number; secondCell: number }): readonly BoundarySegment[];
 }
@@ -94,13 +92,15 @@ function signedOrientation(ring: readonly Point[]): number {
   const determinant = (b.exactX - a.exactX) * (c.exactY - a.exactY) - (b.exactY - a.exactY) * (c.exactX - a.exactX);
   return determinant > 0n ? 1 : -1;
 }
+export type CreateLayout = (polygons: readonly PlanarPolygon[], authored: boolean) => Layout;
+
 /**
  * Constructs a canonical Layout. Generated polygons (`authored` false) are
  * trusted to conform; authored polygons are also checked pairwise for
  * overlaps and nonconforming contacts. Every input is validated against the
  * topology budget and copied before the layout is registered.
  */
-export function createLayout(polygons: readonly PlanarPolygon[], authored: boolean): Layout {
+export function createLayout(polygons: readonly PlanarPolygon[], authored: boolean, readPosition: ReadPosition): Layout {
   const rings = readRings(polygons);
   const boxes = rings.map(boundingBox);
   if (authored) for (let i = 0; i < rings.length; i++) for (let j = i + 1; j < rings.length; j++) if (hasBoxOverlap(boxes[i]!, boxes[j]!)) validatePair(rings[i]!, rings[j]!);
@@ -116,8 +116,8 @@ export function createLayout(polygons: readonly PlanarPolygon[], authored: boole
     cells,
     polygon(options: { cell: number }) { const values = validateOptions(options, ["cell"]); return snapshots[cell(values.cell)]!; },
     neighbors(options: { cell: number }) { const values = validateOptions(options, ["cell"]); return neighbors[cell(values.cell)]!; },
-    cellAt(options: { position: Position }) {
-      const values = validateOptions(options, ["position"]), query = spatial.position(values.position as Position, 2);
+    cellAt(options: { position: Parameters<ReadPosition>[0] }) {
+      const values = validateOptions(options, ["position"]), query = readPosition(values.position as Parameters<ReadPosition>[0], 2);
       if (Math.abs(query.x) > coordinateLimit || Math.abs(query.y) > coordinateLimit) throw new RangeError("Topology query magnitude exceeds 1e6.");
       const p = point(query.x, query.y);
       for (let i = 0; i < rings.length; i++) {

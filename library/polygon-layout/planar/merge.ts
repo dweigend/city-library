@@ -1,5 +1,5 @@
 import { validateOptions } from "../validate-options.ts";
-import { createLayout, requireLayout, type Layout } from "../../grid/topology/layout.ts";
+import { createLayout, requireLayout, type Layout } from "../topology/layout.ts";
 import { array } from "./validation.ts";
 import {
   freezePolygon,
@@ -10,7 +10,7 @@ import {
   readPolygon,
   signedTwiceArea,
 } from "./polygon-input.ts";
-import type { PlanarPolygon, PlanarXY } from "./types.ts";
+import type { PlanarPolygon, PlanarXY, ReadPosition } from "./types.ts";
 
 export type MergeResult =
   | { readonly status: "ok"; readonly shape: PlanarPolygon; readonly sourceCells: readonly number[] }
@@ -24,71 +24,74 @@ const maximumMergeSources = 1024;
 const relativeAreaTolerance = 1e-9;
 const positionKey = (pair: PlanarXY): string => `${pair[0]},${pair[1]}`;
 
-/**
- * Full-edge cancellation for one conforming connected simple union, never a Boolean solver.
- * Sources are explicit shapes or unique layout cells. Invalid input throws; inputs the
- * algorithm cannot merge return "unsupported" or "failed" with the original shapes.
- */
-export function merge(options: MergeOptions): MergeResult {
-  const input = validateOptions(options, ["shapes", "layout", "cells"]);
-  const { rawShapes, sourceCells } = resolveSources(input);
-  let positionCount = 0;
-  for (const shape of rawShapes) {
-    positionCount += polygonPositionCount(shape);
-    if (positionCount > maximumPolygonPositions) throw new RangeError("Merge position budget exceeded.");
-  }
-  const shapes = rawShapes.map(readPolygon);
-  // Validate all inputs and measurable area before reporting support limitations.
-  const inputArea = shapes.reduce((sum, shape) => sum + polygonArea(shape), 0);
-  const sources = Object.freeze([...sourceCells]);
-  const reject = (status: "unsupported" | "failed", diagnostic: string): MergeResult => Object.freeze({
-    status,
-    remainingShapes: Object.freeze([...shapes]),
-    sourceCells: sources,
-    diagnostics: Object.freeze([diagnostic]),
-  });
-
-  if (shapes.some(shape => shape.coordinates.length !== 1)) {
-    return reject("unsupported", "Merge supports hole-free source polygons only.");
-  }
-  try {
-    createLayout(shapes, true);
-  } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
-    return reject("unsupported", "Merge requires nonoverlapping conforming full-edge polygons.");
-  }
-
-  const segments = cancelSharedSegments(shapes);
-  const outgoing = new Map<string, BoundarySegment>();
-  const incoming = new Set<string>();
-  for (const segment of segments.values()) {
-    if (outgoing.has(positionKey(segment.first)) || incoming.has(positionKey(segment.second))) {
-      return reject("unsupported", "Merged boundary branches at a point contact.");
+export function bindMerge(readPosition: ReadPosition) {
+  /**
+   * Full-edge cancellation for one conforming connected simple union, never a Boolean solver.
+   * Sources are explicit shapes or unique layout cells. Invalid input throws; inputs the
+   * algorithm cannot merge return "unsupported" or "failed" with the original shapes.
+   */
+  function merge(options: MergeOptions): MergeResult {
+    const input = validateOptions(options, ["shapes", "layout", "cells"]);
+    const { rawShapes, sourceCells } = resolveSources(input);
+    let positionCount = 0;
+    for (const shape of rawShapes) {
+      positionCount += polygonPositionCount(shape);
+      if (positionCount > maximumPolygonPositions) throw new RangeError("Merge position budget exceeded.");
     }
-    outgoing.set(positionKey(segment.first), segment);
-    incoming.add(positionKey(segment.second));
-  }
-  // The first remaining segment in insertion order fixes the start and orientation.
-  const start = segments.values().next().value as BoundarySegment | undefined;
-  if (!start) return reject("failed", "No representable merged boundary remained.");
-  const { ring, visited } = traceRing(start, outgoing);
-  if (ring.length < 4 || positionKey(ring[ring.length - 1]!) !== positionKey(start.first)) {
-    return reject("failed", "Merged boundary did not close.");
-  }
-  if (visited.size !== segments.size) return reject("unsupported", "Merge would produce disconnected components or holes.");
-  if (ring.length > maximumPolygonRingPositions) return reject("unsupported", "Merged boundary exceeds 128 positions.");
+    const shapes = rawShapes.map(readPolygon);
+    // Validate all inputs and measurable area before reporting support limitations.
+    const inputArea = shapes.reduce((sum, shape) => sum + polygonArea(shape), 0);
+    const sources = Object.freeze([...sourceCells]);
+    const reject = (status: "unsupported" | "failed", diagnostic: string): MergeResult => Object.freeze({
+      status,
+      remainingShapes: Object.freeze([...shapes]),
+      sourceCells: sources,
+      diagnostics: Object.freeze([diagnostic]),
+    });
 
-  let shape: PlanarPolygon;
-  try {
-    shape = readPolygon(freezePolygon([ring]));
-  } catch (error) {
-    if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
-    return reject("failed", "Merged boundary is not a supported simple polygon.");
+    if (shapes.some(shape => shape.coordinates.length !== 1)) {
+      return reject("unsupported", "Merge supports hole-free source polygons only.");
+    }
+    try {
+      createLayout(shapes, true, readPosition);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return reject("unsupported", "Merge requires nonoverlapping conforming full-edge polygons.");
+    }
+
+    const segments = cancelSharedSegments(shapes);
+    const outgoing = new Map<string, BoundarySegment>();
+    const incoming = new Set<string>();
+    for (const segment of segments.values()) {
+      if (outgoing.has(positionKey(segment.first)) || incoming.has(positionKey(segment.second))) {
+        return reject("unsupported", "Merged boundary branches at a point contact.");
+      }
+      outgoing.set(positionKey(segment.first), segment);
+      incoming.add(positionKey(segment.second));
+    }
+    // The first remaining segment in insertion order fixes the start and orientation.
+    const start = segments.values().next().value as BoundarySegment | undefined;
+    if (!start) return reject("failed", "No representable merged boundary remained.");
+    const { ring, visited } = traceRing(start, outgoing);
+    if (ring.length < 4 || positionKey(ring[ring.length - 1]!) !== positionKey(start.first)) {
+      return reject("failed", "Merged boundary did not close.");
+    }
+    if (visited.size !== segments.size) return reject("unsupported", "Merge would produce disconnected components or holes.");
+    if (ring.length > maximumPolygonRingPositions) return reject("unsupported", "Merged boundary exceeds 128 positions.");
+
+    let shape: PlanarPolygon;
+    try {
+      shape = readPolygon(freezePolygon([ring]));
+    } catch (error) {
+      if (!(error instanceof RangeError || error instanceof TypeError)) throw error;
+      return reject("failed", "Merged boundary is not a supported simple polygon.");
+    }
+    if (Math.abs(polygonArea(shape) - inputArea) > inputArea * relativeAreaTolerance) {
+      return reject("failed", "Merged area did not conserve input area within relative 1e-9.");
+    }
+    return Object.freeze({ status: "ok", shape, sourceCells: sources });
   }
-  if (Math.abs(polygonArea(shape) - inputArea) > inputArea * relativeAreaTolerance) {
-    return reject("failed", "Merged area did not conserve input area within relative 1e-9.");
-  }
-  return Object.freeze({ status: "ok", shape, sourceCells: sources });
+  return merge;
 }
 
 /** Reads either explicit shapes or unique layout cells; cells keep their requested order. */

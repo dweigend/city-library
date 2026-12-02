@@ -39,7 +39,7 @@ Frozen review records, receipts and pinned revision URLs keep the paths they rec
 | `docs/grid-parcels/TOWNSCAPER-VERIFICATION.md` | [QUAD-LAYOUTS-VERIFICATION.md](../grid-parcels/QUAD-LAYOUTS-VERIFICATION.md) |
 | `docs/development/netlogo-model-acceptance.md` | [model-acceptance.md](model-acceptance.md) |
 | `docs/mesa-expansion/` | [docs/execution-studies/](../execution-studies/STATUS.md) |
-| `src/grid/topology/` | [library/grid/topology/](../../library/grid/topology/index.ts) |
+| `src/grid/topology/` | [library/polygon-layout/topology/](../../library/polygon-layout/topology/index.ts) |
 | `tests/townscaper-grid.test.ts`, `tests/townscaper-grid-types.ts` | [quad-layouts.test.ts](../../tests/quad-layouts.test.ts), [quad-layouts-types.ts](../../tests/quad-layouts-types.ts) |
 
 The finished working pages `docs/development/continuation-plan.md`, `docs/development/integration-status.md` and `docs/evolution/consolidation-plan.md` were removed; their last text is in Git at revision `e60294d1`. Screenshot and `/tmp/` paths in the execution-study browser records name local capture files that were never tracked.

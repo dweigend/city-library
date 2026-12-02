@@ -29,3 +29,10 @@ export function validateOptions(value: unknown, keys: readonly string[]): Record
   }
   return result;
 }
+
+/** Validates a finite numeric value without coercion. */
+export function finite(value: unknown, name = "Value"): number {
+  if (typeof value !== "number") throw new TypeError(`${name} must be numeric.`);
+  if (!Number.isFinite(value)) throw new RangeError(`${name} must be finite.`);
+  return value;
+}

@@ -1,15 +1,13 @@
-import type { Agent } from "./occupancy.ts";
-import { frameworkRecord, registerFramework } from "../world-composition/lifecycle.ts";
-import { cloneModelState } from "../world-composition/state.ts";
-import { validateOptions } from "./validate-options.ts";
+import type { Agent } from "./agent.ts";
+import { registerFramework } from "./lifecycle.ts";
+import { validateOptions } from "./state.ts";
 import type { Position } from "../geometry/space.ts";
-import { spatial } from "../world-composition/spatial.ts";
-import type { PlanarPolygon, PlanarXY } from "../geometry/planar/types.ts";
-import { createField, reservedFieldKeys, type Field } from "./field.ts";
-import { gridIdentity, type GridMembership } from "./membership.ts";
-import { createOccupancyIndex, readAgentSource } from "./occupancy.ts";
-import type { Layout } from "./topology/index.ts";
-import { coordinateLimit, requireLayout } from "./topology/layout.ts";
+import { spatial } from "./spatial.ts";
+import type { PlanarPolygon, PlanarXY } from "../polygon-layout/planar/types.ts";
+import type { bindFields, Field } from "../grid/field.ts";
+import { gridIdentity, type GridMembership } from "../grid/membership.ts";
+import { bindOccupancy } from "./occupancy.ts";
+import { coordinateLimit, requireLayout, type Layout } from "../polygon-layout/topology/layout.ts";
 
 export type LayoutField<F extends object = {}> = Field<F, LayoutGrid<F>>;
 
@@ -70,18 +68,20 @@ function checkArguments(args: IArguments, minimum: number, maximum: number) {
     throw new TypeError("Invalid layout Grid arguments or undefined placeholder.");
 }
 
-export function createLayoutGrid<F extends object>(input: { layout: Layout; state: F }): LayoutGrid<F> {
+export function createLayoutGrid<F extends object>(
+  input: { layout: Layout; state: F },
+  { cloneFieldState, createField }: ReturnType<typeof bindFields>,
+): LayoutGrid<F> {
   const options = validateOptions(input, ["layout", "state"]);
   const layout = requireLayout(options.layout);
   const initial = options.state as F;
   // Validate the initial state once before any geometry work; every Field clones it again.
-  cloneModelState(initial, reservedFieldKeys, "Field");
+  cloneFieldState(initial);
   // Resolve all geometry before publishing/registering any canonical identities.
   const positions = layout.cells.map(cell => centroid(layout.polygon({ cell })));
   const fields: LayoutField<F>[] = [];
   const cellByField = new Map<LayoutField<F>, number>();
   const fieldByCell = new Map<number, LayoutField<F>>();
-  let occupancy: ReturnType<typeof createOccupancyIndex<LayoutField<F>>> | undefined;
   function requireField(field: LayoutField<F>): number {
     const cell = cellByField.get(field);
     if (cell === undefined) throw new TypeError("Expected a Field of this layout Grid.");
@@ -96,6 +96,7 @@ export function createLayoutGrid<F extends object>(input: { layout: Layout; stat
     if (Math.abs(agent.x) > coordinateLimit || Math.abs(agent.y) > coordinateLimit) return undefined;
     return fieldAt(agent);
   }
+  const queryOccupancy = bindOccupancy(2, locateAgent);
   const grid: LayoutGrid<F> = {
     [gridIdentity]: true,
     layout,
@@ -113,15 +114,7 @@ export function createLayoutGrid<F extends object>(input: { layout: Layout; stat
       checkArguments(arguments, 1, 2);
       requireField(field);
       const values = validateOptions(arguments.length === 1 ? {} : options, ["source"]);
-      if (values.source === undefined) {
-        const world = frameworkRecord(grid)?.world;
-        if (!world) throw new TypeError("Detached Grid requires an explicit source.");
-        if (!occupancy?.matches(world))
-          occupancy = createOccupancyIndex(world, grid, 2, locateAgent);
-        return occupancy.query(field);
-      }
-      const candidates = readAgentSource(values.source, 2);
-      return Object.freeze(candidates.filter(agent => agent.alive && locateAgent(agent) === field));
+      return queryOccupancy(grid, field, values.source);
     } as LayoutGrid<F>["agentsAt"],
   };
   registerFramework(grid, "grid");

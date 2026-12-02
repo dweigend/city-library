@@ -1,11 +1,9 @@
-import type { Agent as CoreAgent } from "../agent/agent.ts";
-import { frameworkRecord, observeWorld, requireAgent } from "../world-composition/lifecycle.ts";
-import type { World } from "../world-composition/world.ts";
-
-export type Agent = CoreAgent<{}, World>;
+import { frameworkRecord, observeWorld, requireAgent } from "./lifecycle.ts";
+import type { Agent } from "./agent.ts";
+import type { World } from "./world.ts";
 
 /** Number of coordinate axes an Agent currently uses. */
-export function agentDimensions(agent: Agent): 2 | 3 {
+function agentDimensions(agent: Agent): 2 | 3 {
   return agent.z === undefined ? 2 : 3;
 }
 
@@ -13,7 +11,7 @@ export function agentDimensions(agent: Agent): 2 | 3 {
  * Validates an explicit `agentsAt` source: distinct Agents in first-seen order,
  * each a framework Agent with the Grid's dimensions. Consumes the source once.
  */
-export function readAgentSource(source: unknown, dimensions: 2 | 3): Agent[] {
+function readAgentSource(source: unknown, dimensions: 2 | 3): Agent[] {
   if (
     (typeof source !== "object" && typeof source !== "function") ||
     source === null ||
@@ -31,7 +29,7 @@ export function readAgentSource(source: unknown, dimensions: 2 | 3): Agent[] {
 /** Derived acceleration for the existing implicit-World source only.
  * Agent coordinates and World insertion membership remain canonical.
  */
-export function createOccupancyIndex<F extends object>(
+function createOccupancyIndex<F extends object>(
   world: World,
   grid: object,
   dimensions: 2 | 3,
@@ -96,5 +94,23 @@ export function createOccupancyIndex<F extends object>(
       found.sort((a, b) => entries.get(a)!.order < entries.get(b)!.order ? -1 : 1);
       return Object.freeze(found);
     },
+  };
+}
+
+/** Binds a per-Grid query, creating the World index only on its first implicit lookup. */
+export function bindOccupancy<F extends object>(
+  dimensions: 2 | 3,
+  locate: (agent: Agent) => F | undefined,
+) {
+  let occupancy: ReturnType<typeof createOccupancyIndex<F>> | undefined;
+  return function queryOccupancy(grid: object, field: F, source: unknown): readonly Agent[] {
+    if (source !== undefined) {
+      const candidates = readAgentSource(source, dimensions);
+      return Object.freeze(candidates.filter(agent => agent.alive && locate(agent) === field));
+    }
+    const world = frameworkRecord(grid)?.world;
+    if (!world) throw new TypeError("Detached Grid requires an explicit source.");
+    if (!occupancy?.matches(world)) occupancy = createOccupancyIndex(world, grid, dimensions, locate);
+    return occupancy.query(field);
   };
 }

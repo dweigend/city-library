@@ -1,9 +1,8 @@
-import { validateOptions } from "../validate-options.ts";
-import { finite, type ReadPosition, type Position, type Vector } from "../space.ts";
+import { finite, validateOptions } from "../validate-options.ts";
 import { coordinateUnit, roundedRatio } from "../binary64.ts";
 import { orient, point, type Point } from "./predicates.ts";
 import { freezePolygon, polygonArea, readPolygon } from "./polygon-input.ts";
-import type { PlanarPolygon, PlanarXY } from "./types.ts";
+import type { PlanarPolygon, PlanarXY, ReadPosition } from "./types.ts";
 
 export interface SplitResult {
   readonly status: "ok" | "unchanged" | "unsupported" | "failed";
@@ -20,10 +19,15 @@ export function bindSplit(position: ReadPosition) {
    * "ok" returns the two parts, left of `direction` first; every other status returns the
    * original shape with one diagnostic. Parts must conserve area and meet `minimumArea` (default 0).
    */
-  function split(options: { shape: PlanarPolygon; point: Position; direction: Vector; minimumArea?: number }): SplitResult {
+  function split(options: {
+    shape: PlanarPolygon;
+    point: Parameters<ReadPosition>[0];
+    direction: { readonly x?: number; readonly y?: number; readonly z?: number };
+    minimumArea?: number;
+  }): SplitResult {
     const input = validateOptions(options, ["shape", "point", "direction", "minimumArea"]);
     const shape = readPolygon(input.shape);
-    const anchor = position(input.point as Position, 2);
+    const anchor = position(input.point as Parameters<ReadPosition>[0], 2);
     const origin = point(anchor.x, anchor.y);
     if (Math.abs(origin.x) > maximumSplitPointMagnitude || Math.abs(origin.y) > maximumSplitPointMagnitude) {
       throw new RangeError("Split point magnitude exceeds 1e6.");

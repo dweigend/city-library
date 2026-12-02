@@ -1,4 +1,3 @@
-import { coordinateUnit, exactInteger, roundedRatio } from "./binary64.ts";
 import { validateOptions } from "./validate-options.ts";
 export interface Position {
   readonly x: number;
@@ -112,8 +111,13 @@ export function wrap(value: number, extent: number): number {
   }
   return Object.is(result, -0) ? 0 : result;
 }
+type ExactWrappedDifference = (from: number, to: number, extent: number) => number;
+
 /** Reduce the exact difference when subtraction would discard coordinate bits. */
-function wrappedDisplacement(from: number, to: number, difference: number, extent: number): number {
+function wrappedDisplacement(
+  from: number, to: number, difference: number, extent: number,
+  exactWrappedDifference: ExactWrappedDifference,
+): number {
   const half = extent / 2;
   if (half * 2 === extent) {
     const magnitude = Math.abs(difference);
@@ -133,11 +137,7 @@ function wrappedDisplacement(from: number, to: number, difference: number, exten
     }
   }
 
-  const period = exactInteger(extent);
-  let remainder = (exactInteger(to) - exactInteger(from)) % period;
-  if (2n * remainder < -period) remainder += period;
-  else if (2n * remainder >= period) remainder -= period;
-  return roundedRatio(remainder, coordinateUnit);
+  return exactWrappedDifference(from, to, extent);
 }
 function moveBy(
   start: Position,
@@ -192,7 +192,10 @@ function moveWithinHardBoundary(
 export type ReadPosition = (value: Position, dimensions?: 2 | 3) => Position;
 
 /** Only the supplied framework recognizer can bypass plain-record validation. */
-export function bindSpace(isFrameworkPosition: (value: unknown) => boolean) {
+export function bindSpace(
+  isFrameworkPosition: (value: unknown) => boolean,
+  exactWrappedDifference: ExactWrappedDifference,
+) {
   function coordinateValues(value: Position): Record<string, unknown> {
     if (isFrameworkPosition(value)) return { x: value.x, y: value.y, z: value.z };
     return validateOptions(value, ["x", "y", "z"]);
@@ -252,7 +255,7 @@ export function bindSpace(isFrameworkPosition: (value: unknown) => boolean) {
       // Keep rejecting an unrepresentable raw displacement, even on wrap axes.
       const difference = finite(result[axis]);
       if (space?.boundary[axis] === "wrap")
-        result[axis] = wrappedDisplacement(a[axis]!, b[axis]!, difference, space[axis]!);
+        result[axis] = wrappedDisplacement(a[axis]!, b[axis]!, difference, space[axis]!, exactWrappedDifference);
     }
     return result;
   }

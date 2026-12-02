@@ -6,10 +6,10 @@ export type { RandomOptions, RandomState } from "./library/world-composition/ran
 export { Graph } from "./library/world-composition/graph.ts";
 export type { Edge, GeneratorOptions } from "./library/world-composition/graph.ts";
 
-export { Grid } from "./library/grid/index.ts";
-export { topology } from "./library/grid/topology/index.ts";
-export type { Layout, BoundarySegment } from "./library/grid/topology/index.ts";
-export type { Field, LayoutGrid, LayoutField } from "./library/grid/index.ts";
+export { Grid } from "./library/world-composition/grid.ts";
+export { topology } from "./library/world-composition/topology.ts";
+export type { Layout, BoundarySegment } from "./library/world-composition/topology.ts";
+export type { Field, LayoutGrid, LayoutField } from "./library/world-composition/grid.ts";
 export type {
   Space,
   Position,
