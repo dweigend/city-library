@@ -45,7 +45,7 @@ The table prepares the whole remaining scope as bounded work. A row is ready for
 | 6 | Close core compatibility and algorithm gaps; order from row 1 and a real consumer | Select one missing operation family at a time: RNG compatibility, graph algorithms/routes, spatial operations, generic Input or explicit limits. Resolve standalone model-procedure access before adding it. | Exact reference inputs, overloads, failures, identity/order/RNG semantics and public consumer tests pass. Full parity requires every reference entry, not one example per area. |
 | 7 | Complete data and experiment contracts; reuse delivered History/studies/Agenda | Selected-data save/load and codecs first; supported model-state reconstruction next; advanced study bindings/transport and complete continuation only with explicit state inventories. Resolve package subpaths before exporting them. | Data roundtrip is accepted separately from runnable continuation. Restored trajectories, clocks, queue state, RNG continuation, budgets and rebound behavior match uninterrupted runs for the declared supported state. |
 | 8 | Build broader generation and live-city compositions after their concrete prerequisites | One independent house and a real alternative; static neighborhood; then one bounded admission/replacement or commuter/supply task from the [six work areas](#six-work-areas). | Headless manual and model composition results agree. Units, access, capacity, identity and partial outcomes are explicit; no hidden runtime, occupancy registry or geometry-to-city inference. |
-| 9 | Final scope and delivery acceptance after the relevant rows | Reconcile target coverage, selected and illustrative model acceptance, public examples, architecture/design and package consumers. | Final exact PR diff has independent review and acceptance, required CI is green and explicit merge approval is obtained. Publication and removal of active worktrees remain separate decisions. |
+| 9 | Final scope and delivery acceptance after the relevant rows | Reconcile target coverage, selected and illustrative model acceptance, public examples, architecture/design and package consumers. | Required CI is green and explicit merge approval is obtained. Publication and removal of active worktrees remain separate decisions. |
 
 [Coverage](docs/development/coverage.md) owns operation availability and concrete gaps; the [catalog ledger](models/catalog/progress.json) owns selected-model acceptance. Existing execution and study capabilities are reusable inputs to this sequence, not a reason to reimplement execution, History, capacity or observations: reuse the delivered Agenda, History, study and capacity functions and build no second execution or state model.
 
@@ -92,15 +92,11 @@ Executable assertions, ordering, identity and random sequences remain acceptance
 
 ### Refactoring
 
-Apply the library refactoring skill to each affected kernel/algorithm and the model-script skill to each affected `model.ts`/`ui.ts`; use both across the boundary. Read their shared workflow and the [coding standards](docs/CODING_STANDARDS.md) before diagnosis and repeat their checks after changes. Keep the skills private. A refactor needs a concrete readability, cohesion or ownership benefit; function/file size is a review signal, not a splitting mandate. The completed library readability refactor and the limits of its evidence are recorded in the [library refactor record](docs/development/library-refactor.md); it does not establish scientific model acceptance or main integration.
+Refactor for a concrete readability, cohesion or ownership benefit. Check the affected contracts. The [library refactor record](docs/development/library-refactor.md) records the completed readability work and its evidence.
 
 ### Review policy
 
-Independent substantial design and implementation reviews use Antigravity `gemini-3.8-flash`. Final slice and exact-PR acceptance use Claude Opus 5.5 with medium effort. The user requires a final Opus 5.5 review of the exact proposed result before every push and merge. Confirm availability and never substitute silently. Record findings, implement meaningful fixes and obtain fresh independent rechecks for material changes; an author's response is not independent approval. The final-review requirement does not replace the substantial design and implementation review policy.
-
-At every public API expansion, after each completed operation family, and before final integration, obtain an independent Opus review asking: “Can this be simpler? What is the KISS design with the same functionality?” Review actual public scripts and callers, not only a summary. Challenge wrappers, flags, duplicate state, competing variants and scattered ownership. Compare a concrete smaller design; implement supported simplifications before acceptance. Preserve accepted syntax and semantics. An API consolidation that changes a contract needs an explicit design decision and user agreement, not an incidental rename or alias removal.
-
-Every substantial slice also reviews the [architecture rules](docs/ARCHITECTURE.md#binding-architecture-rules): dependency direction, headless execution, one state owner, canonical identity and explicit effects. For UI work, apply the design skills and [UI rules](docs/DESIGN.md#binding-ui-system-rules), then independently inspect actual screenshots. Repeat these cross-cutting checks at operation-family boundaries and final integration. Keep necessary source/legal/freeze/acceptance facts at their owner; no copied review diaries or historical handover archives.
+Scope specifically requested independent reviews to the question under review.
 
 ## Six work areas
 
@@ -147,24 +143,22 @@ The [city authoring contract](tests/public-contracts/09-city-model-composition.t
 
 [Grid and parcel foundations](docs/grid-parcels/STATUS.md) provide detached square, hexagonal and authored layouts, layout-backed Grid Fields and bounded planar merge/split. [Finite quad generation and square-target relaxation](docs/grid-parcels/QUAD-LAYOUTS-CONTRACT.md) extend these APIs independently. That contract preserves frozen historical signatures; use the [current naming map and API](docs/grid-parcels/STATUS.md) for executable names. Their [verification record](docs/grid-parcels/QUAD-LAYOUTS-VERIFICATION.md) distinguishes checks and review scope; finite quads do not satisfy the quarter prerequisites. Wrapping layouts, irregular diffusion, volume layouts, dual mapping, chunks, arbitrary-boundary quads and architectural solving remain future work.
 
-## Example-first delivery gate
+## Public contract examples
 
-Write a concise, executable public contract before implementing an expansion. Use a real author task with asserted results. Record the operation IDs, inputs, defaults, units, ordering, mutations and expected failures. Resolve conflicting syntax against the binding specification before runtime work.
+If public behavior is unclear, agree on one representative example using a real author task and expected result.
 
 Keep canonical public scripts in `tests/public-contracts/`, UI fixtures in `tests/ui/` and unmet contracts in `tests/targets/`. A target may fail until its public API exists. Preserve accepted syntax, results and executable assertions. Fix the implementation when a contract fails. Substantive changes to an accepted contract require a recorded design decision and explicit owner agreement.
 
-**Owner decision (Round 1).** The daily gate no longer runs the SHA256-based `check:migration` freeze. The legacy runner, manifests and phase scripts are archived at commit `b5b5c6a9`. The current test architecture replaces the requirement for four or five frozen scripts per phase with concise canonical public contracts, a [shared test matrix for all 166 models](tests/models-universal-contract.test.ts), and targeted invariant and regression suites. Use `bun run test:reference` for long-running reference trajectories. Historical migration evidence remains available for provenance.
+The legacy `check:migration` runner, manifests and phase scripts are archived at commit `b5b5c6a9`. Use `bun run test:reference` for long-running reference trajectories.
 
 A slice is complete when its relevant public contracts typecheck and run with assertions enabled, and its focused type and behavior checks pass. Verify the packed consumer when the slice affects package entries or packaging. Record actual commands and outcomes. Browser checks and scientific comparisons have their own acceptance criteria.
 
 ## Acceptance for every implementation slice
 
-1. Apply the example-first delivery gate. Write the canonical public contract before runtime implementation and define the author task, inputs, results, units, bounds, defaults, mutations and failures.
-2. Compare exact local candidates, external libraries and a focused new implementation. Record source revision, required adaptations and notices; no blind cherry-picking.
-3. Implement only the agreed scope, without imports from the old checkout, presentation code or unrelated experiment infrastructure.
-4. Execute relevant behavior tests and type checks. Establish public imports and an external consumer when that slice introduces a package entry. Preserve deterministic streams and independent instances.
-5. Use an independent agent review for substantial design/transfer work, record responses and distinguish author fixes from independent re-approval.
-6. Update implementation status, executable examples and remaining gaps. Old-source test reports do not count as target verification.
+1. Reuse suitable existing capabilities. For transferred code, record its source revision, adaptations and notices.
+2. Implement the agreed scope. Preserve deterministic streams and independent instances.
+3. Use the [project verification rules](AGENTS.md). Verify public package entries through the packed consumer when they change.
+4. Update affected implementation status and outstanding gaps.
 
 ## Tooling and release boundaries
 

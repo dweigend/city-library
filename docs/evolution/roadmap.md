@@ -2,7 +2,7 @@
 
 Status: mixed. The [phase sequence](#phase-sequence) was **set by the owner** on 2026-11-10. The [work items](#phase-12-work-items) and their order are **proposals**. [Existing experiments](#existing-experiments) and the [guiding questions](#guiding-questions-from-old-branches-input) are **input**. Terms follow the [status legend](README.md#status-legend).
 
-This page owns the sequence, the work items and the **one list of open questions** for the evolution pages. Every library expansion follows PLAN’s [example-first gate](../../PLAN.md#example-first-delivery-gate). Write a canonical public contract before runtime work.
+This page owns the sequence, the work items and the **one list of open questions** for the evolution pages. Agree on one [representative example](../../PLAN.md#public-contract-examples) if public behavior is unclear. Write a canonical public contract before runtime work.
 
 ## Phase sequence
 

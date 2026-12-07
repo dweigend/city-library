@@ -10,7 +10,7 @@ This specification is the target: it defines the required API, including much th
 | --- | --- |
 | delivered | Exported today by `index.ts` or `ui/index.ts`. Not a parity or acceptance claim. |
 | target | Specified contract without a public export. |
-| planned | Proposed addition, not yet accepted; it must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate). |
+| planned | Proposed addition, not yet accepted; agree on its public behavior before implementation. |
 
 [What works today](../development/coverage.md) tracks verification; public exports and runnable examples decide availability. The package is not published.
 

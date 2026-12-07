@@ -57,7 +57,7 @@ The next inventory pass must resolve each canonical entry, including overloads, 
 
 ## Closing the gaps
 
-Maintain an operation-level inventory against [the canonical API table](../agent-loom/api-table.md), linking each entry to its public implementation, asserted example and current limitations. Resolve ambiguous contracts before adding runtime code. New capabilities follow [the example-first gate](../../PLAN.md#example-first-delivery-gate) and preserve existing examples. The [work plan](../../PLAN.md#remaining-migration-sequence) sets the order; these are the concrete starting points:
+Maintain an operation-level inventory against [the canonical API table](../agent-loom/api-table.md), linking each entry to its public implementation, asserted example and current limitations. Resolve ambiguous contracts before adding runtime code. Preserve existing examples when adding capabilities. The [work plan](../../PLAN.md#remaining-migration-sequence) sets the order; these are the concrete starting points:
 
 1. Reconcile World/Agent/Grid/Field/Agenda entry contracts against the existing lifecycle, spatial, occupancy and DES public scripts. These are delivered families with many existing probes; fill evidence gaps before adding alternate APIs.
 2. Resolve the model-procedure question using the [Tijuana matrix](model-function-encapsulation.md) and at least two contrasting public author tasks. Distinguish domain interventions from incidental implementation steps; do not export every helper to satisfy a count.

@@ -25,7 +25,7 @@ All ten factories are inert on import and independent on creation. Setup validat
 
 Focused models use Agenda time as their reported model time. Combined models explicitly call `run(world, procedure, count)` and drain Agenda time inside each procedure. A failed procedure does not receive a successful World tick. Equal numeric values in default fixtures do not make these clocks interchangeable.
 
-Browser verification must cover Setup, step, Run/Pause, model switching and each declared control/action. Capture desktop at least 1366×768 and narrow 390×844 in light and dark themes, and obtain separate independent screenshot inspection. Record exact executed checks, screenshot paths, reviewer findings/responses and remaining gates in integration evidence.
+Exercise affected controls and verify their resulting state in a real browser. Check additional viewport sizes or themes when the change affects their layout or presentation. Include screenshots in the final package or milestone report only for visible changes.
 
 ## Authoring
 

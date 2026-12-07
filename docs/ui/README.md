@@ -20,7 +20,7 @@ Use `Observation<typeof model>` for named projections. Annotate scalar formatter
 
 Models own domain state, validation and model time; the UI owns presentation and host scheduling. Internal components and DOM structure are not extension points. The headless package does not export UI code. [Architecture](../ARCHITECTURE.md), [design](../DESIGN.md) and [terminology](../agent-loom/terminology.md) define the shared boundaries; [PLAN](../../PLAN.md) records remaining acceptance work.
 
-Record documentation/implementation gaps and fix the implementation against the accepted contract. Do not silently change examples or claim a target is delivered. New runtime slices follow the [example-first delivery gate](../../PLAN.md#example-first-delivery-gate), including four or five asserted public scripts before implementation, relevant type/behavior checks and real-browser acceptance for affected flows. API changes require an explicit design decision; substantive changes to accepted example syntax require user agreement.
+Record documentation/implementation gaps and fix the implementation against the accepted contract. Do not silently change examples or claim a target is delivered. Agree on one [representative example](../../PLAN.md#public-contract-examples) if public behavior is unclear. Run relevant existing checks and exercise affected flows in a real browser. API changes require an explicit design decision; substantive changes to accepted example syntax require user agreement.
 
 ## Binding UI contracts
 

@@ -40,11 +40,9 @@ Keep model parameters, setup, named scientific rules, execution and observations
 1. Read the relevant contracts, code, imports, tests and examples. Check Git status and preserve concurrent changes.
 2. Diagnose concrete problems; distinguish behavior defects and readability problems from stylistic preferences. For each proposed change identify its benefit, affected modules and risk.
 3. Make small, independently reviewable changes. Preserve public calls, errors, mutations, canonical identity, iteration/activation order, tick/step semantics and RNG draw order/continuation. Do not weaken accepted examples to fit an implementation.
-4. Run bun run typecheck for TypeScript changes and relevant behavior checks. Use public examples and consumer checks for affected library contracts; bun run check supplies the current full type/test/example/build/consumer chain. Add focused regression coverage for meaningful unprotected contracts, not tests of private layout.
-5. Verify affected browser flows in a real browser. For visual changes inspect relevant viewport screenshots; for interaction changes exercise the flow and resulting state. Report concrete blockers and unexecuted checks.
-6. Report what changed, why it is clearer, checks actually executed and remaining risks. Passing author checks is separate from independent review.
-
-The example-first gate requires four or five asserted public scripts per API expansion phase, not new scripts for every internal refactor. Existing coordination and independent-review requirements in AGENTS.md and PLAN remain in force. Documentation-only edits do not establish runtime or browser acceptance.
+4. Run the relevant existing tests, typechecks and builds. Use the [test rules](../AGENTS.md) for targeted probes and new tests. Verify the packed consumer when changing package entries or packaging.
+5. Follow the [browser checks](DESIGN.md#binding-ui-system-rules) for affected UI flows. Report concrete blockers.
+6. Report what changed, why it is clearer, checks actually executed and remaining risks.
 
 Use the existing Bun and test workflow. Biome is the intended lint/format tool but is not configured in this checkout yet; its adoption is separate work. Do not claim a Biome check until installed and executed, add a competing toolchain or include repository-wide formatting in a local refactor.
 

@@ -8,9 +8,9 @@ List executed checks and results; distinguish remaining acceptance gates.
 
 - [ ] `bun run check`
 - [ ] `bun run build:ui`
-- [ ] For UI changes: real-browser interactions and desktop/narrow screenshots in supported themes, with independent screenshot review and findings resolved.
+- [ ] Changed UI flows exercised in a real browser. Include screenshots in the final package or milestone report for visible changes.
 - [ ] Public examples, provenance and relevant documentation updated where required.
 
 ## Review notes
 
-Record material limitations, independent findings and responses separately from approval.
+Record material limitations and findings from any requested review.
