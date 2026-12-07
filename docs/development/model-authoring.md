@@ -38,9 +38,9 @@ Use the existing `defineUI(model, spec)` contract. Keep short property projectio
 ## Add a bounded model
 
 1. State what setup creates, what one step does, how it advances tick and what can be changed while running. Record units, boundaries, random draws and failure behavior.
-2. Write and freeze four or five asserted public examples for the capability before new runtime capabilities. Follow [the example-first gate](../../PLAN.md#example-first-delivery-gate); reuse existing public capabilities where they already express the model.
+2. Reuse existing public capabilities. Agree on one representative example if the public behavior is unclear.
 3. Put model state and scientific rules in `model.ts` or focused headless companion modules. Export a plain `model` definition with `title`, `inputs` and `create`. Preserve source provenance and existing accepted contracts.
 4. Bind observations and explicit actions in `ui.ts`. Do not add host DOM access, framework lifecycle wiring or another state owner.
-5. Run the relevant examples, behavior tests and typechecks. For changed browser flows, exercise the actual controls and inspect the required screenshots independently. Record results and remaining acceptance limits separately.
+5. Run the relevant existing examples, behavior tests and typechecks. Exercise changed controls in a real browser and verify the resulting state.
 
 The [architecture](../ARCHITECTURE.md) defines domain ownership; [UI design](../DESIGN.md) defines authoring and presentation rules. For adapted reference models, use the [per-model acceptance contract](model-acceptance.md). Passing an example establishes its assertions, not scientific equivalence or complete library coverage.

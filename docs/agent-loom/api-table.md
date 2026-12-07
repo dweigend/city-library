@@ -10,7 +10,7 @@ Use this inventory to find an operation, read its signature and follow the link 
 
 - `delivered`: exported today by `index.ts` (headless package) or `ui/index.ts` (UI authoring). This is not a parity or acceptance claim; where the source spelling differs from the signature here, [coverage](../development/coverage.md) tracks the comparison.
 - `target`: a specified contract without a public export. Do not call it.
-- `planned`: a proposed addition justified by [evolution](../evolution/README.md) or a clear system need. It is not an accepted contract and must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate) before implementation.
+- `planned`: a proposed addition justified by [evolution](../evolution/README.md) or a clear system need. Agree on its public behavior before implementation.
 
 **Target.** The line under each area heading names its folder in the accepted [target structure](../evolution/structure.md). Core modules are already organized under `library/`; top-level folder renames (`library/` → `library-core/`, `ui/` → `ui-web/`) remain pending, and public names stay unchanged when they move.
 

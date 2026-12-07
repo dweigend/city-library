@@ -18,7 +18,7 @@ These rules apply to libraries, applications, examples and future adapters, incl
 
 ### Ten architectural principles
 
-Public authoring examples precede runtime implementation. Follow the [example-first delivery gate](../PLAN.md#example-first-delivery-gate). Concise executable public contracts define accepted syntax and observable results before implementation begins. Clean design of the specified public API takes priority over implementation convenience. Examples use public contracts and expected-result assertions; they must not be retrofitted to implementation limitations. Substantive changes require an explicit recorded design decision and user agreement, while the binding specification remains authoritative. Focused behavior and type tests supplement these end-to-end author tasks.
+Use one [public contract example](../PLAN.md#public-contract-examples) when public behavior is unclear. Preserve accepted syntax, results and assertions. Substantive changes require an explicit recorded design decision and user agreement.
 
 | Principle | Required rule |
 | --- | --- |

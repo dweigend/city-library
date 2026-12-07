@@ -68,7 +68,7 @@ Under the principle that the core says nothing about applications:
 The current per-slice process produces a lot of evidence: ledgers, receipts, reviews and browser records. Proposals:
 
 - **Keep:**
-  - the [example-first gate](../../PLAN.md#example-first-delivery-gate) and its canonical public contracts;
+  - [canonical public contracts](../../PLAN.md#public-contract-examples);
   - behavior tests and `bun run typecheck`;
   - independent reviews for substantial design.
 - **Scope city-system acceptance to its own contracts.** Source audits, scientific baseline comparison and provenance receipts apply where work relies on adapted sources. The [core acceptance scope](../../PLAN.md#scope-boundaries-and-unresolved-decisions) retains the original 16 reference areas. They grew from the historical 309 anchored entries (312 headings in older coverage) to 390 rows. The [whole-system inventory](../agent-loom/api-table.md) includes those rows in its 449 rows across 25 areas, including delivered extensions and target or planned entries.
@@ -79,7 +79,7 @@ The current per-slice process produces a lot of evidence: ledgers, receipts, rev
 Every refactoring step keeps what is already accepted. These rules come from binding documents and are listed here only as a checklist:
 
 - Preserve behavior, executable assertions, identity, ordering and random sequences; migrate names and consumers together ([PLAN naming migration contracts](../../PLAN.md#naming-migration-contracts)).
-- Fix implementations, never weaken examples ([example-first gate](../../PLAN.md#example-first-delivery-gate)).
+- Fix implementations, never weaken examples ([public contract examples](../../PLAN.md#public-contract-examples)).
 - Follow the accepted [migration order](structure.md#migration-order).
 - When old documents or branches are merged, adapt "Agent Loom" wording to "core" without implying any new acceptance.
 

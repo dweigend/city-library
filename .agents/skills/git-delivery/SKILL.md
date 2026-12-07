@@ -5,7 +5,7 @@ description: Deliver authorized City Library changes through owned branches, com
 
 # Git delivery
 
-Read [the project Git workflow](../../../docs/development/git-workflow.md) before delivery. It owns branch/ownership rules, preserved example-first history, verification, PR linking and cleanup.
+Read [the project Git workflow](../../../docs/development/git-workflow.md) before delivery. It covers branch ownership, verification, PR linking and cleanup.
 
 Determine the requested scope and existing authorization from the conversation. A scoped request does not create extra publication or merge authority. When commit/push/PR delivery is already authorized, carry it through without adding approval gates for those actions. Explicit user approval remains required to merge into `main`.
 

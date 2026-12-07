@@ -157,7 +157,7 @@ type CommandResult =
   | { readonly ok: false; readonly reason: string };
 ```
 
-**Status: planned.** A proposed addition; it must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate) before implementation.
+**Status: planned.** A proposed addition; agree on its public behavior before implementation.
 
 **Behavior and errors**
 
@@ -656,7 +656,7 @@ interface NumericLayer<F extends object = {}> {
 }
 ```
 
-**Status: planned.** A proposed addition; it must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate) before implementation.
+**Status: planned.** A proposed addition; agree on its public behavior before implementation.
 
 | Input | Default / required value | Meaning |
 | --- | --- | --- |
@@ -678,7 +678,7 @@ grid.reachable(options: {
 }): readonly Field<F>[]
 ```
 
-**Status: planned.** A proposed addition; it must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate) before implementation.
+**Status: planned.** A proposed addition; agree on its public behavior before implementation.
 
 | Input | Default / required value | Meaning |
 | --- | --- | --- |
@@ -1230,7 +1230,7 @@ graph.route(options: {
 }): Route<N, E> | undefined
 ```
 
-**Status: planned.** A proposed addition; it must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate) before implementation.
+**Status: planned.** A proposed addition; agree on its public behavior before implementation.
 
 | Input | Default / required value | Meaning |
 | --- | --- | --- |
@@ -2812,7 +2812,7 @@ IDs are unique within agents or edges, counters exceed every historical assigned
 storage.hash(snapshot: Snapshot<unknown, unknown>): string
 ```
 
-**Status: planned.** A proposed addition; it must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate) before implementation.
+**Status: planned.** A proposed addition; agree on its public behavior before implementation.
 
 **Behavior and errors**
 
@@ -2903,7 +2903,7 @@ budget.money: number // readonly integer
 budget.transfer(options: { to: Budget; amount: number }): CommandResult
 ```
 
-**Status: planned.** A proposed addition; it must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate) before implementation.
+**Status: planned.** A proposed addition; agree on its public behavior before implementation.
 
 | Input | Default / required value | Meaning |
 | --- | --- | --- |
@@ -2943,7 +2943,7 @@ energySupply.read(): {
 }
 ```
 
-**Status: planned.** A proposed addition; it must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate) before implementation.
+**Status: planned.** A proposed addition; agree on its public behavior before implementation.
 
 | Input | Default / required value | Meaning |
 | --- | --- | --- |
@@ -2976,7 +2976,7 @@ publicTransport.read(): {
 }
 ```
 
-**Status: planned.** A proposed addition; it must pass the [example-first gate](../../PLAN.md#example-first-delivery-gate) before implementation.
+**Status: planned.** A proposed addition; agree on its public behavior before implementation.
 
 | Input | Default / required value | Meaning |
 | --- | --- | --- |
